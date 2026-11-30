@@ -1,5 +1,8 @@
 .modal.document-wallet-modal {
   width: min(1120px, 100%);
+  /* The editorial dialog cap is 640px. The wallet is a two-column studio and
+     needs the width this rule already asked for. */
+  max-width: min(1120px, calc(100vw - 32px));
   padding: 0;
   background: var(--paper);
 }

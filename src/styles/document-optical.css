@@ -1,0 +1,640 @@
+/*
+ * Optical document materials, ported from the wallet preview onto the real
+ * faces. Tokens stay on the app theme; per-type --d-* colours change only in
+ * the upgraded finish, and secret-theme wallets keep their own palettes.
+ *
+ * Four layers, all pointer-events: none:
+ *   .fx-holo     holographic foil
+ *   .fx-grating  fine diagonal grating
+ *   .fx-sheen    laminated scan light
+ *   .fx-bevel    directional metal edge
+ * Foil and grating are masked down over the portrait. Intensity is
+ * --holo-opacity (克制 0.45 / 中等 0.88 / 华丽 1.25).
+ *
+ * html[data-doc-optical="original"] restores the flatter single gloss.
+ * Reduced motion removes tilt, float, and the spinning seal ring.
+ */
+
+:root {
+  --optical-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.18 0 0 0 0 0.14 0 0 0 0 0.1 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --optical-grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.82 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+  --holo-opacity: 0.88;
+}
+
+.optical-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.optical-segment {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  background: color-mix(in srgb, var(--line) 65%, var(--paper));
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.optical-segment button,
+.optical-float {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font: 500 12px/1 var(--font-sans, inherit);
+  padding: 7px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.optical-segment button[aria-pressed="true"],
+.optical-float[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 2px 6px rgb(0 0 0 / .18);
+}
+.optical-float { border-color: var(--line); background: var(--paper); }
+.optical-float:disabled { opacity: .55; cursor: default; }
+.optical-preference {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.optical-preference h3 { margin: 0 0 12px; font-size: 14px; color: var(--ink); }
+
+/* Studio tray in the wallet. Original mode drops the dark well. */
+.wallet-stage,
+.focus-flip-scene {
+  --card-rx: 0deg;
+  --card-ry: 0deg;
+  --card-rx-num: 0;
+  --card-ry-num: 0;
+  --light-x: 50%;
+  --light-y: 38%;
+  --light-x-num: 50;
+  --tilt-mag: 0;
+}
+html:not([data-doc-optical="original"]) .wallet-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 14px;
+  padding: 16px 16px 14px;
+  margin-bottom: 12px;
+  background:
+    var(--optical-grain-dark),
+    radial-gradient(460px circle at var(--light-x, 50%) var(--light-y, 42%), var(--stage-glow, rgb(160 198 178 / .16)), transparent 65%),
+    radial-gradient(ellipse at 50% 0%, #2c251f 0%, #1a1511 68%, #130f0c 100%);
+  border: 1px solid #3c3227;
+  box-shadow:
+    inset 0 2px 24px rgb(0 0 0 / .65),
+    inset 0 0 0 1px rgb(255 236 196 / .06);
+  perspective: 1300px;
+}
+.wallet-stage-badge,
+.wallet-stage-caption {
+  position: static;
+  z-index: 2;
+  pointer-events: none;
+  letter-spacing: .4px;
+}
+.wallet-stage-badge {
+  align-self: flex-start;
+  max-width: 100%;
+  margin: 0 0 12px;
+  font: 500 10px/1.3 var(--font-mono, ui-monospace, monospace);
+  letter-spacing: 1.2px;
+  color: rgb(239 228 200 / .72);
+  background: rgb(255 255 255 / .05);
+  border: 1px solid rgb(255 255 255 / .1);
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.wallet-stage-caption {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 11px;
+  color: rgb(235 224 200 / .5);
+}
+html:not([data-doc-optical="original"]) .wallet-stage > .wallet-stack {
+  transform: rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
+  transform-style: preserve-3d;
+}
+
+/* Focus studio. The tilt lives on the rig so the scene's perspective is real. */
+html:not([data-doc-optical="original"]) .wallet-focus {
+  --stage-glow: rgb(130 175 152 / .24);
+}
+html:not([data-doc-optical="original"]) .wallet-focus-panel {
+  width: min(760px, 94vw);
+}
+html:not([data-doc-optical="original"]) .wallet-focus-backdrop {
+  background:
+    radial-gradient(650px circle at 50% 42%, var(--stage-glow, rgb(130 175 152 / .24)), transparent 62%),
+    radial-gradient(ellipse at 50% 45%, rgb(22 19 16 / .92), rgb(9 8 7 / .98));
+  backdrop-filter: blur(12px);
+}
+html:not([data-doc-optical="original"]) .focus-flip-scene {
+  transform: none;
+  perspective: 1300px;
+}
+.focus-tilt-rig { transform-style: preserve-3d; }
+html:not([data-doc-optical="original"]) .focus-tilt-rig {
+  transform: rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
+  will-change: transform;
+}
+html:not([data-doc-optical="original"]) .focus-gloss { display: none; }
+
+/* Card thickness sits behind the flipping faces. It is a sibling of the
+   flipper, not a child: a translateZ inside a rotateY(180deg) parent swings
+   the slab in front of the back and covers the magstripe. */
+.focus-tilt-rig {
+  display: grid;
+  transform-style: preserve-3d;
+}
+.focus-tilt-rig > .card-thickness,
+.focus-tilt-rig > .focus-flip-inner,
+.focus-tilt-rig > .focus-booklet {
+  grid-area: 1 / 1;
+}
+/* Match each face's own --d-width so the edge does not stick out past the card. */
+.focus-tilt-rig:has(.document-identity) { --d-width: 640px; --d-radius: 15px; }
+.focus-tilt-rig:has(.document-passport) { --d-width: 660px; --d-radius: 6px; }
+.focus-tilt-rig:has(.document-student) { --d-width: 360px; --d-radius: 18px; }
+.focus-tilt-rig:has(.document-work) { --d-width: 340px; --d-radius: 12px; }
+.focus-tilt-rig:has(.document-police) { --d-width: 660px; --d-radius: 10px; }
+.card-thickness {
+  width: min(100%, var(--d-width, 600px));
+  justify-self: center;
+  align-self: stretch;
+  border-radius: var(--d-radius, 15px);
+  background: linear-gradient(135deg, #d9c8a2, #8f7b55 45%, #efe3c6 75%, #756343);
+  transform: translateZ(-6px);
+  pointer-events: none;
+  box-shadow:
+    calc(var(--card-ry-num, 0) * -1.8px) calc(22px + var(--card-rx-num, 0) * 1.4px) 44px rgb(0 0 0 / .52),
+    calc(var(--card-ry-num, 0) * -0.5px) calc(6px + var(--card-rx-num, 0) * 0.5px) 14px rgb(0 0 0 / .34);
+}
+html[data-doc-optical="original"] .card-thickness { display: none; }
+.focus-tilt-rig:has(.focus-flip-inner.is-flipped) > .card-thickness,
+.focus-tilt-rig:has(.focus-booklet.is-open) > .card-thickness {
+  opacity: 0;
+  visibility: hidden;
+}
+html:not([data-doc-optical="original"]) .focus-flip-scene { container-type: inline-size; }
+html:not([data-doc-optical="original"]) .focus-flip-face > .document-face:not(.document-student):not(.document-work) {
+  min-height: calc(100cqw / 1.586);
+}
+
+/* ---- four optical layers ---- */
+.document-face > .fx-holo,
+.document-face > .fx-grating,
+.document-face > .fx-sheen,
+.document-face > .fx-bevel {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.document-face > .fx-holo {
+  z-index: 6;
+  opacity: calc((0.18 + var(--tilt-mag, 0) * 0.65) * var(--holo-opacity, 0.88));
+  background: linear-gradient(
+    118deg,
+    transparent 12%,
+    rgb(122 224 212 / .42) 26%,
+    rgb(245 212 130 / .48) 38%,
+    rgb(222 152 240 / .42) 50%,
+    rgb(130 198 255 / .46) 63%,
+    rgb(248 220 146 / .38) 76%,
+    transparent 90%
+  );
+  background-size: 240% 240%;
+  background-position: calc(var(--light-x, 50%) * 1.15) calc(var(--light-y, 35%) * 1.15);
+  mix-blend-mode: var(--fx-holo-blend, color-dodge);
+}
+.document-face > .fx-grating {
+  z-index: 6;
+  opacity: calc((0.12 + var(--tilt-mag, 0) * 0.4) * var(--holo-opacity, 0.88));
+  background: repeating-linear-gradient(
+    -35deg,
+    rgb(255 255 255 / 0) 0 2px,
+    rgb(255 255 255 / .14) 2.5px,
+    rgb(255 255 255 / 0) 4px
+  );
+  mix-blend-mode: soft-light;
+}
+.fx-mask-left {
+  -webkit-mask-image: radial-gradient(ellipse 34% 58% at 18% 52%, rgb(0 0 0 / .16) 0%, rgb(0 0 0 / .35) 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 34% 58% at 18% 52%, rgb(0 0 0 / .16) 0%, rgb(0 0 0 / .35) 55%, #000 100%);
+}
+.fx-mask-right {
+  -webkit-mask-image: radial-gradient(ellipse 34% 58% at 82% 48%, rgb(0 0 0 / .16) 0%, rgb(0 0 0 / .35) 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 34% 58% at 82% 48%, rgb(0 0 0 / .16) 0%, rgb(0 0 0 / .35) 55%, #000 100%);
+}
+.fx-mask-center {
+  -webkit-mask-image: radial-gradient(ellipse 46% 42% at 50% 46%, rgb(0 0 0 / .12) 0%, rgb(0 0 0 / .4) 58%, #000 100%);
+  mask-image: radial-gradient(ellipse 46% 42% at 50% 46%, rgb(0 0 0 / .12) 0%, rgb(0 0 0 / .4) 58%, #000 100%);
+}
+.document-face > .fx-sheen {
+  z-index: 7;
+  background:
+    radial-gradient(280px circle at var(--light-x, 50%) var(--light-y, 35%), rgb(255 255 255 / .38), rgb(255 255 255 / .08) 45%, transparent 72%),
+    linear-gradient(
+      115deg,
+      transparent calc(var(--light-x, 50%) - 26%),
+      rgb(255 252 240 / .32) calc(var(--light-x, 50%) - 4%),
+      rgb(255 255 255 / .05) calc(var(--light-x, 50%) + 12%),
+      transparent calc(var(--light-x, 50%) + 28%)
+    );
+  mix-blend-mode: soft-light;
+}
+.document-face > .fx-bevel {
+  z-index: 8;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from calc(var(--card-ry-num, 0) * 6deg + 35deg),
+    rgb(255 248 224 / .92) 0deg,
+    rgb(205 175 114 / .32) 48deg,
+    rgb(255 255 255 / .05) 130deg,
+    rgb(255 246 214 / .68) 185deg,
+    rgb(176 146 88 / .2) 250deg,
+    rgb(255 248 224 / .92) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: .92;
+}
+
+html[data-doc-optical="original"] .fx-holo,
+html[data-doc-optical="original"] .fx-grating,
+html[data-doc-optical="original"] .fx-bevel,
+html[data-doc-optical="original"] .doc-ghost,
+html[data-doc-optical="original"] .doc-lanyard,
+html[data-doc-optical="original"] .doc-back-stamp,
+html[data-doc-optical="original"] .doc-back-sign,
+html[data-doc-optical="original"] .doc-back-mrz {
+  opacity: 0;
+  visibility: hidden;
+}
+html[data-doc-optical="original"] .fx-sheen { visibility: hidden; }
+html[data-doc-optical="original"] .wallet-stage {
+  padding: 0;
+  margin: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+html[data-doc-optical="original"] .wallet-stage-badge,
+html[data-doc-optical="original"] .wallet-stage-caption {
+  position: static;
+  display: block;
+  margin: 0 0 8px;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--paper) 72%, transparent);
+  border-color: var(--line);
+  text-align: left;
+}
+
+/* Upgraded public faces. Secret themes keep their own --d-* blocks. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face {
+  --fx-holo-blend: multiply;
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko {
+  background: var(--optical-grain), linear-gradient(155deg, var(--d-paper), var(--d-paper-2));
+  color: var(--d-ink);
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko .document-masthead h2 {
+  color: var(--d-ink);
+}
+/* Knockout video stays, but only inside the name band, so the material shows. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko > .doc-ko-video {
+  inset: 10px 16px auto;
+  width: calc(100% - 32px);
+  height: var(--ko-h);
+  border-radius: 6px;
+  translate: none;
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko > .doc-ko-group {
+  inset: 10px 16px auto;
+  height: var(--ko-h);
+  border-radius: 6px;
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko .doc-ko-word {
+  top: 0;
+  height: 100%;
+}
+
+/* Identity: frosted polycarbonate, ghost portrait, chip, laser seal. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-identity {
+  --d-paper: #f8f7f0;
+  --d-paper-2: #e6ece5;
+  --d-ink: #1f2b26;
+  --d-muted: #5f6f66;
+  --d-accent: #2f5b4c;
+  --d-accent-2: #bfa162;
+  --d-border: rgb(47 91 76 / .28);
+  --fx-holo-blend: multiply;
+  --d-radius: 15px;
+  background:
+    var(--optical-grain),
+    linear-gradient(155deg, var(--d-paper), var(--d-paper-2));
+}
+html:not([data-doc-optical="original"]) .document-identity .document-footer > div::before {
+  width: 40px;
+  height: 30px;
+  border-radius: 6px;
+  border: 1px solid rgb(110 78 22 / .55);
+  background:
+    linear-gradient(90deg, transparent 32%, rgb(92 65 18 / .45) 33%, transparent 34%, transparent 66%, rgb(92 65 18 / .45) 67%, transparent 68%),
+    linear-gradient(0deg, transparent 32%, rgb(92 65 18 / .45) 33%, transparent 34%, transparent 66%, rgb(92 65 18 / .45) 67%, transparent 68%),
+    linear-gradient(125deg, #f3df9e 0%, #c49b47 38%, #f8e8b4 54%, #a87e2d 82%, #e6cb7e 100%);
+  box-shadow: inset 0 1px 1px rgb(255 255 255 / .7), 0 2px 5px rgb(0 0 0 / .16);
+}
+html:not([data-doc-optical="original"]) .document-seal { position: relative; }
+html:not([data-doc-optical="original"]) .document-identity .document-seal {
+  overflow: hidden;
+  background:
+    conic-gradient(
+      from calc(var(--light-x-num, 50) * 3.6deg),
+      rgb(120 224 210 / .28),
+      rgb(240 206 120 / .34),
+      rgb(210 148 240 / .28),
+      rgb(128 198 255 / .3),
+      rgb(120 224 210 / .28)
+    );
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--d-paper) 75%, transparent);
+}
+html:not([data-doc-optical="original"]) .document-seal::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--d-accent-2) 80%, transparent);
+  animation: optical-seal-spin 24s linear infinite;
+  pointer-events: none;
+}
+@keyframes optical-seal-spin { to { transform: rotate(360deg); } }
+
+.doc-ghost {
+  position: absolute;
+  z-index: 2;
+  top: 86px;
+  right: 22px;
+  width: 74px;
+  height: 92px;
+  border-radius: 50% / 44%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .92;
+}
+.doc-ghost .portrait,
+.doc-ghost img,
+.doc-ghost .builtin-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.15);
+  opacity: .28;
+  -webkit-mask-image: radial-gradient(ellipse 68% 72% at 50% 48%, #000 54%, transparent 100%);
+  mask-image: radial-gradient(ellipse 68% 72% at 50% 48%, #000 54%, transparent 100%);
+}
+.doc-ghost .portrait-placeholder { display: none; }
+.doc-ghost::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, rgb(47 91 76 / .16) 2px 3px);
+}
+.document-driver .doc-ghost { left: 22px; right: auto; top: 92px; }
+html:not([data-doc-optical="original"]) .document-face.doc-ko .doc-ghost { display: none; }
+
+/* Passport cover: burgundy leather and foil. Inner pages stay readable paper. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) {
+  container-type: inline-size;
+  --d-paper: #4e1f24;
+  --d-paper-2: #2e0f13;
+  --d-ink: #f0d79c;
+  --d-muted: #caa96d;
+  --d-accent: #e4c17a;
+  --d-accent-2: #9c793b;
+  --fx-holo-blend: color-dodge;
+  background:
+    var(--optical-grain),
+    repeating-radial-gradient(circle at 20% 30%, rgb(255 220 160 / .05) 0 1px, transparent 1.4px 7px),
+    linear-gradient(160deg, var(--d-paper), var(--d-paper-2));
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) .document-masthead h2,
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) .document-holder > h3,
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) .document-holder > button {
+  color: #edd08c;
+  text-shadow: 0 1px 0 rgb(0 0 0 / .55), 0 -1px 0 rgb(255 245 212 / .25);
+}
+@container (max-width: 560px) {
+  .document-passport:not(.document-booklet-page) .document-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport.document-booklet-page {
+  --d-paper: #f6f1e4;
+  --d-paper-2: #e7dcc4;
+  --d-ink: #2a2118;
+  --d-muted: #6d5c48;
+  --d-accent: #6e2430;
+  --d-accent-2: #b99752;
+  --fx-holo-blend: multiply;
+  background: linear-gradient(90deg, var(--d-paper-2), var(--d-paper) 8%, var(--d-paper) 95%, var(--d-paper-2));
+}
+
+/* Student card: cream paper, academic green, lanyard slot. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-student {
+  --d-paper: #fcfaf2;
+  --d-paper-2: #ede8d8;
+  --d-ink: #22302a;
+  --d-muted: #657369;
+  --d-accent: #275343;
+  --d-accent-2: #b99752;
+  --fx-holo-blend: multiply;
+  padding-top: 18px;
+  background:
+    var(--optical-grain),
+    linear-gradient(175deg, var(--d-accent) 0 108px, transparent 108px),
+    linear-gradient(180deg, var(--d-paper), var(--d-paper-2));
+}
+.doc-lanyard {
+  display: none;
+  position: absolute;
+  z-index: 4;
+  top: 8px;
+  left: 50%;
+  width: 54px;
+  height: 11px;
+  margin-left: -27px;
+  border-radius: 999px;
+  background: #171310;
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / .8), 0 1px 0 rgb(255 255 255 / .7);
+  pointer-events: none;
+}
+html:not([data-doc-optical="original"]) .document-student .doc-lanyard,
+html:not([data-doc-optical="original"]) .document-work .doc-lanyard { display: block; }
+html:not([data-doc-optical="original"]) .document-work:has(.doc-lanyard)::before { content: none; }
+
+/* Officer cover: navy cloth and brass. Inner page is a light warrant sheet. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-police:not(.document-booklet-page) {
+  --d-paper: #192638;
+  --d-paper-2: #0e1622;
+  --d-ink: #eef2f6;
+  --d-muted: #97a8bc;
+  --d-accent: #d7b46a;
+  --d-accent-2: #8d6a2f;
+  --fx-holo-blend: color-dodge;
+  background:
+    repeating-linear-gradient(45deg, transparent 0 3px, rgb(215 180 106 / .05) 3px 4px),
+    linear-gradient(165deg, var(--d-paper), var(--d-paper-2));
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-police:not(.document-booklet-page) .doc-spine {
+  background:
+    radial-gradient(circle at 50% 42%, #f3e2b0 0 18px, #d7b46a 19px 34px, #6d5424 35px 40px, transparent 41px),
+    repeating-linear-gradient(45deg, transparent 0 2px, rgb(215 180 106 / .16) 2px 3px),
+    #121a28;
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-police.document-booklet-page {
+  --d-paper: #f4efe2;
+  --d-paper-2: #e4dcc8;
+  --d-ink: #1c2433;
+  --d-muted: #5c6a7d;
+  --d-accent: #8a6a2f;
+  --fx-holo-blend: multiply;
+  background: linear-gradient(90deg, var(--d-paper-2), var(--d-paper) 8%, var(--d-paper) 95%, var(--d-paper-2));
+}
+
+/* Driver licence: cool laminate and security stripes. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver {
+  --d-paper: #f2f6f8;
+  --d-paper-2: #dde7ec;
+  --d-ink: #1b2c36;
+  --d-muted: #586f7c;
+  --d-accent: #255770;
+  --d-accent-2: #c59f56;
+  --fx-holo-blend: multiply;
+  --d-radius: 15px;
+  background:
+    var(--optical-grain),
+    linear-gradient(155deg, var(--d-paper), var(--d-paper-2));
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .doc-pattern {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11px, rgb(37 87 112 / .1) 11px 13px),
+    repeating-linear-gradient(-18deg, transparent 0 16px, rgb(197 159 86 / .16) 16px 17px);
+}
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .document-masthead,
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .document-masthead small,
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .document-masthead h2 {
+  color: #f4f8fb;
+}
+
+/* Work pass: warm gray, amber stripe, punch hole. */
+html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-work {
+  --d-paper: #f7f4ee;
+  --d-paper-2: #e7e1d5;
+  --d-ink: #272521;
+  --d-muted: #6e675d;
+  --d-accent: #8f4824;
+  --d-accent-2: #c99b52;
+  --fx-holo-blend: multiply;
+  border-left-color: var(--d-accent-2);
+  background:
+    var(--optical-grain),
+    linear-gradient(180deg, var(--d-paper), var(--d-paper-2));
+}
+
+/* Designed back: signature, fictional stamp, decorative machine lines. */
+.doc-back-sign { margin: 4px 22px 0; }
+.doc-back-sign small {
+  display: block;
+  margin-bottom: 6px;
+  font: 600 8px/1 var(--d-data, ui-monospace, monospace);
+  letter-spacing: 1.6px;
+  color: var(--d-muted);
+}
+.signature-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--d-ink) 16%, transparent);
+  background:
+    repeating-linear-gradient(-45deg, rgb(160 148 120 / .14) 0 4px, transparent 4px 8px),
+    color-mix(in srgb, var(--d-paper) 85%, white);
+}
+.signature-script {
+  font: italic 600 15px/1.2 var(--d-title, serif);
+  letter-spacing: 2px;
+  overflow-wrap: anywhere;
+}
+.doc-back-stamp {
+  position: absolute;
+  z-index: 2;
+  right: 22px;
+  bottom: 64px;
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  border-radius: 50%;
+  border: 2px solid rgb(158 45 36 / .72);
+  color: rgb(158 45 36 / .82);
+  font: 700 10px/1.25 var(--d-title, serif);
+  transform: rotate(-12deg);
+  box-shadow: inset 0 0 0 4px rgb(158 45 36 / .35);
+  pointer-events: none;
+}
+.doc-back-mrz {
+  margin-top: auto;
+  padding: 8px 22px 10px;
+  border-top: 1px solid color-mix(in srgb, var(--d-ink) 10%, transparent);
+  background: color-mix(in srgb, var(--d-ink) 5%, transparent);
+  font: 600 11px/1.45 ui-monospace, Consolas, monospace;
+  letter-spacing: 1px;
+  opacity: .8;
+  overflow: hidden;
+}
+.doc-back-mrz code { display: block; white-space: nowrap; }
+
+html[data-theme="night"]:not([data-doc-optical="original"]) .wallet-stage {
+  border-color: #24302c;
+}
+html[data-theme="xuan"]:not([data-doc-optical="original"]) .wallet-stage,
+html[data-theme="bureau"]:not([data-doc-optical="original"]) .wallet-stage {
+  box-shadow:
+    inset 0 2px 24px rgb(0 0 0 / .65),
+    inset 0 0 0 1px rgb(255 236 196 / .06);
+}
+
+@media (max-width: 560px) {
+  html:not([data-doc-optical="original"]) .wallet-stage { padding: 12px 8px 10px; }
+  .doc-ghost { display: none; }
+  .wallet-stage-badge { font-size: 9px; }
+}
+
+html[data-reduce-motion="true"] .focus-tilt-rig,
+html[data-reduce-motion="true"]:not([data-doc-optical="original"]) .wallet-stage > .wallet-stack,
+html[data-reduce-motion="true"] .document-seal::after {
+  transform: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-doc-optical="original"]) .focus-tilt-rig,
+  html:not([data-doc-optical="original"]) .wallet-stage > .wallet-stack,
+  html:not([data-doc-optical="original"]) .document-seal::after {
+    transform: none;
+    animation: none;
+  }
+  .card-thickness { transition: none; }
+}

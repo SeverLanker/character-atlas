@@ -11,6 +11,7 @@ import {
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import App from "./App";
+import { clearOpticalMemory } from "./document-optical";
 import {
   createDocument,
   type DocumentField,
@@ -21,6 +22,7 @@ import { saveLibrary } from "./storage";
 
 /** The focus stylesheet, read as text: the grid-stacking fix lives in CSS, so the regression guard reads the rules themselves (?raw is emptied by this repo's vitest setup). Tests run from the repo root. */
 const focusCss = readFileSync("src/styles/document-focus.css", "utf8").replace(/\r\n/g, "\n");
+const opticalCss = readFileSync("src/styles/document-optical.css", "utf8").replace(/\r\n/g, "\n");
 
 afterEach(cleanup);
 
@@ -320,6 +322,90 @@ describe("聚焦查看：翻面不再用绝对定位的背面", () => {
     expect(cssBlock(".focus-booklet-page,\n.focus-booklet-cover")).toContain("align-self: stretch");
     expect(cssBlock(".focus-flip-face > .document-face,")).toContain("align-self: stretch");
     expect(cssBlock(".focus-flip-back")).not.toContain("absolute");
+  });
+});
+
+describe("聚焦查看：光学材质", () => {
+  function resetOptical() {
+    localStorage.removeItem("atlas-doc-optical");
+    localStorage.removeItem("atlas-doc-holo");
+    localStorage.removeItem("atlas-doc-float");
+    clearOpticalMemory();
+    delete document.documentElement.dataset.docOptical;
+    delete document.documentElement.dataset.holo;
+  }
+
+  it("默认升级版与中等强度，可切回原版并改强度", async () => {
+    resetOptical();
+    const wallet = await openWallet();
+    expect(wallet.getByRole("button", { name: "升级版光学材质", pressed: true })).toBeTruthy();
+    expect(wallet.getByRole("button", { name: "中等", pressed: true })).toBeTruthy();
+    expect(wallet.getByText(/FROSTED POLYCARBONATE/)).toBeTruthy();
+    fireEvent.click(wallet.getByRole("button", { name: "华丽" }));
+    expect(document.documentElement.dataset.holo).toBe("lavish");
+    expect(document.documentElement.style.getPropertyValue("--holo-opacity")).toBe("1.25");
+    fireEvent.click(wallet.getByRole("button", { name: "原版平淡对比" }));
+    expect(document.documentElement.dataset.docOptical).toBe("original");
+    fireEvent.click(wallet.getByRole("button", { name: "升级版光学材质" }));
+    expect(document.documentElement.dataset.docOptical).toBe("upgraded");
+  });
+
+  it("聚焦层带四层光学、厚度，Space 翻面且不离开证件夹", async () => {
+    resetOptical();
+    const wallet = await openWallet();
+    const focus = openFocus(wallet);
+    const scene = document.querySelector(".focus-flip-scene");
+    expect(scene?.querySelector(".fx-holo")).toBeTruthy();
+    expect(scene?.querySelector(".fx-grating")).toBeTruthy();
+    expect(scene?.querySelector(".fx-sheen")).toBeTruthy();
+    expect(scene?.querySelector(".fx-bevel")).toBeTruthy();
+    expect(scene?.querySelector(".card-thickness")).toBeTruthy();
+    expect(focus.getByText(/按 Space 翻面/)).toBeTruthy();
+    fireEvent.keyDown(wallet.getByRole("dialog", { name: "聚焦查看证件" }), { key: " " });
+    expect(document.querySelector(".focus-flip-inner.is-flipped")).toBeTruthy();
+    expect(focus.getByRole("button", { name: "查看正面" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "证件夹" })).toBeTruthy();
+    expect(focus.getByText("芯片与磁条为装饰图案，不代表真实签发信息。")).toBeTruthy();
+  });
+
+  it("关闭按钮持有焦点时 Space 翻面，不退出聚焦", async () => {
+    resetOptical();
+    const wallet = await openWallet();
+    const focus = openFocus(wallet);
+    const close = focus.getByRole("button", { name: "关闭聚焦查看，返回证件列表" });
+    close.focus();
+    fireEvent.keyDown(close, { key: " " });
+    expect(document.querySelector(".focus-flip-inner.is-flipped")).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "聚焦查看证件" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "证件夹" })).toBeTruthy();
+    expect(focus.getByText("芯片与磁条为装饰图案，不代表真实签发信息。")).toBeTruthy();
+  });
+
+  it("护照按 Space 开合小册子，不出现翻面", async () => {
+    resetOptical();
+    const wallet = await openWallet("passport", { holder: "浅上京子", number: "P123456" });
+    const focus = openFocus(wallet);
+    expect(focus.queryByRole("button", { name: "查看背面" })).toBeNull();
+    expect(focus.getByText(/按 Space 开合证件/)).toBeTruthy();
+    fireEvent.keyDown(wallet.getByRole("dialog", { name: "聚焦查看证件" }), { key: " " });
+    expect(focus.getByRole("button", { name: "合上证件" })).toBeTruthy();
+    expect(focus.queryByRole("button", { name: "查看背面" })).toBeNull();
+    expect(document.querySelector(".focus-booklet.is-open")).toBeTruthy();
+  });
+
+  it("样式表包含四层光学、原版开关、ID-1 与减少动态", () => {
+    for (const layer of [".fx-holo", ".fx-grating", ".fx-sheen", ".fx-bevel"]) {
+      expect(opticalCss).toContain(layer);
+    }
+    expect(opticalCss).toContain('html[data-doc-optical="original"]');
+    expect(opticalCss).toContain("1.586");
+    expect(opticalCss).toContain('html[data-reduce-motion="true"]');
+    expect(opticalCss).toContain("prefers-reduced-motion");
+    expect(opticalCss).toContain(".card-thickness");
+    expect(opticalCss).toContain(".focus-tilt-rig:has(.focus-flip-inner.is-flipped) > .card-thickness");
+    expect(opticalCss).toContain(".focus-tilt-rig:has(.focus-booklet.is-open) > .card-thickness");
+    expect(focusCss).toContain(".wallet-focus[role=\"dialog\"]");
+    expect(cssBlock(".wallet-focus[role=\"dialog\"]")).toContain("max-width: none");
   });
 });
 

@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { reducedMotion } from "../motion";
 import {
   bookletPages,
   canEnterFocus,
   isBookletType,
   isFocusGuardTarget,
-  springSettled,
-  springStep,
-  tiltFromPointer,
   type BookletPage,
 } from "../document-motion";
+import {
+  decorativeMachineLines,
+  materialTag,
+  portraitMask,
+  stageGlow,
+  useDocumentOptical,
+} from "../document-optical";
+import { useCardTilt } from "../use-card-tilt";
 import { TypeReveal } from "./TypeReveal";
 import {
   BadgeCheck,
@@ -51,6 +56,8 @@ import {
 import { ImageInput } from "./Editor";
 import { Portrait } from "./Portrait";
 import { KnockoutLayers } from "./KnockoutLayers";
+import { OpticalControls } from "./OpticalControls";
+import { OpticalLayers } from "./OpticalLayers";
 import { useDocStyle } from "../doc-style";
 
 const icons = {
@@ -102,7 +109,10 @@ export function DocumentFace({
   const title = doc.title || template.name;
   const clinical = hidden && secret?.theme === "clinical";
   const docStyle = useDocStyle();
+  const optical = useDocumentOptical();
   const knockout = docStyle !== "classic" && doc.type !== "passport" && doc.type !== "police";
+  const showGhost = optical.finish === "upgraded" && !knockout && (doc.type === "identity" || doc.type === "driver") && Boolean(doc.portrait);
+  const showLanyard = optical.finish === "upgraded" && (doc.type === "student" || doc.type === "work");
   const typedText = (key: string, text: string, on: boolean) =>
     on ? <TypeReveal id={`${doc.id}:${key}:${hidden ? "s" : "p"}`} text={text} /> : text;
   return (
@@ -113,6 +123,7 @@ export function DocumentFace({
       {knockout && <KnockoutLayers style={docStyle} word={doc.fields.holder || title} />}
       <span className="doc-pattern" aria-hidden="true" />
       <span className="doc-micro" aria-hidden="true">{microtext.repeat(6)}</span>
+      {showLanyard && <span className="doc-lanyard" aria-hidden="true" />}
       {(doc.type === "passport" || doc.type === "police") && <span className="doc-spine" aria-hidden="true"><span>{doc.type === "passport" ? "PASSPORT · 护照" : "WARRANT CARD"}</span></span>}
       <header className="document-masthead">
         <Icon size={27} strokeWidth={1.4} aria-hidden="true" />
@@ -195,6 +206,12 @@ export function DocumentFace({
         <span>CHARACTER ATLAS · FICTIONAL</span>
         <span>{template.en}</span>
       </div>
+      {showGhost && (
+        <span className="doc-ghost" aria-hidden="true">
+          <Portrait image={doc.portrait} className="doc-ghost-photo" />
+        </span>
+      )}
+      <OpticalLayers mask={portraitMask(doc.type, { cover: doc.type === "passport" || doc.type === "police" })} />
     </article>
   );
 }
@@ -249,7 +266,21 @@ function DocumentFaceBack({
           </div>
         ))}
       </dl>
+      <div className="doc-back-sign">
+        <small>持证人签章</small>
+        <div className="signature-strip">
+          <span className="signature-script">{doc.fields.holder?.trim() || "未署名"}</span>
+          <span>{doc.fields.number || ""}</span>
+        </div>
+      </div>
+      <span className="doc-back-stamp" aria-hidden="true">{doc.fields.issuer?.trim() || "虚构"}</span>
+      <div className="doc-back-mrz" aria-hidden="true">
+        {decorativeMachineLines(doc.fields.holder ?? "", doc.fields.number ?? "").map((line) => (
+          <code key={line}>{line}</code>
+        ))}
+      </div>
       <p className="doc-back-note">芯片与磁条为装饰图案，不代表真实签发信息。</p>
+      <OpticalLayers mask="none" />
     </article>
   );
 }
@@ -308,6 +339,7 @@ function BookletPageView({
         <span>CHARACTER ATLAS · FICTIONAL</span>
         <span>{template.en}</span>
       </div>
+      <OpticalLayers mask={page.photo ? portraitMask(doc.type) : "none"} />
     </article>
   );
 }
@@ -376,71 +408,13 @@ export function DocumentWallet({
   const closeFocusRef = useRef<HTMLButtonElement>(null);
   const focusEntryRef = useRef<HTMLButtonElement>(null);
   const wasFocused = useRef(false);
-  const tiltRef = useRef<HTMLDivElement>(null);
-  // Spring tilt state (twoclipping-402193): pointer moves only retarget the
-  // spring; a rAF loop integrates it and stops once settled or hidden.
-  const tiltState = useRef({
-    rx: 0, ry: 0, lx: 50, ly: 40,
-    vrx: 0, vry: 0, vlx: 0, vly: 0,
-    trx: 0, try: 0, tlx: 50, tly: 40,
-    raf: 0,
-  });
-  useEffect(() => {
-    const s = tiltState.current;
-    return () => {
-      if (s.raf) cancelAnimationFrame(s.raf);
-      s.raf = 0;
-    };
-  }, [focused]);
+  const optical = useDocumentOptical();
+  const { walletRef, focusRef, pointerMove, pointerLeave } = useCardTilt(optical);
   useEffect(() => {
     if (focused) closeFocusRef.current?.focus();
     else if (wasFocused.current) focusEntryRef.current?.focus();
     wasFocused.current = focused;
   }, [focused]);
-  function tiltTick() {
-    const s = tiltState.current;
-    const node = tiltRef.current;
-    if (!node || reducedMotion()) {
-      s.raf = 0;
-      return;
-    }
-    const nx = springStep(s.rx, s.trx, s.vrx);
-    const ny = springStep(s.ry, s.try, s.vry);
-    const nlx = springStep(s.lx, s.tlx, s.vlx);
-    const nly = springStep(s.ly, s.tly, s.vly);
-    s.rx = nx.value; s.vrx = nx.velocity;
-    s.ry = ny.value; s.vry = ny.velocity;
-    s.lx = nlx.value; s.vlx = nlx.velocity;
-    s.ly = nly.value; s.vly = nly.velocity;
-    node.style.setProperty("--card-rx", `${s.rx.toFixed(2)}deg`);
-    node.style.setProperty("--card-ry", `${s.ry.toFixed(2)}deg`);
-    node.style.setProperty("--light-x", `${s.lx.toFixed(1)}%`);
-    node.style.setProperty("--light-y", `${s.ly.toFixed(1)}%`);
-    const settled =
-      springSettled(s.rx, s.trx, s.vrx) &&
-      springSettled(s.ry, s.try, s.vry) &&
-      springSettled(s.lx, s.tlx, s.vlx) &&
-      springSettled(s.ly, s.tly, s.vly);
-    s.raf = settled ? 0 : requestAnimationFrame(tiltTick);
-  }
-  function tiltMove(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.pointerType !== "mouse" || reducedMotion()) return;
-    const node = tiltRef.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
-    const t = tiltFromPointer(
-      (event.clientX - rect.left) / rect.width,
-      (event.clientY - rect.top) / rect.height,
-    );
-    const s = tiltState.current;
-    s.trx = t.rx; s.try = t.ry; s.tlx = t.lightX; s.tly = t.lightY;
-    if (!s.raf) s.raf = requestAnimationFrame(tiltTick);
-  }
-  function tiltReset() {
-    const s = tiltState.current;
-    s.trx = 0; s.try = 0; s.tlx = 50; s.tly = 40;
-    if (!s.raf) s.raf = requestAnimationFrame(tiltTick);
-  }
   function enterFocus() {
     if (!selected || !canEnterFocus(confirm !== null)) return;
     setEditing(false);
@@ -509,6 +483,7 @@ export function DocumentWallet({
         <b>{hidden ? "秘密证件" : "公开证件"}</b>
         <span>{docs.length} 张</span>
       </div>
+      <OpticalControls />
       <div className="wallet-tools">
         <button
           className="button primary"
@@ -639,23 +614,33 @@ export function DocumentWallet({
           </nav>
           <section className="wallet-content">
             <div
-              className={`wallet-stack${docs.length > 1 ? " has-stack" : ""}${selected === primary ? " shows-primary" : ""}`}
-              data-behind={Math.min(docs.length - 1, 2)}
-              onClick={(e) => {
-                // Blank face area enters focus; buttons/links/inputs and the
-                // secret triggers (all <button>s) are guarded by isFocusGuardTarget.
-                if (!isFocusGuardTarget(e.target)) enterFocus();
-              }}
+              ref={walletRef}
+              className={`wallet-stage wallet-stage-${selected.type}`}
+              style={{ "--stage-glow": stageGlow[selected.type] } as CSSProperties}
+              onPointerMove={pointerMove}
+              onPointerLeave={pointerLeave}
             >
-              <DocumentFace
-                document={selected}
-                secret={secret}
-                onReveal={onReveal}
-                primary={selected === primary}
-                hidden={hidden}
-                stamp={stampId === selected.id}
-                onStamped={() => setStampId(null)}
-              />
+              <span className="wallet-stage-badge">{materialTag[selected.type]}</span>
+              <div
+                className={`wallet-stack${docs.length > 1 ? " has-stack" : ""}${selected === primary ? " shows-primary" : ""}`}
+                data-behind={Math.min(docs.length - 1, 2)}
+                onClick={(e) => {
+                  // Blank face area enters focus; buttons/links/inputs and the
+                  // secret triggers (all <button>s) are guarded by isFocusGuardTarget.
+                  if (!isFocusGuardTarget(e.target)) enterFocus();
+                }}
+              >
+                <DocumentFace
+                  document={selected}
+                  secret={secret}
+                  onReveal={onReveal}
+                  primary={selected === primary}
+                  hidden={hidden}
+                  stamp={stampId === selected.id}
+                  onStamped={() => setStampId(null)}
+                />
+              </div>
+              <span className="wallet-stage-caption">移动鼠标查看全息与倒角 · 点击证件进入聚焦</span>
             </div>
             <div className="document-actions">
               <button
@@ -842,12 +827,24 @@ export function DocumentWallet({
           aria-label="聚焦查看证件"
           aria-modal="true"
           tabIndex={-1}
+          style={{ "--stage-glow": stageGlow[selected.type] } as CSSProperties}
           onKeyDown={(e) => {
             // Esc exits focus only; stopPropagation keeps Modal from closing the whole wallet.
             if (e.key === "Escape") {
               e.stopPropagation();
               exitFocus();
             }
+          }}
+          onKeyDownCapture={(e) => {
+            // Space flips a card or opens/closes a booklet. Capture runs before the
+            // close button (focused on entry) can treat Space as a click.
+            if (e.key !== " " && e.key !== "Spacebar") return;
+            const target = e.target instanceof Element ? e.target : null;
+            if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (booklet) toggleBooklet();
+            else setFlipped((value) => !value);
           }}
         >
           <div
@@ -892,11 +889,13 @@ export function DocumentWallet({
               </button>
             </div>
             <div
-              ref={tiltRef}
+              ref={focusRef}
               className="focus-flip-scene"
-              onPointerMove={tiltMove}
-              onPointerLeave={tiltReset}
+              onPointerMove={pointerMove}
+              onPointerLeave={pointerLeave}
             >
+              <div className="focus-tilt-rig">
+              <div className="card-thickness" aria-hidden="true" />
               {booklet ? (
                 <div className={`focus-booklet${bookletOpen ? " is-open" : ""}`}>
                   {pages.map((page, index) => (
@@ -947,6 +946,7 @@ export function DocumentWallet({
                 </div>
               )}
               <span className="focus-gloss" aria-hidden="true" />
+              </div>
             </div>
             {booklet && pages[bookletPageIndex] && (
               <div className="wallet-focus-pager" aria-hidden={!bookletOpen || undefined} inert={!bookletOpen}>
@@ -975,6 +975,10 @@ export function DocumentWallet({
               </div>
             )}
             <p className="wallet-focus-hint">点击空白处或按 Esc 返回证件列表</p>
+            <p className="wallet-focus-hint">
+              {booklet ? "按 Space 开合证件" : "按 Space 翻面"}
+              {optical.finish === "upgraded" ? " · 移动鼠标观察厚度与倒角" : ""}
+            </p>
           </div>
         </div>
       )}

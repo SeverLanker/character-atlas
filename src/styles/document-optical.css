@@ -1,7 +1,8 @@
 /*
  * Optical document materials, ported from the wallet preview onto the real
- * faces. Tokens stay on the app theme; per-type --d-* colours change only in
- * the upgraded finish, and secret-theme wallets keep their own palettes.
+ * faces. Tokens stay on the app theme. Per-type --d-* colours change only in
+ * the upgraded finish. Secret-theme wallets keep their own palette and gain
+ * the same grain, blend, and name-band knockout placement.
  *
  * Four layers, all pointer-events: none:
  *   .fx-holo     holographic foil
@@ -19,6 +20,11 @@
   --optical-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.18 0 0 0 0 0.14 0 0 0 0 0.1 0 0 0 0.055 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --optical-grain-dark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 0.94 0 0 0 0 0.82 0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
   --holo-opacity: 0.88;
+  --stage-well: radial-gradient(ellipse at 50% 0%, #2c251f 0%, #1a1511 68%, #130f0c 100%);
+  --stage-line: #3c3227;
+  --stage-ink: #efe4c8;
+  --stage-muted: #d5cbb6;
+  --stage-glow: rgb(160 198 178 / .16);
 }
 
 .optical-controls {
@@ -54,12 +60,29 @@
 }
 .optical-float { border-color: var(--line); background: var(--paper); }
 .optical-float:disabled { opacity: .55; cursor: default; }
-.optical-preference {
+.optical-skin {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font: 500 12px/1 var(--font-sans, inherit);
+}
+.optical-skin select {
+  color: var(--ink);
+  background: var(--c-field-bg, var(--paper));
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  min-height: 32px;
+  padding: 6px 8px;
+}
+.document-appearance {
   margin-top: 22px;
   padding-top: 18px;
   border-top: 1px solid var(--line);
 }
-.optical-preference h3 { margin: 0 0 12px; font-size: 14px; color: var(--ink); }
+.document-appearance h3 { margin: 0 0 12px; font-size: 14px; color: var(--ink); }
+.document-appearance .optical-skin select { min-width: 9em; }
 
 /* Studio tray in the wallet. Original mode drops the dark well. */
 .wallet-stage,
@@ -83,9 +106,9 @@ html:not([data-doc-optical="original"]) .wallet-stage {
   margin-bottom: 12px;
   background:
     var(--optical-grain-dark),
-    radial-gradient(460px circle at var(--light-x, 50%) var(--light-y, 42%), var(--stage-glow, rgb(160 198 178 / .16)), transparent 65%),
-    radial-gradient(ellipse at 50% 0%, #2c251f 0%, #1a1511 68%, #130f0c 100%);
-  border: 1px solid #3c3227;
+    radial-gradient(460px circle at var(--light-x, 50%) var(--light-y, 42%), var(--stage-glow), transparent 65%),
+    var(--stage-well);
+  border: 1px solid var(--stage-line);
   box-shadow:
     inset 0 2px 24px rgb(0 0 0 / .65),
     inset 0 0 0 1px rgb(255 236 196 / .06);
@@ -104,7 +127,7 @@ html:not([data-doc-optical="original"]) .wallet-stage {
   margin: 0 0 12px;
   font: 500 10px/1.3 var(--font-mono, ui-monospace, monospace);
   letter-spacing: 1.2px;
-  color: rgb(239 228 200 / .72);
+  color: var(--stage-ink);
   background: rgb(255 255 255 / .05);
   border: 1px solid rgb(255 255 255 / .1);
   padding: 6px 10px;
@@ -114,7 +137,7 @@ html:not([data-doc-optical="original"]) .wallet-stage {
   margin: 12px 0 0;
   text-align: center;
   font-size: 11px;
-  color: rgb(235 224 200 / .5);
+  color: var(--stage-muted);
 }
 html:not([data-doc-optical="original"]) .wallet-stage > .wallet-stack {
   transform: rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
@@ -298,7 +321,7 @@ html[data-doc-optical="original"] .wallet-stage-caption {
   text-align: left;
 }
 
-/* Upgraded public faces. Secret themes keep their own --d-* blocks. */
+/* Upgraded public faces. Secret themes keep the palette set on .secret-theme-*. */
 html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face {
   --fx-holo-blend: multiply;
 }
@@ -306,23 +329,42 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
   background: var(--optical-grain), linear-gradient(155deg, var(--d-paper), var(--d-paper-2));
   color: var(--d-ink);
 }
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko .document-masthead h2 {
+html:not([data-doc-optical="original"]) .wallet-secret .document-face.doc-ko {
+  background: var(--optical-grain), linear-gradient(160deg, var(--d-paper), var(--d-paper-2));
   color: var(--d-ink);
 }
+html:not([data-doc-optical="original"]) .wallet-secret .document-booklet-page.doc-ko {
+  background: var(--optical-grain), linear-gradient(90deg, var(--d-paper-2), var(--d-paper) 8%, var(--d-paper) 95%, var(--d-paper-2));
+}
+/* Upgraded knockout restores material colours. Inverted headers keep their own fill. */
+html:not([data-doc-optical="original"]) .document-face.doc-ko .document-masthead h2 {
+  color: var(--d-ink);
+}
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-student .document-masthead,
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-student .document-masthead small,
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-student .document-masthead h2,
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-driver .document-masthead,
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-driver .document-masthead small,
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-driver .document-masthead h2 {
+  color: var(--d-mast-ink);
+}
+html:not([data-doc-optical="original"]) .document-face.doc-ko.document-police .document-masthead h2 {
+  color: var(--d-accent);
+}
 /* Knockout video stays, but only inside the name band, so the material shows. */
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko > .doc-ko-video {
+html:not([data-doc-optical="original"]) .document-face.doc-ko > .doc-ko-video {
   inset: 10px 16px auto;
   width: calc(100% - 32px);
   height: var(--ko-h);
   border-radius: 6px;
   translate: none;
 }
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko > .doc-ko-group {
+html:not([data-doc-optical="original"]) .document-face.doc-ko > .doc-ko-group {
   inset: 10px 16px auto;
   height: var(--ko-h);
   border-radius: 6px;
 }
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-face.doc-ko .doc-ko-word {
+html:not([data-doc-optical="original"]) .document-face.doc-ko .doc-ko-word {
   top: 0;
   height: 100%;
 }
@@ -332,7 +374,7 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
   --d-paper: #f8f7f0;
   --d-paper-2: #e6ece5;
   --d-ink: #1f2b26;
-  --d-muted: #5f6f66;
+  --d-muted: #5c6c63;
   --d-accent: #2f5b4c;
   --d-accent-2: #bfa162;
   --d-border: rgb(47 91 76 / .28);
@@ -429,7 +471,7 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
 html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) .document-masthead h2,
 html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) .document-holder > h3,
 html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-passport:not(.document-booklet-page) .document-holder > button {
-  color: #edd08c;
+  color: var(--d-ink);
   text-shadow: 0 1px 0 rgb(0 0 0 / .55), 0 -1px 0 rgb(255 245 212 / .25);
 }
 @container (max-width: 560px) {
@@ -453,14 +495,13 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
   --d-paper: #fcfaf2;
   --d-paper-2: #ede8d8;
   --d-ink: #22302a;
-  --d-muted: #657369;
+  --d-muted: #5c6a60;
   --d-accent: #275343;
   --d-accent-2: #b99752;
   --fx-holo-blend: multiply;
   padding-top: 18px;
   background:
     var(--optical-grain),
-    linear-gradient(175deg, var(--d-accent) 0 108px, transparent 108px),
     linear-gradient(180deg, var(--d-paper), var(--d-paper-2));
 }
 .doc-lanyard {
@@ -515,7 +556,7 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
   --d-paper: #f2f6f8;
   --d-paper-2: #dde7ec;
   --d-ink: #1b2c36;
-  --d-muted: #586f7c;
+  --d-muted: #526976;
   --d-accent: #255770;
   --d-accent-2: #c59f56;
   --fx-holo-blend: multiply;
@@ -529,18 +570,12 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
     repeating-linear-gradient(90deg, transparent 0 11px, rgb(37 87 112 / .1) 11px 13px),
     repeating-linear-gradient(-18deg, transparent 0 16px, rgb(197 159 86 / .16) 16px 17px);
 }
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .document-masthead,
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .document-masthead small,
-html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-driver .document-masthead h2 {
-  color: #f4f8fb;
-}
-
 /* Work pass: warm gray, amber stripe, punch hole. */
 html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .document-work {
   --d-paper: #f7f4ee;
   --d-paper-2: #e7e1d5;
   --d-ink: #272521;
-  --d-muted: #6e675d;
+  --d-muted: #686157;
   --d-accent: #8f4824;
   --d-accent-2: #c99b52;
   --fx-holo-blend: multiply;
@@ -607,14 +642,37 @@ html:not([data-doc-optical="original"]) .document-wallet:not(.wallet-secret) .do
 }
 .doc-back-mrz code { display: block; white-space: nowrap; }
 
-html[data-theme="night"]:not([data-doc-optical="original"]) .wallet-stage {
-  border-color: #24302c;
+html:not([data-doc-optical="original"]) .wallet-secret .document-face:not(.doc-ko) {
+  background-image: var(--optical-grain), linear-gradient(160deg, var(--d-paper), var(--d-paper-2));
 }
-html[data-theme="xuan"]:not([data-doc-optical="original"]) .wallet-stage,
-html[data-theme="bureau"]:not([data-doc-optical="original"]) .wallet-stage {
-  box-shadow:
-    inset 0 2px 24px rgb(0 0 0 / .65),
-    inset 0 0 0 1px rgb(255 236 196 / .06);
+html:not([data-doc-optical="original"]) .wallet-secret .document-booklet-page:not(.doc-ko) {
+  background-image: var(--optical-grain), linear-gradient(90deg, var(--d-paper-2), var(--d-paper) 8%, var(--d-paper) 95%, var(--d-paper-2));
+}
+
+/* Focus chrome follows the same tray tokens as the wallet stage. */
+.wallet-focus-backdrop {
+  background:
+    radial-gradient(520px circle at 50% 42%, var(--stage-glow), transparent 62%),
+    var(--stage-well);
+}
+.wallet-focus-heading,
+.wallet-focus-hint,
+.wallet-focus-pager { color: var(--stage-ink); }
+.wallet-focus-heading small { color: var(--stage-muted); }
+.wallet-focus-tools .button,
+.wallet-focus-tools .icon-button,
+.wallet-focus-pager .button {
+  color: var(--stage-ink);
+  background: color-mix(in srgb, var(--stage-ink) 12%, #14110e);
+  border-color: color-mix(in srgb, var(--stage-ink) 34%, transparent);
+}
+.wallet-focus-tools button:hover,
+.wallet-focus-pager button:not(:disabled):hover {
+  background: color-mix(in srgb, var(--stage-ink) 22%, #14110e);
+}
+.wallet-focus-tools button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--stage-ink) 28%, #14110e);
+  border-color: color-mix(in srgb, var(--stage-ink) 55%, transparent);
 }
 
 @media (max-width: 560px) {

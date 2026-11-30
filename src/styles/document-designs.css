@@ -12,8 +12,10 @@
   --d-accent-2: #b39a5d;
   --d-line: color-mix(in srgb, var(--d-ink) 16%, transparent);
   --d-pattern: color-mix(in srgb, var(--d-accent) 18%, transparent);
-  --d-title: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+  --d-title: var(--font-serif);
   --d-data: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  /* Inverted header bands (student, driver) paint their own fill, so the ink stays on the band. */
+  --d-mast-ink: var(--d-paper);
   --d-radius: 14px;
   --d-width: 600px;
   position: relative;
@@ -191,6 +193,7 @@
 .document-fields span,
 .document-notes > span,
 .document-footer small {
+  font-family: var(--d-data);
   font-size: 9px;
   letter-spacing: 1px;
   color: var(--d-muted);
@@ -378,7 +381,7 @@ button.document-seal {
   margin: 0;
   padding: 14px 22px;
   border: 0;
-  color: var(--d-paper);
+  color: var(--d-mast-ink);
   background: linear-gradient(
     90deg,
     var(--d-accent),
@@ -387,7 +390,7 @@ button.document-seal {
 }
 .document-driver .document-masthead small,
 .document-driver .document-masthead h2 {
-  color: var(--d-paper);
+  color: var(--d-mast-ink);
 }
 .document-driver .document-masthead h2 {
   font-weight: 800;
@@ -487,13 +490,6 @@ button.document-seal {
 }
 .document-student .doc-pattern {
   background:
-    linear-gradient(175deg, var(--d-accent) 0 96px, transparent 96px),
-    linear-gradient(
-      175deg,
-      transparent 0 96px,
-      var(--d-accent-2) 96px 104px,
-      transparent 104px
-    ),
     radial-gradient(
         circle at 20% 80%,
         var(--d-pattern) 0 2px,
@@ -502,12 +498,16 @@ button.document-seal {
       0 0 / 14px 14px;
 }
 .document-student .document-masthead {
+  margin: 0;
+  padding: 16px 22px 12px;
   border: 0;
-  color: var(--d-paper);
+  border-bottom: 6px solid var(--d-accent-2);
+  color: var(--d-mast-ink);
+  background: var(--d-accent);
 }
 .document-student .document-masthead small,
 .document-student .document-masthead h2 {
-  color: var(--d-paper);
+  color: var(--d-mast-ink);
 }
 .document-student .document-body {
   grid-template-columns: 1fr;
@@ -719,7 +719,8 @@ button.document-seal {
   opacity: 0.85;
 }
 
-/* Secret identity themes recolour any document through the same variables. */
+/* Secret identity themes share one readable palette with the dossier and the
+   identity card. Booklet covers stay darker than their inner pages. */
 .wallet-secret .document-face::after {
   content: "机密 · RESTRICTED";
   position: absolute;
@@ -733,61 +734,97 @@ button.document-seal {
   pointer-events: none;
 }
 .secret-theme-prison .document-face {
-  --d-paper: #e8e7e0;
-  --d-paper-2: #d6d6cd;
-  --d-ink: #2d3330;
-  --d-muted: #666c64;
-  --d-accent: #8a4b41;
-  --d-accent-2: #6d6f66;
-  filter: saturate(0.75);
-}
-.secret-theme-prison .document-face .doc-pattern {
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 22px,
-    #00000012 22px 25px
-  );
+  --d-paper: #f3f1ea;
+  --d-paper-2: #e3e0d4;
+  --d-ink: #2c3330;
+  --d-muted: #555e56;
+  --d-accent: #8a4036;
+  --d-accent-2: #6d5e48;
+  --d-mast-ink: #f6f3ea;
+  --fx-holo-blend: multiply;
 }
 .secret-theme-noir .document-face {
-  --d-paper: #262d29;
-  --d-paper-2: #191e1b;
-  --d-ink: #ece7d8;
-  --d-muted: #b8b9a6;
-  --d-accent: #c9b27c;
-  --d-accent-2: #7c6c45;
-  --d-line: #ece7d826;
-}
-.secret-theme-noir .document-face .doc-pattern {
-  background:
-    radial-gradient(circle at 70% 0%, #ffffff12, transparent 55%),
-    repeating-linear-gradient(115deg, transparent 0 14px, #ffffff08 14px 15px);
+  --d-paper: #232a26;
+  --d-paper-2: #1b211e;
+  --d-ink: #f0eadc;
+  --d-muted: #c4c5b3;
+  --d-accent: #d4ba7c;
+  --d-accent-2: #8a7344;
+  --d-mast-ink: #1b1814;
+  --fx-holo-blend: color-dodge;
 }
 .secret-theme-noir .doc-mrz {
   background: #ece7d8;
 }
 .secret-theme-clinical .document-face {
-  --d-paper: #f1f7f7;
-  --d-paper-2: #dbeced;
-  --d-ink: #26404a;
-  --d-muted: #5f7f88;
-  --d-accent: #3a8191;
-  --d-accent-2: #87b9c1;
+  --d-paper: #f4faf9;
+  --d-paper-2: #e1eff0;
+  --d-ink: #243e48;
+  --d-muted: #4a6870;
+  --d-accent: #1e6472;
+  --d-accent-2: #5f9aa6;
+  --d-mast-ink: #f5fcfc;
+  --fx-holo-blend: multiply;
 }
-.secret-theme-clinical .document-face .doc-pattern {
-  background:
-    linear-gradient(#3a819114 1px, transparent 1px) 0 0 / 100% 12px,
-    linear-gradient(90deg, #3a819114 1px, transparent 1px) 0 0 / 12px 100%;
-}
-
-/* App themes: faces are physical objects and keep their own palette; dim slightly at night. */
+/* Night keeps each face at full contrast. The shadow only separates it from the tray. */
 [data-theme="night"] .document-face {
   box-shadow:
     0 18px 44px #000a,
     0 0 0 1px #ffffff14;
-  filter: brightness(0.93);
 }
-[data-theme="night"] .secret-theme-prison .document-face {
-  filter: brightness(0.93) saturate(0.75);
+
+/* Booklet covers use the secret hue as a jacket; inner pages stay the readable sheet. */
+.secret-theme-prison .document-passport:not(.document-booklet-page),
+.secret-theme-prison .document-police:not(.document-booklet-page) {
+  --d-paper: #3c4340;
+  --d-paper-2: #2a302d;
+  --d-ink: #f4f0e6;
+  --d-muted: #c6c9bf;
+  --d-accent: #e7b59a;
+  --d-accent-2: #f0d9a0;
+  --d-mast-ink: #f6f3ea;
+  --fx-holo-blend: color-dodge;
+}
+.secret-theme-noir .document-passport:not(.document-booklet-page),
+.secret-theme-noir .document-police:not(.document-booklet-page) {
+  --d-paper: #141a17;
+  --d-paper-2: #0e1210;
+  --d-ink: #f4ecd8;
+  --d-muted: #c9c4b0;
+  --d-accent: #e4c78e;
+  --d-accent-2: #f0d9a0;
+  --fx-holo-blend: color-dodge;
+}
+.secret-theme-clinical .document-passport:not(.document-booklet-page),
+.secret-theme-clinical .document-police:not(.document-booklet-page) {
+  --d-paper: #1a4c58;
+  --d-paper-2: #113640;
+  --d-ink: #eef7f7;
+  --d-muted: #b5ced2;
+  --d-accent: #d7e8ea;
+  --d-accent-2: #f4fbfb;
+  --d-mast-ink: #f5fcfc;
+  --fx-holo-blend: color-dodge;
+}
+.secret-theme-prison .document-booklet-page,
+.secret-theme-noir .document-booklet-page,
+.secret-theme-clinical .document-booklet-page {
+  --fx-holo-blend: multiply;
+}
+.secret-theme-noir .document-booklet-page {
+  --d-paper: #2c332f;
+  --d-paper-2: #242b27;
+  --d-ink: #f3eee2;
+  --d-muted: #c9cbb8;
+  --d-accent: #d4ba7c;
+  --d-mast-ink: #1b1814;
+}
+.secret-theme-prison .document-passport:not(.document-booklet-page) .doc-spine,
+.secret-theme-clinical .document-passport:not(.document-booklet-page) .doc-spine {
+  color: #241c18;
+}
+.secret-theme-noir .document-passport:not(.document-booklet-page) .doc-spine {
+  color: #1b1814;
 }
 
 /* Wallet: primary card first and in front of a small stack. */

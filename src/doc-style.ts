@@ -7,15 +7,20 @@ import { useSyncExternalStore } from "react";
 export type DocStyle = "classic" | "ko-hands" | "ko-neon" | "ko-stage";
 export const DOC_STYLE_KEY = "atlas-doc-style";
 export const docStyleOptions: { value: DocStyle; label: string }[] = [
-  { value: "ko-hands", label: "镂空视频 · 掌声" },
-  { value: "ko-neon", label: "镂空视频 · 霓虹" },
-  { value: "ko-stage", label: "镂空视频 · 舞台" },
-  { value: "classic", label: "经典纸质证件" },
+  { value: "classic", label: "经典纸质" },
+  { value: "ko-hands", label: "掌声" },
+  { value: "ko-neon", label: "霓虹" },
+  { value: "ko-stage", label: "舞台" },
 ];
 const valid = (v: unknown): v is DocStyle => docStyleOptions.some((o) => o.value === v);
 
 let current: DocStyle | null = null;
 const listeners = new Set<() => void>();
+
+/** Drop the memory cache so the next read hits storage. Used by tests. */
+export function clearDocStyleMemory(): void {
+  current = null;
+}
 
 export function readDocStyle(): DocStyle {
   if (current) return current;

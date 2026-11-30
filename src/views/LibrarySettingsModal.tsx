@@ -11,6 +11,7 @@ import { Modal } from "./Modal";
 import { ThemePicker } from "../components/ThemePicker";
 import { MotionToggle } from "../components/MotionToggle";
 import { DocStyleToggle } from "../components/DocStyleToggle";
+import { OpticalControls } from "../components/OpticalControls";
 import { AgentAuditToggle } from "../components/AgentAuditToggle";
 import { OperationHistory } from "../components/OperationHistory";
 import { LibraryHealth } from "../components/LibraryHealth";
@@ -166,6 +167,7 @@ export function LibrarySettingsModal({
           </p>
           {themePref && onThemeChange && <ThemePicker value={themePref} onChange={onThemeChange} />}
           <DocStyleToggle />
+          <OpticalControls variant="settings" />
           <MotionToggle />
           {history && <OperationHistory history={history} disabled={busy} />}
           <LibraryHealth library={library} disabled={busy} />

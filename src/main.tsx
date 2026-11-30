@@ -39,3 +39,4 @@ import "./styles/body-silhouette.css";
 import "./styles/art-polish.css";
 import "./styles/atlas-redesign.css";
 import "./styles/knockout-card.css";
+import "./styles/document-optical.css";

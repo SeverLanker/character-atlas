@@ -12,6 +12,15 @@
   justify-content: center;
   padding: 24px;
 }
+/* [role="dialog"] caps every dialog at 640px and, with left and right both set,
+   pins the spare space to the right. That left this layer covering only the
+   left half of the viewport. The extra attribute keeps this above that cap. */
+.wallet-focus[role="dialog"] {
+  max-width: none;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+}
 .wallet-focus-backdrop {
   position: absolute;
   inset: 0;

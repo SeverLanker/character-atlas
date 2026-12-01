@@ -102,9 +102,9 @@ button, input, textarea, select { accent-color: var(--green); }
 .chapter-note > span { font-size: 12px; color: var(--c-text-soft, #5e7155); }
 .chapter-note p { font-size: 12px; color: var(--c-text-soft, #687661); line-height: 1.8; }
 .book-shell { --book-paper: var(--c-book-paper, #fffdf7); --book-ink: var(--c-book-ink, #354437); --book-muted: var(--c-book-muted, #67715f); --book-line: var(--c-book-line, #dedfd1); border-radius: 12px 12px 3px 3px; border-color: var(--c-book-border, #cbd4bf); box-shadow: var(--c-book-shadow, 0 4px 0 -1px #e4e7d9, 0 8px 0 -3px #c1c9b3, 0 18px 42px #293e2617); }
-.book-shell.theme-prison { --book-paper: #f2f0e8; --book-ink: #343b36; --book-muted: #62675c; --book-line: #d1d1c3; --book-accent: #914a3d; border-color: #b6b8a8; }
-.book-shell.theme-noir { --book-paper: #222e2a; --book-ink: #eee7d6; --book-muted: #bcbca9; --book-line: #49564b; --book-accent: #d4ba7c; border-color: #566146; }
-.book-shell.theme-clinical { --book-paper: #f4faf9; --book-ink: #30474d; --book-muted: #57717a; --book-line: #cadddc; --book-accent: #397d89; border-color: #aacaca; }
+.book-shell.theme-prison { --book-paper: #f3f1ea; --book-ink: #2c3330; --book-muted: #555e56; --book-line: #d0d0c4; --book-accent: #8a4036; border-color: #b7b8ac; }
+.book-shell.theme-noir { --book-paper: #232a26; --book-ink: #f0eadc; --book-muted: #c4c5b3; --book-line: #4c584e; --book-accent: #d4ba7c; border-color: #566146; }
+.book-shell.theme-clinical { --book-paper: #f4faf9; --book-ink: #243e48; --book-muted: #4a6870; --book-line: #c5dbdc; --book-accent: #1e6472; border-color: #b7d3d6; }
 .book-tabs { height: 58px; border-radius: 11px 11px 0 0; padding: 0 12px; }
 .book-tabs button { font-size: 13px; color: var(--book-muted); }
 .book-tabs button > span { font-size: 12px; }

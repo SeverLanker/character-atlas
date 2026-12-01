@@ -93,6 +93,12 @@
   --c-id-muted: #62574a;
   --c-id-line: #c9b98f;
   --c-id-accent: #7a2e1f;
+
+  --stage-well: radial-gradient(ellipse at 50% 0%, #4a3d2c 0%, #2f281d 70%, #241e15 100%);
+  --stage-line: #5c4b34;
+  --stage-ink: #f7ecd2;
+  --stage-muted: #e2d2b0;
+  --stage-glow: rgb(216 162 95 / .18);
 }
 [data-theme="bureau"] body {
   background: repeating-linear-gradient(45deg, #0000000a 0 1px, transparent 1px 7px), radial-gradient(ellipse at 90% 0%, var(--bg-glow) 0%, transparent 48%), var(--bg);
@@ -121,4 +127,5 @@
 /* 文件夹页签：书架卡片顶部多一条牛皮纸边。 */
 [data-theme="bureau"] .character-card { border-top: 6px solid #b89a63; }
 [data-theme="bureau"] .book-shell.theme-ivory { --book-accent: #7a2e1f; }
+[data-theme="bureau"] .document-face { --d-title: var(--font-sans); }
 [data-theme="bureau"] .dossier-title-row h1 > span { border-width: 1.5px; transform: rotate(-3deg); }

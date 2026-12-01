@@ -101,6 +101,12 @@
     --c-id-muted: #a7ad9f;
     --c-id-line: #3a433f;
     --c-id-accent: #b9a475;
+
+    --stage-well: radial-gradient(ellipse at 50% 0%, #1c2622 0%, #121615 70%, #0e1211 100%);
+    --stage-line: #2a3330;
+    --stage-ink: #ece5d3;
+    --stage-muted: #c5cbbd;
+    --stage-glow: rgb(201 173 116 / .18);
   }
   [data-theme="night"] .icon-button { color: var(--c-text-soft); }
   [data-theme="night"] .book-shell.theme-ivory { --book-accent: #c9ad74; }

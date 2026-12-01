@@ -8,25 +8,25 @@
   color: var(--book-ink);
 }
 .identity-surface.theme-prison {
-  --book-paper: #eeede7;
-  --book-ink: #333a36;
-  --book-muted: #73766d;
-  --book-line: #c8cbc1;
-  --book-accent: #8a4b41;
+  --book-paper: #f3f1ea;
+  --book-ink: #2c3330;
+  --book-muted: #555e56;
+  --book-line: #d0d0c4;
+  --book-accent: #8a4036;
 }
 .identity-surface.theme-noir {
-  --book-paper: #272e28;
-  --book-ink: #e5e4d8;
-  --book-muted: #b5b9a6;
-  --book-line: #454d43;
-  --book-accent: #c6b07e;
+  --book-paper: #232a26;
+  --book-ink: #f0eadc;
+  --book-muted: #c4c5b3;
+  --book-line: #4c584e;
+  --book-accent: #d4ba7c;
 }
 .identity-surface.theme-clinical {
-  --book-paper: #f3f7f6;
-  --book-ink: #31434a;
-  --book-muted: #6b858c;
-  --book-line: #d0dfe0;
-  --book-accent: #4e8995;
+  --book-paper: #f4faf9;
+  --book-ink: #243e48;
+  --book-muted: #4a6870;
+  --book-line: #c5dbdc;
+  --book-accent: #1e6472;
 }
 .character-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -92,6 +92,12 @@
   --c-id-muted: #6e6458;
   --c-id-line: #e0d4bd;
   --c-id-accent: #a3392a;
+
+  --stage-well: radial-gradient(ellipse at 50% 0%, #3a342c 0%, #24211c 72%, #1c1916 100%);
+  --stage-line: #4a4036;
+  --stage-ink: #f6efe2;
+  --stage-muted: #ddd2c0;
+  --stage-glow: rgb(163 57 42 / .2);
 }
 [data-theme="xuan"] body {
   background:
@@ -105,3 +111,4 @@
 /* 朱红印章：书架横幅的小标题做成钤印样式。 */
 [data-theme="xuan"] .shelf-banner .eyebrow { display: inline-block; padding: 3px 7px; border: 1.5px solid currentColor; border-radius: 3px; letter-spacing: 3px; }
 [data-theme="xuan"] .book-shell.theme-ivory { --book-accent: #a3392a; }
+[data-theme="xuan"] .document-face { --d-title: var(--font-serif); }

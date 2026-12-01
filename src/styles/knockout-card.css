@@ -62,8 +62,4 @@
 .document-face.doc-ko .document-photo { box-shadow: 0 0 0 3px #fff, 0 6px 16px #00000024; }
 html[data-reduce-motion="true"] .document-face.doc-ko > .doc-ko-video { translate: none; transition: none; }
 
-/* 设置里的证件样式选择 */
-.doc-style-preference { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); }
-.doc-style-preference h3 { margin: 0 0 12px; font-size: 14px; color: var(--ink); }
-.doc-style-preference select { width: 100%; }
 @media print { .document-face.doc-ko > .doc-ko-video { display: none; } .document-face.doc-ko > .doc-ko-group { display: none; } }

@@ -1,6 +1,9 @@
 import { syncReleasedArchiveRoots } from "./archive-machine";
 import { useAgentBridge } from "./hooks/useAgentBridge";
 import { DocumentWallet } from "./components/DocumentWallet";
+import { DocumentPickupOverlay } from "./components/DocumentPickupOverlay";
+import { DirectoryCoverStage, DossierVisualStage, type VisualPlateMode } from "./components/VisualStage";
+import { APP_THEMES } from "./theme";
 import { reducedMotion } from "./motion";
 import { profileDocuments, secretDocumentView, type CharacterDocument } from "./documents";
 
@@ -164,6 +167,11 @@ export default function App() {
   const [relationTrail, setRelationTrail] = useState<{ characterId: string; versionId: string; page: Page; hidden: boolean }[]>([]);
   const [searchHit, setSearchHit] = useState<SearchHit | null>(null);
   const [walletFocus, setWalletFocus] = useState<string | null>(null);
+  const [previewCharId, setPreviewCharId] = useState("");
+  const [plateMode, setPlateMode] = useState<VisualPlateMode>("portrait");
+  const [pickedDocId, setPickedDocId] = useState<string | null>(null);
+  const [inlineEdit, setInlineEdit] = useState(false);
+  const [selectedBodyArea, setSelectedBodyArea] = useState("全部");
   const [newName, setNewName] = useState(""),
     [newCollection, setNewCollection] = useState(""),
     [busy, setBusy] = useState(false),
@@ -667,12 +675,26 @@ export default function App() {
     );
   const groups = [...new Set(library.characters.map((c) => c.collection))];
   const filtered = filterCharacters(library, filter, search, sort);
+  const previewCharacter =
+    filtered.find((item) => item.id === previewCharId) ?? filtered[0];
+  const previewIndex = previewCharacter
+    ? filtered.findIndex((item) => item.id === previewCharacter.id)
+    : 0;
+  const activeWallet = c && v ? walletDocuments(v, hidden) : { documents: [], inherited: false };
+
+  function handleSelectPage(nextPage: Page) {
+    setPage(nextPage);
+    if (nextPage === "status") setPlateMode("body");
+    else if (nextPage === "collection") setPlateMode("gallery");
+    else if (plateMode === "body" || plateMode === "gallery") setPlateMode("portrait");
+  }
+
   return (
     <div
-      className={"app " + (hidden && !shelf ? "revealed-app" : "")}
+      className={"app artbook-app " + (hidden && !shelf ? "revealed-app" : "")}
       style={{ "--character-accent": c?.accent ?? "#53695c" } as CSSProperties}
     >
-      <aside className="sidebar">
+      <aside className="sidebar binding-rail">
         <button
           className="brand"
           aria-label="叙册"
@@ -683,10 +705,12 @@ export default function App() {
             closePanels();
             setHidden(false);
             setEditing(false);
+            setInlineEdit(false);
+            setPickedDocId(null);
           }}
         >
           <span className="brand-mark">
-            <BookOpen size={25} strokeWidth={1.2} />
+            <BookOpen size={20} strokeWidth={1.4} />
           </span>
           <span>
             <b>
@@ -708,6 +732,8 @@ export default function App() {
             closePanels();
             setFilter("全部角色");
             setEditing(false);
+            setInlineEdit(false);
+            setPickedDocId(null);
           }}
         >
           <LibraryBig size={18} />
@@ -726,16 +752,18 @@ export default function App() {
             closePanels();
             setFilter("特别收藏");
             setEditing(false);
+            setInlineEdit(false);
+            setPickedDocId(null);
           }}
         >
           <Star size={18} />
           <span>特别收藏</span>
         </button>
         <button className={"sidebar-link " + (catalogOpen ? "active" : "")} aria-label={`条目库管理，${library.catalog?.length ?? 0} 条`} data-label="条目库管理" data-mark="条" onClick={() => {
-          setShelf(true); setGraphOpen(false); setWorldOpen(false); setCatalogOpen(true); setEditing(false); setHidden(false);
+          setShelf(true); setGraphOpen(false); setWorldOpen(false); setCatalogOpen(true); setEditing(false); setHidden(false); setPickedDocId(null);
         }}><LibraryBig size={18} /><span>条目库管理</span><small>{library.catalog?.length ?? 0}</small></button>
         <button className={"sidebar-link " + (graphOpen ? "active" : "")} aria-label="关系图" data-label="关系图" data-mark="图" onClick={() => {
-          setShelf(true); setCatalogOpen(false); setGraphOpen(true); setWorldOpen(false); setEditing(false); setHidden(false);
+          setShelf(true); setCatalogOpen(false); setGraphOpen(true); setWorldOpen(false); setEditing(false); setHidden(false); setPickedDocId(null);
         }}><Network size={18} /><span>关系图</span></button>
         <button className={"sidebar-link " + (worldOpen && !catalogOpen && !graphOpen ? "active" : "")} aria-label={`世界，${(library.worlds ?? []).length} 个`} data-label="世界" data-mark="世" onClick={openWorlds}>
           <Globe size={18} /><span>世界</span><small>{(library.worlds ?? []).length.toString().padStart(2, "0")}</small>
@@ -752,7 +780,7 @@ export default function App() {
             }
             onClick={() => {
               setShelf(true);
-            closePanels();
+              closePanels();
               setFilter(group);
               setEditing(false);
             }}
@@ -784,6 +812,19 @@ export default function App() {
                 <span className="reading-dot" />
               )}
             </button>
+          ))}
+        </div>
+        <div className="rail-theme-dots" role="group" aria-label="快捷切换主题">
+          {APP_THEMES.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              className={`rail-theme-dot${themePref.theme === t.id && !themePref.followSystem ? " active" : ""}`}
+              style={{ background: t.swatches[3] }}
+              title={`切换主题：${t.name}`}
+              aria-label={`快捷切换主题：${t.name}`}
+              onClick={() => setThemePref({ theme: t.id, followSystem: false })}
+            />
           ))}
         </div>
         <div className="sidebar-bottom">
@@ -900,43 +941,118 @@ export default function App() {
               <RelationshipGraphView library={library} onOpen={enter} />
             </section>
           ) : shelf ? (
-            <ShelfView
-              library={library} filter={filter} filtered={filtered}
-              search={search} setSearch={setSearch} sort={sort} setSort={setSort}
-              layout={layout} setLayout={setLayout}
-              canUndo={canUndo} canRedo={canRedo} undo={undo} redo={redo}
-              onNewCharacter={() => setModal("new")}
-              onOpenGraph={() => { setCatalogOpen(false); setWorldOpen(false); setGraphOpen(true); }}
-              onOpenWorlds={openWorlds}
-              enter={(character) => { selection.exit(); enter(character); }} toggleFavorite={toggleFavorite}
-              selecting={selection.selecting} selectedIds={selection.selectedIds}
-              onToggleSelecting={selection.toggleMode} onCardSelect={selection.select}
-              onSelectAll={selection.selectAll} onClearSelection={selection.clear}
-              batch={{
-                favorite: (value) => {
-                  const ids = selection.selectedIds;
-                  applyBatch((lib) => setFavorite(lib, ids, value), value ? `已收藏 ${ids.length} 位角色` : `已取消收藏 ${ids.length} 位角色`);
-                },
-                move: () => { setMoveTarget(""); setModal("batchMove"); },
-                exportMarkdown: () => setMarkdownScope({ kind: "selection", ids: [...selection.selectedIds] }),
-                exportBackup: () => void exportSelectedBackup(),
-                remove: confirmBatchDelete,
-              }}
-              onSearchHit={(hit) => {
-                setActiveId(hit.characterId); setVersionId(hit.versionId); setPage(hit.page);
-                setHidden(hit.hidden); setShelf(false); closePanels(); setEditing(false); setSearchHit(hit);
-                if (hit.field === "证件") { setWalletFocus(hit.ref ?? null); setModal("identity"); } else setWalletFocus(null);
-              }}
-            />
+            <div className="artbook-split-stage is-directory">
+              <DirectoryCoverStage
+                character={previewCharacter}
+                index={Math.max(0, previewIndex)}
+                total={filtered.length}
+                onEnter={(character) => {
+                  selection.exit();
+                  setPlateMode("portrait");
+                  setInlineEdit(false);
+                  setPickedDocId(null);
+                  enter(character);
+                }}
+              />
+              <section className="folio-stage directory-folio-stage">
+                <div className="folio-scroll">
+                  <ShelfView
+                    library={library}
+                    filter={filter}
+                    groups={groups}
+                    onSelectFilter={(next) => {
+                      setFilter(next);
+                      setEditing(false);
+                    }}
+                    filtered={filtered}
+                    search={search}
+                    setSearch={setSearch}
+                    sort={sort}
+                    setSort={setSort}
+                    layout={layout}
+                    setLayout={setLayout}
+                    canUndo={canUndo}
+                    canRedo={canRedo}
+                    undo={undo}
+                    redo={redo}
+                    onNewCharacter={() => setModal("new")}
+                    onOpenGraph={() => { setCatalogOpen(false); setWorldOpen(false); setGraphOpen(true); }}
+                    onOpenWorlds={openWorlds}
+                    previewId={previewCharacter?.id}
+                    onPreviewCharacter={setPreviewCharId}
+                    enter={(character) => {
+                      selection.exit();
+                      setPlateMode("portrait");
+                      setInlineEdit(false);
+                      setPickedDocId(null);
+                      enter(character);
+                    }}
+                    toggleFavorite={toggleFavorite}
+                    selecting={selection.selecting}
+                    selectedIds={selection.selectedIds}
+                    onToggleSelecting={selection.toggleMode}
+                    onCardSelect={selection.select}
+                    onSelectAll={selection.selectAll}
+                    onClearSelection={selection.clear}
+                    batch={{
+                      favorite: (value) => {
+                        const ids = selection.selectedIds;
+                        applyBatch((lib) => setFavorite(lib, ids, value), value ? `已收藏 ${ids.length} 位角色` : `已取消收藏 ${ids.length} 位角色`);
+                      },
+                      move: () => { setMoveTarget(""); setModal("batchMove"); },
+                      exportMarkdown: () => setMarkdownScope({ kind: "selection", ids: [...selection.selectedIds] }),
+                      exportBackup: () => void exportSelectedBackup(),
+                      remove: confirmBatchDelete,
+                    }}
+                    onSearchHit={(hit) => {
+                      setActiveId(hit.characterId); setVersionId(hit.versionId); setPage(hit.page);
+                      setHidden(hit.hidden); setShelf(false); closePanels(); setEditing(false); setSearchHit(hit);
+                      if (hit.field === "证件") { setWalletFocus(hit.ref ?? null); setModal("identity"); } else setWalletFocus(null);
+                    }}
+                  />
+                </div>
+              </section>
+            </div>
           ) : c && v && p ? (
-            <>
+            <div
+              className={
+                "artbook-split-stage is-dossier " +
+                (hidden ? "secret-" + v.secret.theme : "") +
+                (glitch ? " identity-glitch" : "")
+              }
+            >
+              <DossierVisualStage
+                character={c}
+                version={v}
+                profile={p}
+                secret={v.secret}
+                hidden={hidden}
+                mode={plateMode}
+                onModeChange={setPlateMode}
+                documents={activeWallet.documents}
+                pickedDocId={pickedDocId}
+                onPickupDoc={(id) => setPickedDocId(id)}
+                onOpenWalletManager={() => setModal("identity")}
+                onReveal={v.secret.enabled ? reveal : undefined}
+                onPreview={(ref, caption) => setPreview({ ref, caption })}
+                selectedBodyArea={selectedBodyArea}
+                onSelectBodyArea={(area) => {
+                  setSelectedBodyArea(area);
+                  if (page !== "status") setPage("status");
+                }}
+              />
+              <section className="folio-stage dossier-folio-stage">
+                <div className="folio-scroll">
               <div className="dossier-heading">
                 <button
                   className="back-button"
                   onClick={() => {
                     setShelf(true);
-            closePanels();
+                    closePanels();
                     setHidden(false);
+                    setEditing(false);
+                    setInlineEdit(false);
+                    setPickedDocId(null);
                   }}
                 >
                   <ArrowLeft size={15} />
@@ -1005,8 +1121,24 @@ export default function App() {
                     />
                   </button>
                   <button
+                    className={"button small" + (inlineEdit ? " active-toggle" : "")}
+                    aria-pressed={inlineEdit}
+                    onClick={() => {
+                      setInlineEdit((on) => !on);
+                      if (!inlineEdit) {
+                        setEditing(false);
+                        setPage("archive");
+                      }
+                    }}
+                  >
+                    {inlineEdit ? "完成轻编辑" : "页内轻编辑"}
+                  </button>
+                  <button
                     className="button primary small"
-                    onClick={() => setEditing(true)}
+                    onClick={() => {
+                      setInlineEdit(false);
+                      setEditing(true);
+                    }}
                   >
                     <PencilLine size={14} />
                     编辑档案
@@ -1046,12 +1178,12 @@ export default function App() {
                   (glitch ? " identity-glitch" : "")
                 }
               >
-                <nav className="book-tabs" aria-label="档案目录">
+                <nav className="book-tabs thumb-index-rail" aria-label="档案目录">
                   {pageMeta.map((item, i) => (
                     <button
                       key={item.id}
                       className={page === item.id ? "active" : ""}
-                      onClick={() => setPage(item.id)}
+                      onClick={() => handleSelectPage(item.id)}
                     >
                       <span>{String(i + 1).padStart(2, "0")}</span>
                       {hidden
@@ -1080,93 +1212,11 @@ export default function App() {
                     <b>RESTRICTED ACCESS</b>
                   </div>
                 )}
-{editing && c && v && p && (
-        <Editor
-          characters={library.characters}
-          character={c}
-          historyAction={lastAction}
-          catalog={library?.catalog ?? []}
-          onCatalog={(catalog) => setLibrary((lib) => lib ? { ...lib, catalog } : lib, true)}
-          version={v}
-          profile={p}
-          hidden={hidden}
-          page={page}
-          onPage={setPage}
-          onClose={() => setEditing(false)}
-          onPatch={patchProfile}
-          onInherit={inherit}
-          onBasicInherit={basicInherit}
-          onSecret={patchSecret}
-          onCharacter={updateCharacter}
-          onVersion={(patch) => updateVersion((ver) => ({ ...ver, ...patch }))}
-          onSelectVersion={selectVersion}
-          onDuplicate={duplicate}
-          onDeleteVersion={() =>
-            setConfirm({
-              title: "删除这个剧情版本？",
-              message: `“${v.name}”及其中的秘密档案将被删除，其他版本不受影响。`,
-              label: "删除版本",
-              danger: true,
-              action: () => {
-                const remaining = c.versions.filter((ver) => ver.id !== v.id);
-                if (!remaining.length) return;
-                updateCharacter(
-                  {
-                    versions: remaining,
-                    defaultVersionId:
-                      c.defaultVersionId === v.id
-                        ? remaining[0].id
-                        : c.defaultVersionId,
-                  },
-                  true,
-                );
-                setVersionId(remaining[0].id);
-                setHidden(false);
-                notify("已删除剧情版本");
-              },
-            })
-          }
-          onDeleteCharacter={() =>
-            setConfirm({
-              title: "删除这个角色？",
-              message: `“${c.name}”的全部剧情版本和秘密档案都会被移除。请确认已有需要的备份。`,
-              label: "删除角色",
-              danger: true,
-              action: () => {
-                setLibrary(
-                  (lib) =>
-                    lib
-                      ? {
-                          ...lib,
-                          characters: lib.characters.filter(
-                            (item) => item.id !== c.id,
-                          ),
-                        }
-                      : lib,
-                  true,
-                );
-                setShelf(true);
-            closePanels();
-                setEditing(false);
-                setHidden(false);
-                notify("角色已从资料库移除");
-              },
-            })
-          }
-          onUpload={putImage}
-          onUndo={undo}
-          onRedo={redo}
-          canUndo={canUndo}
-          canRedo={canRedo}
-          onSetDefault={() => updateCharacter({ defaultVersionId: v.id }, true)}
-          onSetHidden={setHidden}
-        />
-      )}
                 {!editing && (<>
                 <ReadingView
                   key={c.id + v.id + hidden}
                   storageKey={JSON.stringify([c.id, v.id, hidden])}
-                  page={page} onPage={setPage} revision={v.updatedAt}
+                  page={page} onPage={handleSelectPage} revision={v.updatedAt}
                 >
                   <BookPages
                     characters={library.characters} currentId={c.id} onOpenCharacter={openRelated}
@@ -1175,6 +1225,13 @@ export default function App() {
                     profile={p}
                     hidden={hidden}
                     onPreview={(ref, caption) => setPreview({ ref, caption })}
+                    inlineEdit={inlineEdit}
+                    onPatch={patchProfile}
+                    documents={activeWallet.documents}
+                    onPickupDoc={(id) => setPickedDocId(id)}
+                    selectedBodyArea={selectedBodyArea}
+                    onSelectBodyArea={setSelectedBodyArea}
+                    hideBodyFigure={plateMode === "body"}
                   />
                   {hidden && v.secret.theme === "prison" && (
                     <div className="prison-stamp" aria-hidden="true">
@@ -1200,7 +1257,7 @@ export default function App() {
                       key={item.id}
                       aria-label={"跳转" + item.name}
                       className={page === item.id ? "active" : ""}
-                      onClick={() => setPage(item.id)}
+                      onClick={() => handleSelectPage(item.id)}
                     />
                   ))}
                   <span>
@@ -1236,7 +1293,7 @@ export default function App() {
                           } as const
                         )[v.secret.trigger]
                       }
-                      中，也许藏着另一段故事。可在证件夹中触发，或点击详细档案的姓名。
+                      中，也许藏着另一段故事。可在桌面证件或证件夹中触发，或点击详细档案的姓名。
                     </>
                   ) : (
                     <>
@@ -1254,10 +1311,121 @@ export default function App() {
                   <span>← → 翻页</span>
                 )}
               </div>
-            </>
+                </div>
+              </section>
+
+              {editing && (
+                <>
+                  <div
+                    className="editor-drawer-scrim"
+                    aria-hidden="true"
+                    onClick={() => setEditing(false)}
+                  />
+                  <div className="editor-drawer-shell">
+                    <Editor
+                      characters={library.characters}
+                      character={c}
+                      historyAction={lastAction}
+                      catalog={library?.catalog ?? []}
+                      onCatalog={(catalog) => setLibrary((lib) => lib ? { ...lib, catalog } : lib, true)}
+                      version={v}
+                      profile={p}
+                      hidden={hidden}
+                      page={page}
+                      onPage={handleSelectPage}
+                      onClose={() => setEditing(false)}
+                      onPatch={patchProfile}
+                      onInherit={inherit}
+                      onBasicInherit={basicInherit}
+                      onSecret={patchSecret}
+                      onCharacter={updateCharacter}
+                      onVersion={(patch) => updateVersion((ver) => ({ ...ver, ...patch }))}
+                      onSelectVersion={selectVersion}
+                      onDuplicate={duplicate}
+                      onDeleteVersion={() =>
+                        setConfirm({
+                          title: "删除这个剧情版本？",
+                          message: `“${v.name}”及其中的秘密档案将被删除，其他版本不受影响。`,
+                          label: "删除版本",
+                          danger: true,
+                          action: () => {
+                            const remaining = c.versions.filter((ver) => ver.id !== v.id);
+                            if (!remaining.length) return;
+                            updateCharacter(
+                              {
+                                versions: remaining,
+                                defaultVersionId:
+                                  c.defaultVersionId === v.id
+                                    ? remaining[0].id
+                                    : c.defaultVersionId,
+                              },
+                              true,
+                            );
+                            setVersionId(remaining[0].id);
+                            setHidden(false);
+                            notify("已删除剧情版本");
+                          },
+                        })
+                      }
+                      onDeleteCharacter={() =>
+                        setConfirm({
+                          title: "删除这个角色？",
+                          message: `“${c.name}”的全部剧情版本和秘密档案都会被移除。请确认已有需要的备份。`,
+                          label: "删除角色",
+                          danger: true,
+                          action: () => {
+                            setLibrary(
+                              (lib) =>
+                                lib
+                                  ? {
+                                      ...lib,
+                                      characters: lib.characters.filter(
+                                        (item) => item.id !== c.id,
+                                      ),
+                                    }
+                                  : lib,
+                              true,
+                            );
+                            setShelf(true);
+                            closePanels();
+                            setEditing(false);
+                            setHidden(false);
+                            setPickedDocId(null);
+                            notify("角色已从资料库移除");
+                          },
+                        })
+                      }
+                      onUpload={putImage}
+                      onUndo={undo}
+                      onRedo={redo}
+                      canUndo={canUndo}
+                      canRedo={canRedo}
+                      onSetDefault={() => updateCharacter({ defaultVersionId: v.id }, true)}
+                      onSetHidden={setHidden}
+                    />
+                  </div>
+                </>
+              )}
+            </div>
           ) : null}
         </main>
       </div>
+      {pickedDocId && c && v && (
+        <DocumentPickupOverlay
+          documents={activeWallet.documents}
+          activeId={pickedDocId}
+          secret={v.secret}
+          hidden={hidden}
+          glitch={!!glitch}
+          onSelect={(id) => setPickedDocId(id)}
+          onClose={() => setPickedDocId(null)}
+          onReveal={v.secret.enabled ? reveal : undefined}
+          onOpenWalletManager={() => {
+            setWalletFocus(pickedDocId);
+            setModal("identity");
+          }}
+        />
+      )}
       {modal === "identity" && c && v && p && (
         <Modal title="证件夹" className="document-wallet-modal" onClose={() => setModal(null)}>
           <DocumentWallet key={`${c.id}/${v.id}/${hidden}`} {...walletDocuments(v, hidden)} initialId={walletFocus ?? undefined} profile={p} secret={v.secret} hidden={hidden}

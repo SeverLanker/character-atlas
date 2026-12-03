@@ -1,11 +1,13 @@
 import { BodyDiagram } from "./BodyDiagram";
 import { BodyArtwork } from "./BodyArtwork";
 import { areaMatches, bodyRegionAreas } from "../body";
+import { documentTemplates, orderDocuments, type CharacterDocument } from "../documents";
 import { Relationships } from "./Relationships";
 import type { Character } from "../model";
 import {
   ArrowUpRight,
   Bookmark,
+  ContactRound,
   Flower2,
   HeartPulse,
   Package,
@@ -66,10 +68,35 @@ export function IdentityCard({ profile, hidden }: { profile: Profile; hidden: bo
   </div>;
 }
 
-function Archive({ p, hidden, characters, currentId, onOpenCharacter, onPreview, onToggleSecret }: { p: Profile; hidden: boolean; characters: Character[]; currentId: string; onOpenCharacter?: (c: Character) => void; onPreview: (ref: string, caption: string) => void; onToggleSecret?: () => void }) {
+function Archive({
+  p,
+  hidden,
+  characters,
+  currentId,
+  onOpenCharacter,
+  onPreview,
+  onToggleSecret,
+  inlineEdit = false,
+  onPatch,
+  documents = [],
+  onPickupDoc,
+}: {
+  p: Profile;
+  hidden: boolean;
+  characters: Character[];
+  currentId: string;
+  onOpenCharacter?: (c: Character) => void;
+  onPreview: (ref: string, caption: string) => void;
+  onToggleSecret?: () => void;
+  inlineEdit?: boolean;
+  onPatch?: (patch: Partial<Profile>) => void;
+  documents?: CharacterDocument[];
+  onPickupDoc?: (id: string) => void;
+}) {
+  const orderedDocs = orderDocuments(documents);
   return (
     <>
-      <section className="paper-page">
+      <section className={`paper-page${inlineEdit ? " is-inline-editing" : ""}`}>
         <div className="folio-top">
           <span>COMPLETE PERSONAL RECORD</span>
           <span>01 / DOSSIER</span>
@@ -79,6 +106,11 @@ function Archive({ p, hidden, characters, currentId, onOpenCharacter, onPreview,
           title={hidden ? "完整人员档案" : "详细档案"}
           en="THE PERSON BEHIND THE NAME"
         />
+        {inlineEdit && (
+          <div className="inline-edit-hint" role="note">
+            页内轻编辑已开启：可直接修改下方引言、简介、外貌、性格与背景正文，左侧视觉画幅实时同步。
+          </div>
+        )}
         <div className="archive-identity">
           <Portrait image={p.portrait} onClick={p.portrait ? () => onPreview(p.portrait, `${p.basics.name || "角色"}的照片`) : undefined} label="放大角色照片" />
           <div>
@@ -89,10 +121,33 @@ function Archive({ p, hidden, characters, currentId, onOpenCharacter, onPreview,
             )}
           </div>
         </div>
-        {p.quote && (
-          <blockquote className="archive-quote">{p.quote}</blockquote>
+        {inlineEdit && onPatch ? (
+          <label className="inline-field-block">
+            <span>扉页引言</span>
+            <textarea
+              className="inline-paper-textarea quote"
+              rows={2}
+              value={p.quote}
+              placeholder="写下一句代表这个角色的话…"
+              onChange={(e) => onPatch({ quote: e.target.value })}
+            />
+          </label>
+        ) : (
+          p.quote && <blockquote className="archive-quote">{p.quote}</blockquote>
         )}
-        {p.summary && <ReadingText className="archive-summary" text={p.summary} />}
+        {inlineEdit && onPatch ? (
+          <label className="inline-field-block">
+            <span>一句话简介</span>
+            <input
+              className="inline-paper-input"
+              value={p.summary}
+              placeholder="简短概述角色此刻的状态…"
+              onChange={(e) => onPatch({ summary: e.target.value })}
+            />
+          </label>
+        ) : (
+          p.summary && <ReadingText className="archive-summary" text={p.summary} />
+        )}
         <div className="dossier-grid">
           {Object.entries(basicLabels)
             .filter(
@@ -121,11 +176,21 @@ function Archive({ p, hidden, characters, currentId, onOpenCharacter, onPreview,
             ))}
           </div>
         )}
-        {(p.display?.hideEmpty === false || p.appearance.trim()) && (
+        {(inlineEdit || p.display?.hideEmpty === false || p.appearance.trim()) && (
           <div className="prose-block">
             <small>APPEARANCE</small>
             <h3>外貌特征</h3>
-            <ReadingText text={p.appearance || "尚未记录。"} />
+            {inlineEdit && onPatch ? (
+              <textarea
+                className="inline-paper-textarea"
+                rows={3}
+                value={p.appearance}
+                placeholder="记录发色、神态、衣着与细节…"
+                onChange={(e) => onPatch({ appearance: e.target.value })}
+              />
+            ) : (
+              <ReadingText text={p.appearance || "尚未记录。"} />
+            )}
           </div>
         )}
         <div className="folio-bottom">
@@ -133,23 +198,43 @@ function Archive({ p, hidden, characters, currentId, onOpenCharacter, onPreview,
           <span>01</span>
         </div>
       </section>
-      <section className="paper-page">
+      <section className={`paper-page${inlineEdit ? " is-inline-editing" : ""}`}>
         <div className="folio-top">
           <span>A HISTORY IN FRAGMENTS</span>
           <span>BACKGROUND</span>
         </div>
-        {(p.display?.hideEmpty === false || p.personality.trim()) && (
+        {(inlineEdit || p.display?.hideEmpty === false || p.personality.trim()) && (
           <div className="prose-block first">
             <small>PERSONALITY</small>
             <h3>性格侧写</h3>
-            <ReadingText text={p.personality || "尚未记录。"} />
+            {inlineEdit && onPatch ? (
+              <textarea
+                className="inline-paper-textarea"
+                rows={3}
+                value={p.personality}
+                placeholder="写下性格、习惯与处事方式…"
+                onChange={(e) => onPatch({ personality: e.target.value })}
+              />
+            ) : (
+              <ReadingText text={p.personality || "尚未记录。"} />
+            )}
           </div>
         )}
-        {(p.display?.hideEmpty === false || p.background.trim()) && (
+        {(inlineEdit || p.display?.hideEmpty === false || p.background.trim()) && (
           <div className="prose-block">
             <small>BACKGROUND</small>
             <h3>背景故事</h3>
-            <ReadingText text={p.background || "故事等待被写下。"} />
+            {inlineEdit && onPatch ? (
+              <textarea
+                className="inline-paper-textarea"
+                rows={6}
+                value={p.background}
+                placeholder="写下角色走过的往事与转折…"
+                onChange={(e) => onPatch({ background: e.target.value })}
+              />
+            ) : (
+              <ReadingText text={p.background || "故事等待被写下。"} />
+            )}
           </div>
         )}
         {(p.display?.hideEmpty === false || p.events.length > 0) && (
@@ -172,6 +257,27 @@ function Archive({ p, hidden, characters, currentId, onOpenCharacter, onPreview,
           </div>
         )}
         <Relationships items={p.relationships} characters={characters} currentId={currentId} onOpen={onOpenCharacter}/>
+        {onPickupDoc && orderedDocs.length > 0 && (
+          <div className="quick-desk-tray">
+            <div>
+              <strong>案头随身证件</strong>
+              <small>点击直接无边框拿起把玩与翻转</small>
+            </div>
+            <div className="quick-desk-chips">
+              {orderedDocs.map((doc) => (
+                <button
+                  key={doc.id}
+                  type="button"
+                  className="mini-doc-chip"
+                  onClick={() => onPickupDoc(doc.id)}
+                >
+                  <ContactRound size={13} />
+                  <span>{doc.title || documentTemplates[doc.type].name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="folio-bottom">
           <span>PERSONAL HISTORY</span>
           <span>02</span>
@@ -339,8 +445,25 @@ function Collection({
   );
 }
 const areas = ["全部", "头部", "躯干", "左臂", "右臂", "左腿", "右腿"];
-function Status({ p, hidden }: { p: Profile; hidden: boolean }) {
-  const [area, setArea] = useState("全部");
+function Status({
+  p,
+  hidden,
+  externalArea,
+  onExternalArea,
+  hideFigure = false,
+}: {
+  p: Profile;
+  hidden: boolean;
+  externalArea?: string;
+  onExternalArea?: (area: string) => void;
+  hideFigure?: boolean;
+}) {
+  const [localArea, setLocalArea] = useState("全部");
+  const area = externalArea ?? localArea;
+  const setArea = (next: string) => {
+    setLocalArea(next);
+    onExternalArea?.(next);
+  };
   const [query, setQuery] = useState("");
   const availableAreas = [...new Set([...areas, ...bodyRegionAreas, ...p.conditions.map((c) => c.area).filter(Boolean)])];
   const selectedArea = availableAreas.includes(area) ? area : "全部";
@@ -351,6 +474,7 @@ function Status({ p, hidden }: { p: Profile; hidden: boolean }) {
   );
   return (
     <>
+      {!hideFigure && (
       <section className="paper-page">
         <div className="folio-top">
           <span>PHYSICAL CONDITION</span>
@@ -375,6 +499,7 @@ function Status({ p, hidden }: { p: Profile; hidden: boolean }) {
           <span>07</span>
         </div>
       </section>
+      )}
       <section className="paper-page">
         <div className="folio-top">
           <span>OBSERVATION NOTES</span>
@@ -449,21 +574,57 @@ export function BookPages({
   profile,
   hidden,
   onPreview,
+  inlineEdit = false,
+  onPatch,
+  documents,
+  onPickupDoc,
+  selectedBodyArea,
+  onSelectBodyArea,
+  hideBodyFigure = false,
 }: {
   characters?: Character[]; currentId?: string; onOpenCharacter?: (c: Character) => void; onToggleSecret?: () => void;
   page: Page;
   profile: Profile;
   hidden: boolean;
   onPreview: (ref: string, caption: string) => void;
+  inlineEdit?: boolean;
+  onPatch?: (patch: Partial<Profile>) => void;
+  documents?: CharacterDocument[];
+  onPickupDoc?: (id: string) => void;
+  selectedBodyArea?: string;
+  onSelectBodyArea?: (area: string) => void;
+  hideBodyFigure?: boolean;
 }) {
   switch (page) {
     case "archive":
-      return <Archive p={profile} hidden={hidden} characters={characters} currentId={currentId} onOpenCharacter={onOpenCharacter} onPreview={onPreview} onToggleSecret={onToggleSecret}/>;
+      return (
+        <Archive
+          p={profile}
+          hidden={hidden}
+          characters={characters}
+          currentId={currentId}
+          onOpenCharacter={onOpenCharacter}
+          onPreview={onPreview}
+          onToggleSecret={onToggleSecret}
+          inlineEdit={inlineEdit}
+          onPatch={onPatch}
+          documents={documents}
+          onPickupDoc={onPickupDoc}
+        />
+      );
     case "skills":
       return <Skills p={profile} hidden={hidden} />;
     case "collection":
       return <Collection p={profile} hidden={hidden} onPreview={onPreview} />;
     case "status":
-      return <Status p={profile} hidden={hidden} />;
+      return (
+        <Status
+          p={profile}
+          hidden={hidden}
+          externalArea={selectedBodyArea}
+          onExternalArea={onSelectBodyArea}
+          hideFigure={hideBodyFigure}
+        />
+      );
   }
 }

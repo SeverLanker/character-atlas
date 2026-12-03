@@ -81,13 +81,13 @@ export function ImageInput({
             移除
           </button>
         )}
-        <small>PNG / JPG / WebP / GIF · 最大 12 MB</small>
+        <small>PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB</small>
         {error && <span className="field-error">{error}</span>}
       </div>
       <input
         ref={ref}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif"
+        accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
         hidden
         onChange={select}
       />

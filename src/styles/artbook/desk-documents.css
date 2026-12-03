@@ -1,0 +1,612 @@
+/* ==========================================================================
+   V3 DESK-SCATTERED DOCUMENTS & FRAMELESS PICK-UP OVERLAY
+   ========================================================================== */
+
+/* Left Stage: Warm Wooden / Linen Desk Surface with 2-Column Organic Scatter */
+.desk-doc-surface {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  background: var(--ab-desk-wood);
+  border: 1px solid var(--ab-mat-border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-shadow: inset 0 6px 24px rgba(24, 20, 14, 0.16);
+}
+
+.desk-doc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ab-mat-muted);
+  flex-shrink: 0;
+}
+
+.desk-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ab-mat-border);
+  background: color-mix(in srgb, var(--ab-folio-bg) 88%, transparent);
+  color: var(--ab-folio-ink);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.desk-manage-btn:hover {
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-folio-accent);
+}
+
+.desk-doc-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--ab-mat-muted);
+}
+
+/* 2-Column Organic Study Desk Scatter — fits 6 crisp proportional miniatures on one screen! */
+.desk-doc-scatter {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 14px;
+  padding: 6px 6px 22px;
+}
+
+.desk-doc-scatter.is-single {
+  grid-template-columns: minmax(0, 300px);
+  justify-content: center;
+  padding-top: 28px;
+}
+
+.desk-doc-item {
+  width: 100%;
+  position: relative;
+  z-index: var(--desk-z, 2);
+  transform: translate(var(--desk-tx, 0px), var(--desk-ty, 0px)) rotate(var(--desk-rot, 0deg));
+  transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.2s ease;
+}
+
+/* Vertical lanyard badges slightly narrower so they balance cleanly beside landscape IDs */
+.desk-doc-item.type-student,
+.desk-doc-item.type-work {
+  max-width: 82%;
+  justify-self: center;
+}
+
+.desk-doc-item:hover {
+  transform: translate(0, -10px) rotate(0deg) scale(1.06);
+  z-index: 25;
+}
+
+.desk-doc-item.is-picked {
+  opacity: 0.12;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.desk-doc-trigger {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  display: block;
+  position: relative;
+  text-align: left;
+  border-radius: 8px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.28),
+    0 3px 0 rgba(22, 18, 12, 0.14),
+    0 12px 24px rgba(18, 14, 10, 0.24);
+  transition: box-shadow 0.24s ease;
+}
+
+.desk-doc-item:hover .desk-doc-trigger {
+  box-shadow:
+    0 2px 0 rgba(255, 255, 255, 0.35),
+    0 8px 0 rgba(20, 16, 10, 0.10),
+    0 24px 42px rgba(14, 11, 8, 0.36);
+}
+
+/* Exact ResizeObserver-scaled miniature container */
+.desk-doc-mini-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  position: relative;
+  pointer-events: none;
+}
+
+.desk-doc-mini-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left;
+  will-change: transform;
+}
+
+.desk-doc-mini-inner .document-face {
+  max-width: none;
+  margin: 0;
+  box-shadow: none;
+}
+
+.desk-doc-tag {
+  position: absolute;
+  bottom: 6px;
+  right: 7px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(16, 20, 18, 0.80);
+  backdrop-filter: blur(4px);
+  color: #f6efe2;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transform: translateY(3px);
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  pointer-events: none;
+}
+
+.desk-doc-item:hover .desk-doc-tag {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==========================================================================
+   FRAMELESS PICK-UP OVERLAY — ZERO WINDOW, ZERO BORDER, PURE FLOATING CARD!
+   ========================================================================== */
+.pickup-backdrop,
+.pickup-backdrop[role="dialog"] {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  z-index: 120;
+  background: radial-gradient(circle at 50% 48%, rgba(20, 26, 23, 0.52) 0%, rgba(9, 12, 11, 0.78) 100%);
+  backdrop-filter: blur(12px) saturate(0.88);
+  -webkit-backdrop-filter: blur(12px) saturate(0.88);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 24px 86px;
+  perspective: 1400px;
+  animation: abPickupFade 0.22s ease;
+}
+
+@keyframes abPickupFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pickup-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  animation: abLiftFromDesk 0.42s cubic-bezier(0.18, 0.92, 0.24, 1);
+}
+
+/* Soft ambient optical glow radiating behind the lifted card (no box) */
+.pickup-stage::before {
+  content: "";
+  position: absolute;
+  inset: -44px;
+  border-radius: 40px;
+  background: radial-gradient(ellipse at 50% 50%, var(--stage-glow, rgba(201, 178, 124, 0.24)), transparent 68%);
+  filter: blur(22px);
+  pointer-events: none;
+  z-index: -1;
+}
+
+@keyframes abLiftFromDesk {
+  0% {
+    opacity: 0;
+    transform: translateY(72px) scale(0.56) rotateZ(-6deg) rotateX(18deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateZ(0deg) rotateX(0deg);
+  }
+}
+
+.pickup-card-tilt {
+  width: min(580px, 90vw);
+  position: relative;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
+  transition: transform 0.12s ease-out;
+  filter: drop-shadow(0 36px 68px rgba(0, 0, 0, 0.58));
+}
+
+.pickup-card-tilt.is-vertical-badge {
+  width: min(420px, 84vw);
+}
+
+.pickup-card-tilt.is-booklet {
+  width: min(540px, 90vw);
+}
+
+.pickup-card-tilt.is-booklet-open {
+  width: min(920px, 94vw);
+}
+
+.pickup-flip-inner {
+  position: relative;
+  display: block;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.24, 0.9, 0.26, 1);
+}
+
+.pickup-card-tilt.is-flipped .pickup-flip-inner {
+  transform: rotateY(180deg);
+}
+
+/* Front is the sole natural sizing anchor -> 100% identical aspect ratio to desk miniature! */
+.pickup-face {
+  position: relative;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transition: visibility 0s;
+}
+
+.pickup-face[aria-hidden="true"] {
+  visibility: hidden;
+  transition-delay: 280ms;
+}
+
+/* Back locks strictly to the exact front bounding box -> ZERO height jump on 180° flip! */
+.pickup-back {
+  position: absolute;
+  inset: 0;
+  transform: rotateY(180deg);
+}
+
+.pickup-face .document-face,
+.pickup-booklet-cover .document-face,
+.pickup-booklet-spread .document-face {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.pickup-back .document-face {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Keep lifted card back sleek & compact so it fits comfortably inside the exact front ratio */
+.pickup-back .document-face.document-back > .doc-back-stripe {
+  height: 22px;
+}
+
+.pickup-back .document-face.document-back > .doc-back-chip {
+  display: none;
+}
+
+.pickup-back .document-face.document-back .document-masthead {
+  margin: 0 20px;
+  padding: 10px 0 7px;
+}
+
+.pickup-back .document-face.document-back .document-masthead h2 {
+  font-size: 16px;
+}
+
+.pickup-back .document-face.document-back .doc-back-number {
+  margin: 8px 20px 0;
+}
+
+.pickup-back .document-face.document-back .doc-back-number strong {
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.pickup-back .document-face.document-back .doc-back-number .doc-barcode {
+  height: 18px;
+  margin-top: 5px;
+}
+
+.pickup-back .document-face.document-back .doc-back-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 10px 20px 6px;
+}
+
+.pickup-back .document-face.document-back .doc-back-fields dt {
+  font-size: 9px;
+  margin-bottom: 1px;
+}
+
+.pickup-back .document-face.document-back .doc-back-fields dd {
+  font-size: 11.5px;
+}
+
+.pickup-back .document-face.document-back .doc-back-sign {
+  margin: 4px 20px 0;
+  padding: 0;
+}
+
+.pickup-back .document-face.document-back .doc-back-mrz {
+  margin: 6px 20px 2px;
+  padding: 0;
+  font-size: 9px;
+}
+
+.pickup-back .document-face.document-back .doc-back-note {
+  margin: auto 20px 8px;
+  font-size: 9.5px;
+}
+
+.pickup-back .document-face.document-back .doc-back-stamp {
+  top: 30px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  font-size: 10px;
+  opacity: 0.72;
+}
+
+.pickup-booklet-cover {
+  position: relative;
+}
+
+/* Genuine Two-Page Open Booklet Spread for Passport / Police Badges */
+.pickup-booklet-spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 34px 70px rgba(0, 0, 0, 0.56);
+  animation: abBookletOpen 0.34s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+
+@keyframes abBookletOpen {
+  from { opacity: 0.4; transform: scaleX(0.72) rotateY(-18deg); }
+  to { opacity: 1; transform: scaleX(1) rotateY(0deg); }
+}
+
+.pickup-booklet-spread::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 20px);
+  width: 40px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.12) 44%,
+    rgba(0, 0, 0, 0.30) 50%,
+    rgba(0, 0, 0, 0.12) 56%,
+    transparent 100%
+  );
+  pointer-events: none;
+  z-index: 5;
+}
+
+.pickup-spread-leaf {
+  min-width: 0;
+  display: flex;
+}
+
+.pickup-spread-leaf.right .document-face {
+  border-radius: 0 14px 14px 0;
+  border-left: none;
+  box-shadow: none;
+}
+
+.pickup-endorsement-page {
+  flex: 1;
+  padding: 24px 26px;
+  background: linear-gradient(155deg, #f3efe4 0%, #e7e1d1 100%);
+  color: #25302c;
+  border: 1px solid rgba(36, 48, 44, 0.2);
+  border-right: none;
+  border-radius: 14px 0 0 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pickup-endorsement-page.document-police {
+  background: linear-gradient(155deg, #1f2730 0%, #151b22 100%);
+  color: #e6dfd0;
+  border-color: rgba(212, 184, 122, 0.28);
+}
+
+.endorsement-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  opacity: 0.65;
+}
+
+.endorsement-seal {
+  width: 84px;
+  height: 84px;
+  margin: 6px auto;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 42%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, currentColor 10%, transparent);
+  transform: rotate(-8deg);
+  opacity: 0.78;
+}
+
+.endorsement-seal span {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.endorsement-seal small {
+  font-family: var(--font-mono);
+  font-size: 7.5px;
+  letter-spacing: 0.16em;
+  margin-top: 4px;
+}
+
+.endorsement-meta {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.endorsement-meta strong {
+  font-family: var(--font-serif);
+  font-size: 16px;
+}
+
+.endorsement-meta span {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.76;
+}
+
+.endorsement-meta small {
+  font-size: 11px;
+  opacity: 0.66;
+}
+
+.endorsement-rows {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, currentColor 22%, transparent);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  font-size: 11.5px;
+}
+
+.endorsement-rows dt {
+  font-size: 10px;
+  opacity: 0.65;
+}
+
+.endorsement-rows dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+/* Whisper-quiet bottom action pills (NOT a dialog frame) */
+.pickup-whisper-bar {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 20, 18, 0.74);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f2ece0;
+  font-size: 12px;
+  z-index: 125;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.36);
+  opacity: 0.88;
+  transition: opacity 0.18s ease;
+}
+
+.pickup-whisper-bar:hover {
+  opacity: 1;
+}
+
+.pickup-whisper-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease;
+}
+
+.pickup-whisper-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.pickup-whisper-btn.active {
+  background: rgba(204, 179, 124, 0.28);
+  color: #fff8e8;
+}
+
+.pickup-counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.78;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-whisper-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@media (max-width: 780px) {
+  .pickup-booklet-spread {
+    grid-template-columns: 1fr;
+  }
+  .pickup-booklet-spread::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickup-stage,
+  .pickup-backdrop,
+  .pickup-booklet-spread {
+    animation: none;
+  }
+  .pickup-flip-inner {
+    transition: none;
+  }
+}
+
+html[data-reduce-motion="true"] .pickup-stage,
+html[data-reduce-motion="true"] .pickup-backdrop,
+html[data-reduce-motion="true"] .pickup-booklet-spread {
+  animation: none;
+}

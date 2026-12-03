@@ -222,7 +222,7 @@ export function DocumentFace({
  * the type emblem; the chip and magnetic stripe are CSS decorations, marked
  * as such — no issuing authority, expiry or other invented data.
  */
-function DocumentFaceBack({
+export function DocumentFaceBack({
   document: doc,
 }: {
   document: CharacterDocument;
@@ -289,7 +289,7 @@ function DocumentFaceBack({
  * One inner page of an opened booklet (passport / police). Rows come straight
  * from bookletPages(): real filled fields only, no invented content.
  */
-function BookletPageView({
+export function BookletPageView({
   document: doc,
   page,
 }: {

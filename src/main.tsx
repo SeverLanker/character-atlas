@@ -22,21 +22,23 @@ import "./styles/documents.css";
 import "./styles/doc-motion.css";
 import "./styles/document-focus.css";
 import "./styles/document-designs.css";
+import "./styles/library-picker.css";
+import "./styles/reading-cards.css";
+import "./styles/body-study.css";
+import "./styles/body-artwork.css";
+import "./styles/body-silhouette.css";
+import "./styles/knockout-card.css";
+import "./styles/document-optical.css";
+/* V3 Split-Stage Artbook Unified Design System (replaces legacy display/document/art/atlas-redesign patches) */
+import "./styles/artbook/shell.css";
+import "./styles/artbook/directory.css";
+import "./styles/artbook/folio.css";
+import "./styles/artbook/desk-documents.css";
+import "./styles/artbook/spaces.css";
+
 applyReduceMotion(readReduceMotion());
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <App />
   </React.StrictMode>,
 );
-
-import "./styles/library-picker.css";
-import "./styles/display-polish.css";
-import "./styles/document-polish.css";
-import "./styles/reading-cards.css";
-import "./styles/body-study.css";
-import "./styles/body-artwork.css";
-import "./styles/body-silhouette.css";
-import "./styles/art-polish.css";
-import "./styles/atlas-redesign.css";
-import "./styles/knockout-card.css";
-import "./styles/document-optical.css";

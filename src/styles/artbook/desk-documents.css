@@ -1,0 +1,295 @@
+/* ==========================================================================
+   V3 DESK-SCATTERED DOCUMENTS & FRAMELESS PICK-UP OVERLAY
+   ========================================================================== */
+
+/* Left Stage: Wooden / Linen Desk Surface holding scattered documents */
+.desk-doc-surface {
+  flex: 1;
+  min-height: 0;
+  background: var(--ab-desk-wood);
+  border: 1px solid var(--ab-mat-border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-y: auto;
+  box-shadow: inset 0 4px 22px rgba(24, 20, 14, 0.16);
+}
+
+.desk-doc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ab-mat-muted);
+  flex-shrink: 0;
+}
+
+.desk-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ab-mat-border);
+  background: color-mix(in srgb, var(--ab-folio-bg) 82%, transparent);
+  color: var(--ab-folio-ink);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.desk-manage-btn:hover {
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-folio-accent);
+}
+
+.desk-doc-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--ab-mat-muted);
+}
+
+.desk-doc-scatter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 6px 24px;
+}
+
+.desk-doc-item {
+  width: 100%;
+  max-width: 310px;
+  position: relative;
+  z-index: var(--desk-z, 2);
+  transform: translateX(calc((var(--desk-x, 0%) - 12%) * 0.45)) rotate(var(--desk-rot, 0deg));
+  transition: transform 0.26s cubic-bezier(0.2, 0.85, 0.25, 1), opacity 0.2s ease;
+}
+
+.desk-doc-item:not(:first-child) {
+  margin-top: -26px;
+}
+
+.desk-doc-item:hover {
+  transform: translateY(-10px) rotate(0deg) scale(1.03);
+  z-index: 20;
+}
+
+.desk-doc-item.is-picked {
+  opacity: 0.14;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.desk-doc-trigger {
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: grab;
+  display: block;
+  position: relative;
+  text-align: left;
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.12), 0 14px 28px rgba(20, 16, 10, 0.25);
+  transition: box-shadow 0.24s ease;
+}
+
+.desk-doc-item:hover .desk-doc-trigger {
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.08), 0 26px 46px rgba(16, 12, 8, 0.36);
+}
+
+.desk-doc-mini-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+/* Scale full DocumentFace cleanly inside desk card footprint */
+.desk-doc-mini-wrap .document-face {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  font-size: 0.78em;
+}
+
+.desk-doc-tag {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(18, 22, 20, 0.72);
+  color: #f6efe2;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+
+.desk-doc-item:hover .desk-doc-tag {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   FRAMELESS PICK-UP OVERLAY — ZERO WINDOW, ZERO BORDER, PURE LIFTED CARD!
+   ========================================================================== */
+.pickup-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(11, 14, 13, 0.66);
+  backdrop-filter: blur(11px) saturate(0.86);
+  -webkit-backdrop-filter: blur(11px) saturate(0.86);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px 88px;
+  perspective: 1300px;
+  animation: abPickupFade 0.22s ease;
+}
+
+@keyframes abPickupFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pickup-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  animation: abLiftFromDesk 0.4s cubic-bezier(0.18, 0.9, 0.24, 1);
+}
+
+@keyframes abLiftFromDesk {
+  0% {
+    opacity: 0;
+    transform: translateY(72px) scale(0.58) rotateZ(-6deg) rotateX(18deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateZ(0deg) rotateX(0deg);
+  }
+}
+
+.pickup-card-tilt {
+  width: min(500px, 90vw);
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--card-rx, 0deg)) rotateY(var(--card-ry, 0deg));
+  transition: transform 0.14s ease-out;
+  filter: drop-shadow(0 32px 62px rgba(0, 0, 0, 0.56));
+}
+
+.pickup-card-tilt.is-booklet {
+  width: min(460px, 90vw);
+}
+
+.pickup-flip-inner {
+  display: grid;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 0.88, 0.26, 1);
+}
+
+.pickup-card-tilt.is-flipped .pickup-flip-inner {
+  transform: rotateY(180deg);
+}
+
+.pickup-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.pickup-back {
+  transform: rotateY(180deg);
+}
+
+.pickup-face .document-face,
+.pickup-booklet-body .document-face {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+/* Whisper-quiet bottom action pills (NOT a dialog frame) */
+.pickup-whisper-bar {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 20, 18, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f2ece0;
+  font-size: 12px;
+  z-index: 125;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+
+.pickup-whisper-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease;
+}
+
+.pickup-whisper-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.pickup-counter {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.78;
+  padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-whisper-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pickup-stage,
+  .pickup-backdrop {
+    animation: none;
+  }
+  .pickup-flip-inner {
+    transition: none;
+  }
+}
+
+html[data-reduce-motion="true"] .pickup-stage,
+html[data-reduce-motion="true"] .pickup-backdrop {
+  animation: none;
+}

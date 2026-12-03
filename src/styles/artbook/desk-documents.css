@@ -234,7 +234,7 @@
 }
 
 .pickup-card-tilt {
-  width: min(560px, 90vw);
+  width: min(580px, 90vw);
   position: relative;
   cursor: pointer;
   transform-style: preserve-3d;
@@ -244,11 +244,11 @@
 }
 
 .pickup-card-tilt.is-vertical-badge {
-  width: min(400px, 84vw);
+  width: min(420px, 84vw);
 }
 
 .pickup-card-tilt.is-booklet {
-  width: min(520px, 90vw);
+  width: min(540px, 90vw);
 }
 
 .pickup-card-tilt.is-booklet-open {
@@ -256,7 +256,8 @@
 }
 
 .pickup-flip-inner {
-  display: grid;
+  position: relative;
+  display: block;
   transform-style: preserve-3d;
   transition: transform 0.62s cubic-bezier(0.24, 0.9, 0.26, 1);
 }
@@ -265,10 +266,8 @@
   transform: rotateY(180deg);
 }
 
+/* Front is the sole natural sizing anchor -> 100% identical aspect ratio to desk miniature! */
 .pickup-face {
-  grid-area: 1 / 1;
-  display: grid;
-  align-self: stretch;
   position: relative;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
@@ -280,7 +279,10 @@
   transition-delay: 280ms;
 }
 
+/* Back locks strictly to the exact front bounding box -> ZERO height jump on 180° flip! */
 .pickup-back {
+  position: absolute;
+  inset: 0;
   transform: rotateY(180deg);
 }
 
@@ -289,53 +291,85 @@
 .pickup-booklet-spread .document-face {
   width: 100%;
   max-width: none;
-  height: 100%;
   margin: 0;
 }
 
-/* Keep lifted card back compact so landscape cards retain sleek ~1.58:1 ISO proportions with zero flip jump */
+.pickup-back .document-face {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+/* Keep lifted card back sleek & compact so it fits comfortably inside the exact front ratio */
 .pickup-back .document-face.document-back > .doc-back-stripe {
-  height: 24px;
+  height: 22px;
 }
 
 .pickup-back .document-face.document-back > .doc-back-chip {
-  width: 44px;
-  height: 28px;
-  margin: 10px 20px 0;
+  display: none;
 }
 
 .pickup-back .document-face.document-back .document-masthead {
-  padding: 10px 0 8px;
+  margin: 0 20px;
+  padding: 10px 0 7px;
+}
+
+.pickup-back .document-face.document-back .document-masthead h2 {
+  font-size: 16px;
 }
 
 .pickup-back .document-face.document-back .doc-back-number {
-  padding: 8px 20px 6px;
+  margin: 8px 20px 0;
+}
+
+.pickup-back .document-face.document-back .doc-back-number strong {
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.pickup-back .document-face.document-back .doc-back-number .doc-barcode {
+  height: 18px;
+  margin-top: 5px;
 }
 
 .pickup-back .document-face.document-back .doc-back-fields {
-  padding: 6px 20px;
-  gap: 6px 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 10px 20px 6px;
+}
+
+.pickup-back .document-face.document-back .doc-back-fields dt {
+  font-size: 9px;
+  margin-bottom: 1px;
+}
+
+.pickup-back .document-face.document-back .doc-back-fields dd {
+  font-size: 11.5px;
 }
 
 .pickup-back .document-face.document-back .doc-back-sign {
-  padding: 6px 20px;
+  margin: 4px 20px 0;
+  padding: 0;
 }
 
 .pickup-back .document-face.document-back .doc-back-mrz {
-  padding: 6px 20px 4px;
+  margin: 6px 20px 2px;
+  padding: 0;
+  font-size: 9px;
 }
 
 .pickup-back .document-face.document-back .doc-back-note {
-  margin: 0 20px 10px;
-  font-size: 10px;
+  margin: auto 20px 8px;
+  font-size: 9.5px;
 }
 
 .pickup-back .document-face.document-back .doc-back-stamp {
-  top: 38px;
-  right: 22px;
-  width: 56px;
-  height: 56px;
-  font-size: 11px;
+  top: 30px;
+  right: 20px;
+  width: 48px;
+  height: 48px;
+  font-size: 10px;
+  opacity: 0.72;
 }
 
 .pickup-booklet-cover {

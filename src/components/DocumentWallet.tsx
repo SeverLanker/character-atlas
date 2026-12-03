@@ -89,6 +89,7 @@ export function DocumentFace({
   hidden = false,
   stamp = false,
   onStamped,
+  disableKnockout = false,
 }: {
   document: CharacterDocument;
   secret?: Secret;
@@ -99,6 +100,8 @@ export function DocumentFace({
   /** Just issued: play the stamp once. */
   stamp?: boolean;
   onStamped?: () => void;
+  /** Render the crisp physical card face without the knockout video banner (used on desk miniatures & classic pickup). */
+  disableKnockout?: boolean;
 }) {
   const template = documentTemplates[doc.type],
     Icon = icons[doc.type];
@@ -110,7 +113,7 @@ export function DocumentFace({
   const clinical = hidden && secret?.theme === "clinical";
   const docStyle = useDocStyle();
   const optical = useDocumentOptical();
-  const knockout = docStyle !== "classic" && doc.type !== "passport" && doc.type !== "police";
+  const knockout = !disableKnockout && docStyle !== "classic" && doc.type !== "passport" && doc.type !== "police";
   const showGhost = optical.finish === "upgraded" && !knockout && (doc.type === "identity" || doc.type === "driver") && Boolean(doc.portrait);
   const showLanyard = optical.finish === "upgraded" && (doc.type === "student" || doc.type === "work");
   const typedText = (key: string, text: string, on: boolean) =>

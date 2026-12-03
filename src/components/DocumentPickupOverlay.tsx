@@ -1,7 +1,15 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { ChevronLeft, ChevronRight, FlipHorizontal2, LockKeyhole, Settings2, X } from "lucide-react";
+import { useEffect, useState, type CSSProperties, type MouseEvent } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  FlipHorizontal2,
+  LockKeyhole,
+  Settings2,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { documentTemplates, type CharacterDocument } from "../documents";
-import { bookletPages, isBookletType } from "../document-motion";
+import { bookletPages, isBookletType, isFocusGuardTarget } from "../document-motion";
 import { stageGlow, useDocumentOptical } from "../document-optical";
 import type { Secret } from "../model";
 import { useCardTilt } from "../use-card-tilt";
@@ -21,8 +29,10 @@ export interface DocumentPickupOverlayProps {
 
 /**
  * 无边框「从桌上拿起」证件悬浮检视层：
- * 不套弹窗壳、不加标题栏，背景仅作景深暗化虚化，屏幕上只呈现被拿在手里的证件本体；
- * 支持 3D 指针倾角光学反光、正反面 180° 翻转 / 护照内页翻页、手内触发秘密切换与放回桌面。
+ * - 零弹窗框、零标题栏，背景仅做柔和景深虚化，屏幕上只呈现被拿在手里的证件本体
+ * - 单击卡片（自动避开秘密触发按钮）或按 Space 丝滑 3D 翻面 / 展开护照对开双页
+ * - 复用 useCardTilt + OpticalLayers + focus-gloss 实现真实 3D 指针倾角与光学高光
+ * - 点击空白处或按 Esc 轻轻放回桌面
  */
 export function DocumentPickupOverlay({
   documents,
@@ -41,7 +51,8 @@ export function DocumentPickupOverlay({
   );
   const doc = documents[index];
   const [flipped, setFlipped] = useState(false);
-  const [bookletIdx, setBookletIdx] = useState(0);
+  const [bookletOpen, setBookletOpen] = useState(false);
+  const [knockoutFx, setKnockoutFx] = useState(false);
 
   const booklet = doc ? isBookletType(doc.type) : false;
   const pages = doc && booklet ? bookletPages(doc) : [];
@@ -50,7 +61,7 @@ export function DocumentPickupOverlay({
 
   useEffect(() => {
     setFlipped(false);
-    setBookletIdx(0);
+    setBookletOpen(false);
   }, [activeId]);
 
   useEffect(() => {
@@ -62,7 +73,7 @@ export function DocumentPickupOverlay({
       } else if (e.key === " ") {
         e.preventDefault();
         if (booklet) {
-          setBookletIdx((cur) => (cur + 1) % (pages.length + 1));
+          setBookletOpen((open) => !open);
         } else {
           setFlipped((f) => !f);
         }
@@ -76,18 +87,24 @@ export function DocumentPickupOverlay({
     }
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [booklet, documents, index, onClose, onSelect, pages.length]);
+  }, [booklet, documents, index, onClose, onSelect]);
 
   if (!doc) return null;
 
   const canReveal = Boolean(secret?.enabled && onReveal);
+  const isVerticalBadge = doc.type === "student" || doc.type === "work";
   const toggleFlip = () => {
     if (booklet) {
-      setBookletIdx((cur) => (cur + 1) % (pages.length + 1));
+      setBookletOpen((open) => !open);
     } else {
       setFlipped((f) => !f);
     }
   };
+
+  function handleCardClick(e: MouseEvent<HTMLDivElement>) {
+    if (isFocusGuardTarget(e.target)) return;
+    toggleFlip();
+  }
 
   return (
     <div
@@ -105,38 +122,87 @@ export function DocumentPickupOverlay({
       >
         <div
           ref={tilt.focusRef}
-          className={`pickup-card-tilt${booklet ? " is-booklet" : ""}${flipped ? " is-flipped" : ""}`}
+          className={
+            "pickup-card-tilt" +
+            (booklet ? " is-booklet" : "") +
+            (bookletOpen ? " is-booklet-open" : "") +
+            (isVerticalBadge ? " is-vertical-badge" : "") +
+            (flipped ? " is-flipped" : "")
+          }
           onPointerMove={tilt.pointerMove}
           onPointerLeave={tilt.pointerLeave}
-          onDoubleClick={toggleFlip}
+          onClick={handleCardClick}
         >
           {booklet ? (
-            <div className="pickup-booklet-body">
-              {bookletIdx === 0 ? (
+            bookletOpen && pages.length > 0 ? (
+              <div className="pickup-booklet-spread" aria-label="展开的证件内页">
+                <div className="pickup-spread-leaf left">
+                  <div className={`pickup-endorsement-page document-${doc.type}`}>
+                    <span className="endorsement-eyebrow">
+                      {documentTemplates[doc.type].en} · ENDORSEMENTS
+                    </span>
+                    <div className="endorsement-seal" aria-hidden="true">
+                      <span>叙</span>
+                      <small>{hidden ? "RESTRICTED" : "VERIFIED"}</small>
+                    </div>
+                    <div className="endorsement-meta">
+                      <strong>{doc.title || documentTemplates[doc.type].name}</strong>
+                      <span>{doc.fields.number || "编号未登记"}</span>
+                      {doc.fields.issuer && <small>签发：{doc.fields.issuer}</small>}
+                    </div>
+                    {pages[1] && (
+                      <dl className="endorsement-rows">
+                        {pages[1].rows.map((row) => (
+                          <div key={row.label}>
+                            <dt>{row.label}</dt>
+                            <dd>{row.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                  </div>
+                </div>
+                <div className="pickup-spread-leaf right">
+                  <BookletPageView document={doc} page={pages[0]} />
+                </div>
+              </div>
+            ) : (
+              <div className="pickup-booklet-cover">
                 <DocumentFace
                   document={doc}
                   secret={secret}
                   hidden={hidden}
                   primary={index === 0}
                   onReveal={onReveal}
+                  disableKnockout
                 />
-              ) : (
-                <BookletPageView document={doc} page={pages[bookletIdx - 1]} />
-              )}
-            </div>
+                <span className="focus-gloss" aria-hidden="true" />
+              </div>
+            )
           ) : (
             <div className="pickup-flip-inner">
-              <div className="pickup-face pickup-front" inert={flipped || undefined}>
+              <div
+                className="pickup-face pickup-front"
+                aria-hidden={flipped}
+                inert={flipped || undefined}
+              >
                 <DocumentFace
                   document={doc}
                   secret={secret}
                   hidden={hidden}
                   primary={index === 0}
                   onReveal={onReveal}
+                  disableKnockout={!knockoutFx}
                 />
+                <span className="focus-gloss" aria-hidden="true" />
               </div>
-              <div className="pickup-face pickup-back" inert={!flipped || undefined}>
+              <div
+                className="pickup-face pickup-back"
+                aria-hidden={!flipped}
+                inert={!flipped || undefined}
+              >
                 <DocumentFaceBack document={doc} />
+                <span className="focus-gloss" aria-hidden="true" />
               </div>
             </div>
           )}
@@ -173,16 +239,26 @@ export function DocumentPickupOverlay({
           <FlipHorizontal2 size={14} />
           <span>
             {booklet
-              ? bookletIdx === 0
-                ? "翻开内页"
-                : bookletIdx < pages.length
-                  ? "下一页"
-                  : "合上封面"
+              ? bookletOpen
+                ? "合上封面"
+                : "翻开内页"
               : flipped
                 ? "翻回正面"
                 : "翻转背面"}
           </span>
         </button>
+
+        {!booklet && (
+          <button
+            type="button"
+            className={`pickup-whisper-btn${knockoutFx ? " active" : ""}`}
+            aria-pressed={knockoutFx}
+            onClick={() => setKnockoutFx((on) => !on)}
+          >
+            <Sparkles size={13} />
+            <span>{knockoutFx ? "实体质感" : "镂空特效"}</span>
+          </button>
+        )}
 
         {canReveal && (
           <button type="button" className="pickup-whisper-btn" onClick={onReveal}>

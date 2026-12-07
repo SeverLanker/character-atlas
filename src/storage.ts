@@ -5,7 +5,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { assetRefs, validateLibrary, migrateLibrary, type Library } from "./model";
 import { inspectRecovery } from "./recovery";
 import { defaultImportChoice, mergeLibraries, type ImportChoices } from "./merge";
-import { validateMavatarBytes } from "./mavatar";
+import { packMavatarFolderFiles, validateMavatarBytes } from "./mavatar";
 export const db = () =>
   openDB("character-atlas", 2, {
     upgrade(database) {
@@ -153,6 +153,18 @@ export async function putImage(file: File): Promise<string> {
   if (ext === "mavatar") await validateMavatarBytes(bytes);
   const ref = crypto.randomUUID() + "." + ext;
   await writeAsset(ref, bytes);
+  return ref;
+}
+export async function putMavatarFolder(files: FileList | ReadonlyArray<File>): Promise<string> {
+  const packed = await packMavatarFolderFiles(files, { includeSource: false });
+  if (packed.bytes.byteLength > 12 * 1024 * 1024) {
+    const mb = (packed.bytes.byteLength / (1024 * 1024)).toFixed(1);
+    throw new Error(
+      `打包后的 .mavatar 超过 12 MB（当前 ${mb} MB），请先适当压缩 built/ 图层 PNG 后再导入。`,
+    );
+  }
+  const ref = crypto.randomUUID() + ".mavatar";
+  await writeAsset(ref, packed.bytes);
   return ref;
 }
 function validRef(ref: string) {

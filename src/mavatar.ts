@@ -1,9 +1,27 @@
 import type { AvatarManifest, LiveExpression, MeshAvatar } from "mesh-avatar";
+import { strToU8 } from "fflate";
 import { readAsset } from "./storage";
 
 export interface MavatarOverlayOption {
   name: string;
   label: string;
+}
+
+export interface MavatarMotionOption {
+  id: string;
+  label: string;
+  idle: boolean;
+}
+
+export interface MavatarFolderEntry {
+  path: string;
+  readBytes: () => Promise<Uint8Array>;
+}
+
+export interface PackedMavatarFolder {
+  bytes: Uint8Array;
+  name: string;
+  fileCount: number;
 }
 
 export interface MavatarArchiveInfo {
@@ -89,6 +107,216 @@ export async function validateMavatarBytes(bytes: Uint8Array): Promise<AvatarMan
     throw new Error(`无效的 .mavatar 动态立绘包：${errors[0]}`);
   }
   return runtime.parseManifest(parseUtf8Json(files["avatar.json"], "avatar.json"));
+}
+
+function normalizeFolderPath(raw: string): string {
+  return raw
+    .replaceAll("\\", "/")
+    .replace(/^\.\/+/, "")
+    .replace(/^\/+/, "");
+}
+
+function isSafeRelativeEntry(path: string): boolean {
+  if (!path || path.startsWith("/") || path.includes("\\")) return false;
+  const parts = path.split("/");
+  return parts.every((seg) => seg.length > 0 && seg !== "." && seg !== "..");
+}
+
+function hydrateDraftEyeCurves(
+  rig: Record<string, unknown>,
+  layersMeta: Record<string, unknown> | undefined,
+): boolean {
+  if (!Array.isArray(rig.eyes) || !layersMeta || !Array.isArray(layersMeta.eyes)) {
+    return false;
+  }
+  let changed = false;
+  const curveKeys = ["x0", "x1", "top", "bot"] as const;
+  for (let i = 0; i < Math.min(rig.eyes.length, layersMeta.eyes.length); i++) {
+    const target = rig.eyes[i];
+    const source = layersMeta.eyes[i];
+    if (!target || typeof target !== "object" || !source || typeof source !== "object") continue;
+    const tRec = target as Record<string, unknown>;
+    const sRec = source as Record<string, unknown>;
+    for (const key of curveKeys) {
+      if (tRec[key] === undefined && sRec[key] !== undefined) {
+        tRec[key] = sRec[key];
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * Packs a `mesh-avatar-studio` project folder (containing `rig.json` and `built/`)
+ * directly into a validated `.mavatar` archive in memory, skipping draft/variant files.
+ */
+export async function packMavatarFolderEntries(
+  entries: ReadonlyArray<MavatarFolderEntry>,
+  options: { folderName?: string; includeSource?: boolean } = {},
+): Promise<PackedMavatarFolder> {
+  if (!entries.length) {
+    throw new Error("所选文件夹为空，请选择包含 rig.json 和 built/ 的 mesh-avatar-studio 项目文件夹。");
+  }
+  const normalized = entries
+    .map((entry) => ({ ...entry, path: normalizeFolderPath(entry.path) }))
+    .filter((entry) => entry.path.length > 0);
+
+  const rigCandidates = normalized.filter(
+    (entry) => entry.path === "rig.json" || entry.path.endsWith("/rig.json"),
+  );
+  if (!rigCandidates.length) {
+    throw new Error("未在文件夹中找到 rig.json，请确认选择的是 mesh-avatar-studio 项目文件夹。");
+  }
+  // Pick the shallowest rig.json; reject ambiguous sibling projects at the same depth.
+  const sortedRig = [...rigCandidates].sort(
+    (a, b) => a.path.split("/").length - b.path.split("/").length,
+  );
+  const minDepth = sortedRig[0].path.split("/").length;
+  const sameDepth = sortedRig.filter((entry) => entry.path.split("/").length === minDepth);
+  if (sameDepth.length > 1) {
+    throw new Error("检测到多个项目（存在多个 rig.json），请单独选择某一个角色项目文件夹。");
+  }
+
+  const rigPath = sortedRig[0].path;
+  const prefix = rigPath === "rig.json" ? "" : rigPath.slice(0, -"rig.json".length);
+  const byRelative = new Map<string, MavatarFolderEntry>();
+  for (const entry of normalized) {
+    if (prefix && !entry.path.startsWith(prefix)) continue;
+    const rel = prefix ? entry.path.slice(prefix.length) : entry.path;
+    if (!isSafeRelativeEntry(rel)) continue;
+    byRelative.set(rel, entry);
+  }
+
+  const inferredName =
+    options.folderName?.trim() ||
+    prefix
+      .replace(/\/+$/, "")
+      .split("/")
+      .filter(Boolean)
+      .pop() ||
+    "Avatar";
+
+  const runtime = await loadRuntime();
+  const readIfPresent = async (path: string): Promise<Uint8Array | undefined> => {
+    const item = byRelative.get(path);
+    return item ? item.readBytes() : undefined;
+  };
+
+  const rawRigBytes = await readIfPresent("rig.json");
+  const rawLayersBytes = await readIfPresent("built/layers.json");
+  if (!rawRigBytes) throw new Error("项目文件夹缺少 rig.json。");
+  if (!rawLayersBytes) {
+    throw new Error("项目文件夹缺少 built/layers.json，请先在 mesh-avatar-studio 中完成构建（Build Layers）。");
+  }
+
+  const rawAvatarBytes = await readIfPresent("avatar.json");
+  const rawSpritesBytes = await readIfPresent("built/sprites/sprites.json");
+  const rawOverlaysBytes = await readIfPresent("built/overlays/overlays.json");
+
+  const manifest = rawAvatarBytes
+    ? runtime.parseManifest(parseUtf8Json(rawAvatarBytes, "avatar.json"))
+    : undefined;
+  const rigObj = parseUtf8Json(rawRigBytes, "rig.json") as Record<string, unknown>;
+  const layersObj = parseUtf8Json(rawLayersBytes, "built/layers.json") as Record<string, unknown>;
+  const spritesObj = rawSpritesBytes
+    ? (parseUtf8Json(rawSpritesBytes, "built/sprites/sprites.json") as Record<string, unknown>)
+    : undefined;
+  const overlaysObj = rawOverlaysBytes
+    ? (parseUtf8Json(rawOverlaysBytes, "built/overlays/overlays.json") as Record<string, unknown>)
+    : undefined;
+
+  const rigHydrated = hydrateDraftEyeCurves(rigObj, layersObj);
+  const finalRigBytes = rigHydrated ? strToU8(JSON.stringify(rigObj)) : rawRigBytes;
+
+  const includeSource = options.includeSource ?? false;
+  const sourcePath = manifest?.source ?? "source.png";
+  const thumbnailPath = manifest?.thumbnail ?? "thumbnail.png";
+
+  const wanted = new Set<string>(["built/base.png", "built/hairmask.png"]);
+  if (isSafeRelativeEntry(thumbnailPath) && byRelative.has(thumbnailPath)) {
+    wanted.add(thumbnailPath);
+  }
+  if (includeSource && isSafeRelativeEntry(sourcePath) && byRelative.has(sourcePath)) {
+    wanted.add(sourcePath);
+  }
+  if (Array.isArray(rigObj.cloth) && rigObj.cloth.length > 0) {
+    wanted.add("built/base_cloth.png");
+  }
+  for (const [meta, dirPrefix] of [
+    [layersObj, "built/"],
+    [spritesObj, "built/sprites/"],
+  ] as const) {
+    if (!meta || !meta.layers || typeof meta.layers !== "object") continue;
+    for (const layerName of Object.keys(meta.layers as Record<string, unknown>)) {
+      if (!/^[A-Za-z0-9_-]+$/.test(layerName)) {
+        throw new Error(`图层名无效：${layerName}`);
+      }
+      wanted.add(`${dirPrefix}${layerName}.png`);
+    }
+  }
+  if (overlaysObj && Array.isArray(overlaysObj.overlays)) {
+    for (const item of overlaysObj.overlays) {
+      if (!item || typeof item !== "object") continue;
+      const file = (item as { file?: unknown }).file;
+      if (typeof file !== "string" || !/^[A-Za-z0-9_-]+\.png$/.test(file)) {
+        throw new Error("built/overlays/overlays.json 中的饰品文件名无效");
+      }
+      wanted.add(`built/overlays/${file}`);
+    }
+  }
+
+  const packedFiles: Record<string, Uint8Array> = {
+    "rig.json": finalRigBytes,
+    "built/layers.json": rawLayersBytes,
+  };
+  if (rawAvatarBytes) packedFiles["avatar.json"] = rawAvatarBytes;
+  if (rawSpritesBytes) packedFiles["built/sprites/sprites.json"] = rawSpritesBytes;
+  if (rawOverlaysBytes) packedFiles["built/overlays/overlays.json"] = rawOverlaysBytes;
+
+  for (const rel of wanted) {
+    const bytes = await readIfPresent(rel);
+    if (bytes) packedFiles[rel] = bytes;
+  }
+
+  let manifestOverride: Partial<AvatarManifest> | undefined;
+  if (!manifest) {
+    manifestOverride = { name: inferredName };
+  } else if (!includeSource && manifest.source) {
+    manifestOverride = { ...manifest, source: undefined };
+  }
+
+  let archiveBytes: Uint8Array;
+  try {
+    archiveBytes = runtime.packAvatar(packedFiles, { manifest: manifestOverride });
+  } catch (error) {
+    throw new Error(
+      `打包项目文件夹失败：${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  const validated = await validateMavatarBytes(archiveBytes);
+  return {
+    bytes: archiveBytes,
+    name: validated.name,
+    fileCount: Object.keys(packedFiles).length,
+  };
+}
+
+/**
+ * Convenience helper for `<input type="file" webkitdirectory multiple />` file lists.
+ */
+export async function packMavatarFolderFiles(
+  files: FileList | ReadonlyArray<File>,
+  options: { includeSource?: boolean } = {},
+): Promise<PackedMavatarFolder> {
+  const list = Array.from(files);
+  const entries: MavatarFolderEntry[] = list.map((file) => ({
+    path:
+      (file as File & { webkitRelativePath?: string }).webkitRelativePath ||
+      file.name,
+    readBytes: async () => new Uint8Array(await file.arrayBuffer()),
+  }));
+  return packMavatarFolderEntries(entries, options);
 }
 
 /**

@@ -6,17 +6,25 @@ import { packAvatar } from "mesh-avatar";
 import { strToU8 } from "fflate";
 import { seedLibrary } from "./seed";
 import { defaultVersion, effectiveProfile } from "./model";
-import { exportBackup, parseBackup, putImage } from "./storage";
+import { exportBackup, parseBackup, putImage, putMavatarFolder } from "./storage";
 import {
   AvatarPointerFollow,
   clearMavatarPreviewCache,
   inspectMavatarArchive,
   nextMavatarReaction,
   normalizeAvatarPointer,
+  packMavatarFolderEntries,
   validateMavatarBytes,
 } from "./mavatar";
-import { isMavatarAsset, portraitMediaKind, secretDefaultExpression } from "./portrait-media";
+import {
+  isMavatarAsset,
+  MAVATAR_LIGHTING_PRESETS,
+  mavatarMotionLabel,
+  portraitMediaKind,
+  secretDefaultExpression,
+} from "./portrait-media";
 import { Portrait } from "./components/Portrait";
+import { MavatarControlDeck } from "./components/MavatarPlayer";
 import { DossierVisualStage } from "./components/VisualStage";
 import { ImageInput } from "./components/Editor";
 
@@ -311,12 +319,116 @@ describe("Phase 2: .mavatar 2D 网格动态立绘支持", () => {
     });
   });
 
-  it("Editor ImageInput 开启 allowMavatar 时允许选择 .mavatar 文件", () => {
+  it("Editor ImageInput 开启 allowMavatar 时允许选择 .mavatar 文件与 Studio 项目文件夹", () => {
     const { container } = render(
       <ImageInput value="" onChange={() => {}} onUpload={async () => ""} allowMavatar />,
     );
-    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
-    expect(input.accept).toContain(".mavatar");
-    expect(screen.getByText(/\.mavatar/)).toBeTruthy();
+    const inputs = container.querySelectorAll('input[type="file"]');
+    expect(inputs.length).toBe(2);
+    expect((inputs[0] as HTMLInputElement).accept).toContain(".mavatar");
+    expect((inputs[1] as HTMLInputElement).hasAttribute("webkitdirectory")).toBe(true);
+    expect(screen.getByRole("button", { name: "导入 Studio 文件夹" })).toBeTruthy();
+  });
+
+  it("packMavatarFolderEntries 与 putMavatarFolder 自动打包项目文件夹、跳过草稿并补全草稿眼曲线", async () => {
+    const validBytes = buildSyntheticMavatar({ withOverlays: true });
+    const { unpackAvatar } = await import("mesh-avatar");
+    const rawFiles = unpackAvatar(validBytes);
+    // Simulate a mesh-avatar-studio folder: omit avatar.json, strip draft eye curves from rig.json,
+    // and include extraneous variants/ and source.png that must be excluded from playback pack.
+    const rigObj = JSON.parse(new TextDecoder().decode(rawFiles["rig.json"]));
+    for (const eye of rigObj.eyes) {
+      delete eye.x0;
+      delete eye.x1;
+      delete eye.top;
+      delete eye.bot;
+    }
+
+    const folderEntries = [
+      { path: "my-oc-avatar/rig.json", readBytes: async () => strToU8(JSON.stringify(rigObj)) },
+      { path: "my-oc-avatar/source.png", readBytes: async () => TINY_PNG },
+      { path: "my-oc-avatar/variants/eyes_closed.png", readBytes: async () => TINY_PNG },
+      ...Object.entries(rawFiles)
+        .filter(([k]) => k.startsWith("built/"))
+        .map(([k, v]) => ({ path: `my-oc-avatar/${k}`, readBytes: async () => v })),
+    ];
+
+    const packed = await packMavatarFolderEntries(folderEntries);
+    expect(packed.name).toBe("my-oc-avatar");
+    const unpacked = unpackAvatar(packed.bytes);
+    expect(unpacked["avatar.json"]).toBeDefined();
+    expect(unpacked["source.png"]).toBeUndefined();
+    expect(unpacked["variants/eyes_closed.png"]).toBeUndefined();
+    expect(unpacked["built/overlays/overlays.json"]).toBeDefined();
+
+    // Test putMavatarFolder with simulated webkitRelativePath files.
+    const fileObjs = await Promise.all(
+      folderEntries.map(async (entry) => {
+        const bytes = await entry.readBytes();
+        const f = new File([new Uint8Array(bytes)], entry.path.split("/").pop() || "file");
+        Object.defineProperty(f, "webkitRelativePath", { value: entry.path });
+        return f;
+      }),
+    );
+    const ref = await putMavatarFolder(fileObjs);
+    expect(ref.endsWith(".mavatar")).toBe(true);
+
+    // Reject missing rig.json and ambiguous multi-project folders.
+    await expect(
+      packMavatarFolderEntries([{ path: "empty/readme.txt", readBytes: async () => strToU8("hi") }]),
+    ).rejects.toThrow(/未在文件夹中找到 rig\.json/);
+    await expect(
+      packMavatarFolderEntries([
+        { path: "a/rig.json", readBytes: async () => rawFiles["rig.json"] },
+        { path: "b/rig.json", readBytes: async () => rawFiles["rig.json"] },
+      ]),
+    ).rejects.toThrow(/检测到多个项目/);
+  });
+
+  it("MavatarControlDeck 支持切换表情、全部动作列表（含待机展开）与布光预设", () => {
+    expect(MAVATAR_LIGHTING_PRESETS.length).toBe(5);
+    expect(mavatarMotionLabel({ id: "nod", label: "Nod" })).toBe("点头");
+    expect(mavatarMotionLabel({ id: "spaceOut", label: "Daydream" })).toBe("走神");
+
+    const onExpr = vi.fn();
+    const onLight = vi.fn();
+    const onPlay = vi.fn();
+    const onOverlay = vi.fn();
+
+    render(
+      <MavatarControlDeck
+        expression="neutral"
+        onExpressionChange={onExpr}
+        lighting="off"
+        onLightingChange={onLight}
+        overlays={[{ name: "glasses", label: "金丝眼镜" }]}
+        activeOverlays={[]}
+        onToggleOverlay={onOverlay}
+        motions={[
+          { id: "nod", label: "点头", idle: false },
+          { id: "greet", label: "问候", idle: false },
+          { id: "sigh", label: "轻叹", idle: true },
+        ]}
+        activeMotionId="nod"
+        onPlayMotion={onPlay}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "金丝眼镜" }));
+    expect(onOverlay).toHaveBeenCalledWith("glasses");
+
+    // Switch to 动作 tab and trigger both active & idle motions.
+    fireEvent.click(screen.getByRole("tab", { name: /动作/ }));
+    expect(screen.getByRole("button", { name: "点头" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "问候" }));
+    expect(onPlay).toHaveBeenCalledWith("greet");
+    fireEvent.click(screen.getByRole("button", { name: /待机动作/ }));
+    fireEvent.click(screen.getByRole("button", { name: "轻叹" }));
+    expect(onPlay).toHaveBeenCalledWith("sigh");
+
+    // Switch to 布光 tab and select a lighting preset.
+    fireEvent.click(screen.getByRole("tab", { name: /布光/ }));
+    fireEvent.click(screen.getByRole("button", { name: "夜读冷月" }));
+    expect(onLight).toHaveBeenCalledWith("moonlight");
   });
 });

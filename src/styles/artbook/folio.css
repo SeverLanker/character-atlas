@@ -634,8 +634,8 @@ html[data-reduce-motion="true"] .dossier-portrait-frame.is-living .living-portra
 .mavatar-controls-bar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 12px;
+  gap: 7px;
+  padding: 8px 12px 10px;
   border-top: 1px solid var(--ab-plate-line);
   background: color-mix(in srgb, var(--ab-plate-surface) 88%, transparent);
 }
@@ -644,6 +644,79 @@ html[data-reduce-motion="true"] .dossier-portrait-frame.is-living .living-portra
   border-top: 1px solid var(--line);
   background: var(--paper-2);
   border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.mavatar-deck-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--ab-plate-line);
+}
+
+.mavatar-controls-bar.lightbox .mavatar-deck-tabs {
+  border-bottom-color: var(--line);
+}
+
+.mavatar-deck-tab {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ab-plate-muted);
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.mavatar-controls-bar.lightbox .mavatar-deck-tab {
+  color: var(--muted);
+}
+
+.mavatar-deck-tab:hover {
+  color: var(--ab-plate-ink);
+}
+
+.mavatar-controls-bar.lightbox .mavatar-deck-tab:hover {
+  color: var(--ink);
+}
+
+.mavatar-deck-tab.active {
+  color: var(--ab-folio-accent);
+  border-color: color-mix(in srgb, var(--ab-folio-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--ab-folio-accent) 10%, transparent);
+}
+
+.mavatar-tab-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--ab-folio-accent);
+  display: inline-block;
+}
+
+.mavatar-motion-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mavatar-deck-empty {
+  font-size: 11px;
+  color: var(--ab-plate-muted);
+}
+
+.image-input-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
 }
 
 .mavatar-expr-strip,

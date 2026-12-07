@@ -23,16 +23,16 @@ import {
 import type { CharacterDocument } from "../documents";
 import {
   effectivePortraitLiving,
-  MAVATAR_EXPRESSIONS,
   portraitMediaKind,
   readPortraitAmbientMode,
   secretDefaultExpression,
   writePortraitAmbientMode,
   type MavatarExpressionId,
+  type MavatarLightingPresetId,
   type PortraitAmbientMode,
 } from "../portrait-media";
 import { Portrait } from "./Portrait";
-import { MavatarPlayer, type MavatarReadyInfo } from "./MavatarPlayer";
+import { MavatarControlDeck, MavatarPlayer, type MavatarReadyInfo } from "./MavatarPlayer";
 import { DeskDocuments } from "./DeskDocuments";
 import { BodyArtwork } from "./BodyArtwork";
 import { BodyDiagram } from "./BodyDiagram";
@@ -180,10 +180,14 @@ export function DossierVisualStage({
   const [mavatarExpr, setMavatarExpr] = useState<MavatarExpressionId>(() =>
     hidden ? secretDefaultExpression(secret.theme) : "neutral",
   );
+  const [mavatarLighting, setMavatarLighting] = useState<MavatarLightingPresetId>("off");
   const [mavatarOverlays, setMavatarOverlays] = useState<MavatarReadyInfo["overlays"]>([]);
   const [activeOverlays, setActiveOverlays] = useState<string[]>([]);
+  const [mavatarMotions, setMavatarMotions] = useState<MavatarReadyInfo["motions"]>([]);
+  const [activeMotionId, setActiveMotionId] = useState<string | null>(null);
   const [hasMavatarReactions, setHasMavatarReactions] = useState(false);
   const mavatarReactionRef = useRef<(() => void) | null>(null);
+  const mavatarPlayMotionRef = useRef<((id: string) => void) | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   const mediaKind = portraitMediaKind(profile.portrait);
@@ -199,6 +203,8 @@ export function DossierVisualStage({
   useEffect(() => {
     setMavatarOverlays([]);
     setActiveOverlays([]);
+    setMavatarMotions([]);
+    setActiveMotionId(null);
     setHasMavatarReactions(false);
   }, [profile.portrait]);
 
@@ -367,12 +373,16 @@ export function DossierVisualStage({
                   assetRef={profile.portrait}
                   living={living}
                   expression={mavatarExpr}
+                  lightingPreset={mavatarLighting}
                   activeOverlays={activeOverlays}
                   label={`${displayName}的 2D 网格动态立绘`}
                   disableClickReaction={Boolean(secret.enabled && secret.trigger === "portrait" && onReveal)}
                   reactionTriggerRef={mavatarReactionRef}
+                  playMotionRef={mavatarPlayMotionRef}
+                  onActiveMotionChange={setActiveMotionId}
                   onReady={(info) => {
                     setMavatarOverlays(info.overlays);
+                    setMavatarMotions(info.motions);
                     setHasMavatarReactions(info.hasReactions);
                   }}
                 />
@@ -388,39 +398,18 @@ export function DossierVisualStage({
             </div>
 
             {isMavatar && (
-              <div className="mavatar-controls-bar" aria-label="2D 网格立绘表情与饰品">
-                <div className="mavatar-expr-strip" role="group" aria-label="切换表情">
-                  {MAVATAR_EXPRESSIONS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className={`mavatar-pill${mavatarExpr === item.id ? " active" : ""}`}
-                      aria-pressed={mavatarExpr === item.id}
-                      onClick={() => setMavatarExpr(item.id)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-                {mavatarOverlays.length > 0 && (
-                  <div className="mavatar-overlay-strip" role="group" aria-label="切换饰品图层">
-                    {mavatarOverlays.map((ov) => {
-                      const on = activeOverlays.includes(ov.name);
-                      return (
-                        <button
-                          key={ov.name}
-                          type="button"
-                          className={`mavatar-pill overlay${on ? " active" : ""}`}
-                          aria-pressed={on}
-                          onClick={() => toggleOverlay(ov.name)}
-                        >
-                          {ov.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+              <MavatarControlDeck
+                expression={mavatarExpr}
+                onExpressionChange={setMavatarExpr}
+                lighting={mavatarLighting}
+                onLightingChange={setMavatarLighting}
+                overlays={mavatarOverlays}
+                activeOverlays={activeOverlays}
+                onToggleOverlay={toggleOverlay}
+                motions={mavatarMotions}
+                activeMotionId={activeMotionId}
+                onPlayMotion={(id) => mavatarPlayMotionRef.current?.(id)}
+              />
             )}
 
             <div className="poster-colophon">

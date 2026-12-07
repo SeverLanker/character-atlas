@@ -98,6 +98,35 @@
   --stage-ink: #f6efe2;
   --stage-muted: #ddd2c0;
   --stage-glow: rgb(163 57 42 / .2);
+
+  --ab-mat-bg: #e7decb;
+  --ab-mat-surface: #eee6d5;
+  --ab-mat-border: #d5c7ad;
+  --ab-mat-ink: #241f1b;
+  --ab-mat-muted: #6b6053;
+  --ab-desk-wood: radial-gradient(ellipse at 30% 20%, rgba(163, 57, 42, 0.06), transparent 60%), #e3d8c2;
+  --ab-paper-alt: #f6efe1;
+  --ab-paper-sunken: #efe7d6;
+  --ab-ink-strong: #1e1a16;
+  --ab-ink-soft: #564c42;
+  --ab-accent-soft: rgba(163, 57, 42, 0.10);
+  --ab-accent-contrast: #fff9f0;
+  --ab-stamp-red: #a3392a;
+  --ab-stamp-red-soft: rgba(163, 57, 42, 0.12);
+  --ab-rail-bg: linear-gradient(180deg, #322e2a 0%, #221f1c 100%);
+  --ab-rail-border: #191614;
+  --ab-rail-ink: #eae2d3;
+  --ab-rail-muted: #a69c8e;
+  --ab-rail-gold: #df7d68;
+  --ab-rail-active-bg: rgba(223, 125, 104, 0.20);
+  --ab-folio-bg: #fbf7ee;
+  --ab-folio-alt: #f5eee0;
+  --ab-folio-ink: #2b2622;
+  --ab-folio-muted: #6c6257;
+  --ab-folio-line: #e0d5c1;
+  --ab-folio-accent: #a3392a;
+  --ab-tab-bg: #e9dfcb;
+  --ab-tab-ink: #6a5f52;
 }
 [data-theme="xuan"] body {
   background:

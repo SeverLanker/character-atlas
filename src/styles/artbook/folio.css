@@ -1,0 +1,558 @@
+/* ==========================================================================
+   V3 DOSSIER SPLIT STAGE:
+   Left Persistent Visual Stage + Dual-Stage Secret Themes +
+   Right Open Folio + Right-Edge Thumb-Cut Index + Inline Edit + Slide Drawer
+   ========================================================================== */
+
+/* Dual-Stage Secret Theme Overrides (synchronize BOTH Left Plate & Right Folio!) */
+.artbook-split-stage.secret-prison {
+  --ab-folio-bg: #e5e8df;
+  --ab-folio-alt: #dce0d5;
+  --ab-folio-ink: #1d2320;
+  --ab-folio-muted: #525b53;
+  --ab-folio-line: #bac1b4;
+  --ab-folio-accent: #9c2720;
+  --ab-tab-bg: #ccd2c6;
+  --ab-tab-ink: #444d46;
+  --ab-mat-bg: #cdd3c7;
+  --ab-mat-surface: #d7ddd1;
+  --ab-mat-border: #9da698;
+}
+
+.artbook-split-stage.secret-noir {
+  --ab-folio-bg: #19191c;
+  --ab-folio-alt: #141417;
+  --ab-folio-ink: #e6e0d3;
+  --ab-folio-muted: #989388;
+  --ab-folio-line: #323239;
+  --ab-folio-accent: #c9a763;
+  --ab-tab-bg: #111114;
+  --ab-tab-ink: #888378;
+  --ab-mat-bg: #111114;
+  --ab-mat-surface: #16161a;
+  --ab-mat-border: #3d382d;
+  --ab-mat-ink: #ede6d6;
+  --ab-mat-muted: #9a9488;
+  --ab-desk-wood: radial-gradient(ellipse at 50% 25%, rgba(201, 167, 99, 0.09), transparent 60%), #131317;
+}
+
+.artbook-split-stage.secret-clinical {
+  --ab-folio-bg: #f1f6f8;
+  --ab-folio-alt: #e8f0f4;
+  --ab-folio-ink: #1b2c35;
+  --ab-folio-muted: #566c78;
+  --ab-folio-line: #c7d6df;
+  --ab-folio-accent: #1b5c7a;
+  --ab-tab-bg: #d9e5ec;
+  --ab-tab-ink: #46606e;
+  --ab-mat-bg: #dde7ed;
+  --ab-mat-surface: #e6eff4;
+  --ab-mat-border: #aac0cd;
+}
+
+.artbook-split-stage.secret-clinical .folio-stage {
+  background-image:
+    linear-gradient(to right, rgba(27, 92, 122, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 92, 122, 0.055) 1px, transparent 1px),
+    var(--ab-grain);
+  background-size: 24px 24px, 24px 24px, auto;
+}
+
+/* Left Stage: Multi-Media Portrait Controls & Living 2.5D Motion */
+.portrait-media-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.portrait-kind-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: var(--ab-folio-accent);
+}
+
+.portrait-media-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.plate-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ab-folio-line);
+  background: var(--ab-folio-alt);
+  color: var(--ab-folio-muted);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.plate-mini-btn:hover {
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-folio-ink);
+}
+
+.plate-mini-btn.active {
+  background: var(--ab-folio-accent);
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-accent-contrast);
+  font-weight: 600;
+}
+
+.dossier-portrait-frame {
+  perspective: 900px;
+}
+
+.living-portrait-layer {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease-out;
+}
+
+.dossier-portrait-frame.is-living .living-portrait-layer {
+  transform: translate3d(var(--px, 0px), var(--py, 0px), 0)
+    rotateX(var(--rx, 0deg))
+    rotateY(var(--ry, 0deg))
+    scale(1.04);
+}
+
+.dossier-portrait-frame.is-living .poster-portrait {
+  animation: abPortraitBreathe 5.2s ease-in-out infinite;
+  transform-origin: 50% 85%;
+}
+
+@keyframes abPortraitBreathe {
+  0%, 100% { transform: translateY(0) scaleY(1); }
+  50% { transform: translateY(-3px) scaleY(1.012); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dossier-portrait-frame.is-living .poster-portrait {
+    animation: none;
+  }
+  .dossier-portrait-frame.is-living .living-portrait-layer {
+    transform: none;
+  }
+}
+
+html[data-reduce-motion="true"] .dossier-portrait-frame.is-living .poster-portrait {
+  animation: none;
+}
+
+html[data-reduce-motion="true"] .dossier-portrait-frame.is-living .living-portrait-layer {
+  transform: none;
+}
+
+.portrait-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Left Stage: Body Plate & Gallery Filmstrip */
+.stage-body-plate {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ab-folio-bg);
+  background-image: var(--ab-grain);
+  border: 1px solid var(--ab-mat-border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  overflow: hidden;
+}
+
+.stage-body-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--ab-folio-muted);
+}
+
+.stage-body-canvas {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.gallery-plate-caption {
+  font-family: var(--font-serif);
+  font-size: 14.5px;
+  color: var(--ab-folio-ink);
+}
+
+.gallery-filmstrip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-top: 6px;
+}
+
+.filmstrip-thumb {
+  width: 44px;
+  height: 54px;
+  padding: 2px;
+  border-radius: 3px;
+  border: 1px solid var(--ab-folio-line);
+  background: var(--ab-folio-alt);
+  overflow: hidden;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.filmstrip-thumb.active {
+  border-color: var(--ab-folio-accent);
+  box-shadow: 0 0 0 1.5px var(--ab-folio-accent);
+}
+
+.filmstrip-thumb .portrait {
+  width: 100%;
+  height: 100%;
+}
+
+/* Bottom 4-Mode Visual Switcher on Left Stage */
+.plate-switcher {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  padding: 9px 16px 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ab-mat-border) 75%, transparent);
+  background: color-mix(in srgb, var(--ab-mat-surface) 84%, transparent);
+  flex-shrink: 0;
+}
+
+.plate-mode-btn {
+  padding: 7px 5px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ab-mat-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.plate-mode-btn:hover {
+  background: color-mix(in srgb, var(--ab-folio-bg) 60%, transparent);
+  color: var(--ab-mat-ink);
+}
+
+.plate-mode-btn.active {
+  background: var(--ab-folio-bg);
+  color: var(--ab-folio-accent);
+  font-weight: 700;
+  border-color: var(--ab-mat-border);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+/* Right 58%: Open Artbook Folio Layout */
+.dossier-folio-stage .dossier-heading {
+  margin: 0 0 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--ab-folio-line);
+}
+
+.dossier-folio-stage .dossier-title-row {
+  margin: 0 0 18px;
+}
+
+.dossier-folio-stage .book-shell {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  position: relative;
+}
+
+/* Single serene vertical reading stream inside right 58% pane (no cramped twin mini-columns!) */
+.dossier-folio-stage .book-spread,
+.dossier-folio-stage .reading-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dossier-folio-stage .book-spread::before,
+.dossier-folio-stage .book-spread::after {
+  display: none;
+}
+
+.dossier-folio-stage .paper-page {
+  background: var(--ab-folio-bg);
+  border: 1px solid var(--ab-folio-line);
+  border-radius: var(--radius-md);
+  padding: 24px 28px;
+  box-shadow: 0 6px 20px rgba(24, 36, 30, 0.05);
+}
+
+/* Harmonize primary action button accent inside Dual-Stage Secret Mode */
+.artbook-split-stage[class*="secret-"] .button.primary {
+  background: var(--ab-folio-accent);
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-accent-contrast);
+}
+
+/* Physical Right-Edge Thumb-Cut Index Rail */
+@media (min-width: 961px) {
+  .dossier-folio-stage .book-tabs.thumb-index-rail {
+    position: fixed;
+    right: 0;
+    top: 52%;
+    transform: translateY(-50%);
+    height: auto;
+    width: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    z-index: 20;
+  }
+
+  .dossier-folio-stage .book-tabs.thumb-index-rail button {
+    flex: none;
+    height: auto;
+    width: auto;
+    white-space: nowrap;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    padding: 12px 7px 12px 9px;
+    border-radius: 7px 0 0 7px;
+    background: var(--ab-tab-bg);
+    color: var(--ab-tab-ink);
+    border: 1px solid var(--ab-folio-line);
+    border-right: none;
+    font-family: var(--font-serif);
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    box-shadow: -3px 2px 10px rgba(0, 0, 0, 0.06);
+    transform: translateX(4px);
+    transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+  }
+
+  .dossier-folio-stage .book-tabs.thumb-index-rail button::after {
+    display: none;
+  }
+
+  .dossier-folio-stage .book-tabs.thumb-index-rail button:hover {
+    transform: translateX(0);
+    color: var(--ab-folio-ink);
+  }
+
+  .dossier-folio-stage .book-tabs.thumb-index-rail button.active {
+    transform: translateX(0);
+    background: var(--ab-folio-accent);
+    color: var(--ab-accent-contrast);
+    border-color: var(--ab-folio-accent);
+    font-weight: 700;
+    padding-left: 11px;
+    box-shadow: -4px 4px 16px rgba(0, 0, 0, 0.16);
+  }
+
+  .dossier-folio-stage .book-tabs.thumb-index-rail button span {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0;
+    text-orientation: mixed;
+    opacity: 0.78;
+    color: inherit;
+  }
+}
+
+/* Inline Light Editing Fields right on the Paper Page */
+.inline-edit-hint {
+  margin: 0 0 16px;
+  padding: 9px 13px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--ab-folio-accent);
+  background: color-mix(in srgb, var(--ab-folio-accent) 9%, var(--ab-folio-alt));
+  color: var(--ab-folio-accent);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.inline-field-block {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+
+.inline-field-block > span {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ab-folio-accent);
+}
+
+.inline-paper-input,
+.inline-paper-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed color-mix(in srgb, var(--ab-folio-accent) 55%, var(--ab-folio-line));
+  background: color-mix(in srgb, var(--ab-folio-accent) 5%, var(--ab-folio-bg));
+  color: var(--ab-folio-ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.7;
+  resize: vertical;
+}
+
+.inline-paper-textarea.quote {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  border-left: 3px solid var(--ab-folio-accent);
+}
+
+.inline-paper-input:focus,
+.inline-paper-textarea:focus {
+  outline: none;
+  border-style: solid;
+  border-color: var(--ab-folio-accent);
+  box-shadow: 0 0 0 3px var(--ab-accent-soft);
+}
+
+.button.active-toggle {
+  background: var(--ab-accent-soft);
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-folio-accent);
+  font-weight: 600;
+}
+
+/* Quick Desk Document Pickup Tray inside 01 Archive */
+.quick-desk-tray {
+  margin-top: 20px;
+  padding: 13px 15px;
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--ab-folio-line);
+  background: var(--ab-folio-alt);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.quick-desk-tray strong {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 13.5px;
+  color: var(--ab-folio-ink);
+}
+
+.quick-desk-tray small {
+  font-size: 11.5px;
+  color: var(--ab-folio-muted);
+}
+
+.quick-desk-chips {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.mini-doc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ab-folio-line);
+  background: var(--ab-folio-bg);
+  color: var(--ab-folio-ink);
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.mini-doc-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--ab-folio-accent);
+  color: var(--ab-folio-accent);
+}
+
+/* Right Slide-Over Drafting Drawer (keeps Left 42% Visual Stage completely visible!) */
+.editor-drawer-scrim {
+  position: absolute;
+  inset: 0;
+  left: 42%;
+  background: rgba(15, 21, 19, 0.24);
+  z-index: 26;
+}
+
+.editor-drawer-shell {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(640px, 58%);
+  background: var(--paper);
+  background-image: var(--ab-grain);
+  border-left: 1px solid var(--line);
+  box-shadow: -16px 0 42px rgba(0, 0, 0, 0.2);
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: abDrawerSlideIn 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes abDrawerSlideIn {
+  from { transform: translateX(28px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+.editor-drawer-shell > .editor-drawer {
+  position: static;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  overflow-y: auto;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+@media (max-width: 960px) {
+  .editor-drawer-scrim { left: 0; }
+  .editor-drawer-shell { width: 100%; }
+}

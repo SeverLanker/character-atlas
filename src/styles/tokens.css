@@ -38,4 +38,40 @@
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
+
+  /* V3 双舞台实体设定集语义 Token（默认主题：林间档案） */
+  --ab-mat-bg: #e5e1d5;
+  --ab-mat-surface: #ece8dc;
+  --ab-mat-border: #cfcbbd;
+  --ab-mat-ink: #1f312b;
+  --ab-mat-muted: #5d6a60;
+  --ab-desk-wood: radial-gradient(ellipse at 30% 20%, rgba(164, 134, 92, 0.14), transparent 60%),
+    repeating-linear-gradient(12deg, rgba(80, 62, 38, 0.024) 0 2px, transparent 2px 14px),
+    #ded8c8;
+  --ab-paper-alt: #f8f5ec;
+  --ab-paper-sunken: #f2efe5;
+  --ab-ink-strong: #172621;
+  --ab-ink-soft: #4c5b53;
+  --ab-accent-soft: rgba(40, 79, 67, 0.11);
+  --ab-accent-contrast: #faf8f2;
+  --ab-stamp-red: #9b3529;
+  --ab-stamp-red-soft: rgba(155, 53, 41, 0.12);
+  --ab-status-stable: #2e6b53;
+  --ab-status-notice: #a66c1f;
+  --ab-status-alert: #a63429;
+  --ab-rail-bg: linear-gradient(180deg, #1f352e 0%, #162721 100%);
+  --ab-rail-border: #111e1a;
+  --ab-rail-ink: #dcd9cd;
+  --ab-rail-muted: #8fa096;
+  --ab-rail-gold: #ccb37c;
+  --ab-rail-active-bg: rgba(204, 179, 124, 0.18);
+  --ab-folio-bg: #fffdf7;
+  --ab-folio-alt: #faf7ee;
+  --ab-folio-ink: #293b35;
+  --ab-folio-muted: #68756a;
+  --ab-folio-line: #e2e0d4;
+  --ab-folio-accent: #284f43;
+  --ab-tab-bg: #ebe8dc;
+  --ab-tab-ink: #5f6d64;
+  --ab-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
 }

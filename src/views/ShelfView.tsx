@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import {
-  ArrowRight, Network, ArrowUpFromLine, BookMarked, BookOpen, Globe, Grid2X2, List, Plus, Redo2,
+  ArrowRight, Network, ArrowUpFromLine, BookMarked, Globe, Grid2X2, List, Plus, Redo2,
   Search, SlidersHorizontal, Star, Undo2, X, ListChecks, Check,
 } from "lucide-react";
 import type { MouseEvent } from "react";
@@ -13,6 +13,8 @@ import type { SearchHit } from "../search";
 export interface ShelfViewProps {
   library: Library;
   filter: string;
+  groups?: string[];
+  onSelectFilter?: (value: string) => void;
   filtered: Character[];
   search: string;
   setSearch: (value: string) => void;
@@ -30,6 +32,8 @@ export interface ShelfViewProps {
   enter: (character: Character) => void;
   toggleFavorite: (character: Character) => void;
   onSearchHit: (hit: SearchHit) => void;
+  previewId?: string;
+  onPreviewCharacter?: (id: string) => void;
   /** 多选模式（可选，未传时书架行为与以前一致） */
   selecting?: boolean;
   selectedIds?: string[];
@@ -42,8 +46,9 @@ export interface ShelfViewProps {
 
 /** 角色书架。状态仍由 App 持有，以便在书架与档案之间切换时保留搜索、排序与布局。 */
 export function ShelfView({
-  library, filter, filtered, search, setSearch, sort, setSort, layout, setLayout,
+  library, filter, groups = [], onSelectFilter, filtered, search, setSearch, sort, setSort, layout, setLayout,
   canUndo, canRedo, undo, redo, onNewCharacter, onOpenGraph, onOpenWorlds, enter, toggleFavorite, onSearchHit,
+  previewId, onPreviewCharacter,
   selecting = false, selectedIds = [], onToggleSelecting, onCardSelect, onSelectAll, onClearSelection, batch,
 }: ShelfViewProps) {
   const selected = new Set(selectedIds);
@@ -56,64 +61,49 @@ export function ShelfView({
   }
   return (
             <>
-              <div className="shelf-heading">
+              <div className="shelf-heading colophon-header">
                 <div>
                   <span className="eyebrow">
-                    YOUR PERSONAL CHARACTER COLLECTION
+                    CURATED INDEX · 馆藏编目
                   </span>
                   <h1>{filter === "全部角色" ? "角色书架" : filter}</h1>
-                  <p>收藏每一个灵魂，记录每一种可能。</p>
+                  <p>悬停条目即时预览左侧全幅书封，点击翻开设定册。</p>
                 </div>
-                <div className="coc-edit-actions shelf-actions">
-                  {onOpenWorlds && <button className="button" onClick={onOpenWorlds}><Globe size={16} />世界概览</button>}
-                  {onOpenGraph && <button className="button" onClick={onOpenGraph}><Network size={16} />关系图</button>}
-                  <button
-                    className="button primary"
-                    onClick={onNewCharacter}
-                  >
-                    <Plus size={17} />
-                    创建角色
-                  </button>
-                </div>
-              </div>
-              <section className="shelf-banner">
-                <div>
-                  <span className="eyebrow">BETWEEN THE PAGES</span>
-                  <h2>
-                    每个名字，
-                    <br />
-                    都有自己的故事。
-                  </h2>
-                  <p>
-                    从一张证件，到一段人生。
-                    <br />
-                    把想象中的他们，认真收进书页。
-                  </p>
+                <div className="colophon-meta-actions">
                   <div className="shelf-metrics" aria-label="资料库概览">
                     <span><b>{library.characters.length}</b>位角色</span>
                     <span><b>{library.characters.reduce((sum, role) => sum + role.versions.length, 0)}</b>段篇章</span>
                     <span><b>{new Set(library.characters.map(role => role.collection).filter(Boolean)).size}</b>个分组</span>
                   </div>
-                </div>
-                <div className="banner-art" aria-hidden="true">
-                  <div className="banner-book back">
-                    <span>STORIES</span>
+                  <div className="coc-edit-actions shelf-actions">
+                    {onOpenWorlds && <button className="button small" onClick={onOpenWorlds}><Globe size={15} />世界概览</button>}
+                    {onOpenGraph && <button className="button small" onClick={onOpenGraph}><Network size={15} />关系图</button>}
+                    <button
+                      className="button primary small"
+                      onClick={onNewCharacter}
+                    >
+                      <Plus size={16} />
+                      创建角色
+                    </button>
                   </div>
-                  <div className="banner-book front">
-                    <BookOpen size={32} strokeWidth={0.8} />
-                    <span>
-                      THE CHARACTER
-                      <br />
-                      ATLAS
-                    </span>
-                    <i>Vol. 01</i>
-                  </div>
-                  <span className="banner-orbit" />
                 </div>
-                <span className="banner-index">
-                  A PRIVATE UNIVERSE / EST. 2026
-                </span>
-              </section>
+              </div>
+              {onSelectFilter && (
+                <div className="series-ribbon-bar" role="tablist" aria-label="系列分组筛选">
+                  {["全部角色", "特别收藏", ...groups].map((g) => (
+                    <button
+                      key={g || "__ungrouped"}
+                      type="button"
+                      role="tab"
+                      aria-selected={filter === g}
+                      className={`series-ribbon-chip${filter === g ? " active" : ""}`}
+                      onClick={() => onSelectFilter(g)}
+                    >
+                      {g || "未分类"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="shelf-tools">
                 <div className="shelf-count">
                   <BookMarked size={17} />
@@ -222,9 +212,15 @@ export function ShelfView({
                   const captionName = visibleBasic(version.profile, "name") ? "" : (character.name.trim() || "未命名");
                   return (
                   <article
-                    className={"character-card" + (selected.has(character.id) ? " selected" : "")}
+                    className={
+                      "character-card" +
+                      (selected.has(character.id) ? " selected" : "") +
+                      (previewId === character.id ? " is-previewed" : "")
+                    }
                     key={character.id}
                     style={{ "--card-delay": i * 60 + "ms" } as CSSProperties}
+                    onMouseEnter={() => onPreviewCharacter?.(character.id)}
+                    onFocus={() => onPreviewCharacter?.(character.id)}
                   >
                     {selecting && (
                       <span className="select-check" aria-hidden="true">

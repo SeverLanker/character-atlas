@@ -140,17 +140,19 @@ const mimeTypes: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/webp": "webp",
   "image/gif": "gif",
+  "video/mp4": "mp4",
+  "video/webm": "webm",
 };
 export async function putImage(file: File): Promise<string> {
   const ext = mimeTypes[file.type];
-  if (!ext) throw new Error("请选择 PNG、JPEG、WebP 或 GIF 图片。");
-  if (file.size > 12 * 1024 * 1024) throw new Error("单张图片请小于 12 MB。");
+  if (!ext) throw new Error("请选择 PNG、JPEG、WebP、GIF 图片，或 MP4 / WebM 短视频。");
+  if (file.size > 12 * 1024 * 1024) throw new Error("单个媒体文件请小于 12 MB。");
   const ref = crypto.randomUUID() + "." + ext;
   await writeAsset(ref, new Uint8Array(await file.arrayBuffer()));
   return ref;
 }
 function validRef(ref: string) {
-  if (!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif)$/.test(ref))
+  if (!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm)$/.test(ref))
     throw new Error("图片引用无效");
 }
 async function writeAsset(ref: string, bytes: Uint8Array): Promise<void> {
@@ -168,6 +170,13 @@ export async function readAsset(ref: string): Promise<Uint8Array> {
   return result;
 }
 const urls = new Map<string, Promise<string>>();
+function assetMime(ref: string): string {
+  const ext = ref.split(".").pop()?.toLowerCase() ?? "";
+  if (ext === "mp4") return "video/mp4";
+  if (ext === "webm") return "video/webm";
+  if (ext === "jpg") return "image/jpeg";
+  return "image/" + ext;
+}
 export function imageUrl(ref: string): Promise<string> {
   if (!ref || ref.startsWith("builtin:")) return Promise.resolve("");
   if (!urls.has(ref))
@@ -177,9 +186,7 @@ export function imageUrl(ref: string): Promise<string> {
         .then((bytes) =>
           URL.createObjectURL(
             new Blob([new Uint8Array(bytes)], {
-              type:
-                "image/" +
-                (ref.endsWith(".jpg") ? "jpeg" : ref.split(".").pop()),
+              type: assetMime(ref),
             }),
           ),
         )
@@ -292,7 +299,7 @@ function unpackBackup(bytes: Uint8Array) {
       if (++entries > ZIP_LIMITS.entries) throw new Error("备份中的文件数量异常，已停止解压。");
       const keep =
         file.name === "library.json" ||
-        /^assets\/[a-zA-Z0-9_-]{1,128}\.(png|jpg|jpeg|webp|gif)$/.test(file.name);
+        /^assets\/[a-zA-Z0-9_-]{1,128}\.(png|jpg|jpeg|webp|gif|mp4|webm)$/.test(file.name);
       if (!keep) return false; // 不认识的条目（含 ../ 等路径）直接跳过，不解压
       expanded += file.originalSize;
       if (expanded > ZIP_LIMITS.expandedBytes) throw new Error("备份解压后过大");

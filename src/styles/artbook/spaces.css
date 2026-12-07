@@ -1,0 +1,140 @@
+/* ==========================================================================
+   V3 UNIFIED SPACES: Tabbed Settings Modal, Worlds, Red-String Pinboard Graph & Catalog
+   ========================================================================== */
+
+/* Tabbed Library Settings Modal */
+.modal.artbook-settings-modal {
+  width: min(840px, calc(100vw - 32px));
+  max-height: min(86vh, 720px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.modal.artbook-settings-modal > header {
+  padding: 16px 22px;
+  margin: 0;
+  border-bottom: 1px solid var(--ab-folio-line);
+  background: var(--ab-paper-sunken);
+  flex-shrink: 0;
+}
+
+.settings-tabs-shell {
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.settings-tabs-nav {
+  background: var(--ab-paper-alt);
+  border-right: 1px solid var(--ab-folio-line);
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.settings-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.settings-tab-btn:hover {
+  background: var(--ab-paper-sunken);
+  color: var(--ink);
+}
+
+.settings-tab-btn.active {
+  background: var(--paper);
+  color: var(--accent);
+  font-weight: 600;
+  border-color: var(--ab-folio-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.settings-tabs-body {
+  padding: 20px 24px 28px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+/* Visually hide inactive panes while preserving DOM for accessible file inputs & tests */
+.settings-tab-pane.is-inactive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.artbook-settings-modal .backup-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.artbook-settings-modal .backup-action {
+  border-radius: var(--radius-md);
+}
+
+/* Red-String Dot-Grid Pinboard Aesthetic for Relationship Graph */
+.app.artbook-app .relationship-graph .graph-canvas {
+  background-color: var(--ab-mat-bg);
+  background-image:
+    radial-gradient(circle, var(--ab-mat-border) 1.25px, transparent 1.25px),
+    var(--ab-grain);
+  background-size: 24px 24px, auto;
+  border: 1px solid var(--ab-mat-border);
+  border-radius: var(--radius-lg);
+}
+
+.app.artbook-app .relationship-graph .graph-edge line {
+  stroke: color-mix(in srgb, var(--ab-stamp-red) 72%, var(--accent));
+  stroke-dasharray: 5 4;
+}
+
+.app.artbook-app .relationship-graph .graph-edge.mutual line {
+  stroke-dasharray: none;
+  stroke-width: 2.2;
+}
+
+/* World Gazetteer & Shared Catalog Unified Paper Finish */
+.app.artbook-app .world-overview,
+.app.artbook-app .catalog-management,
+.app.artbook-app .graph-page {
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+@media (max-width: 680px) {
+  .settings-tabs-shell {
+    grid-template-columns: 1fr;
+  }
+  .settings-tabs-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--ab-folio-line);
+  }
+  .artbook-settings-modal .backup-actions {
+    grid-template-columns: 1fr;
+  }
+}

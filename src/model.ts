@@ -435,7 +435,7 @@ function validatePartialProfile(v: unknown, partial = false): void {
         typeof ref === "string" &&
           (!ref ||
             /^builtin:[0-2]$/.test(ref) ||
-            /^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm)$/.test(ref)),
+            /^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar)$/.test(ref)),
         "图片引用无效",
       );
 }

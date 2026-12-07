@@ -1,12 +1,14 @@
-import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import {
   ArrowRight,
   ContactRound,
   HeartPulse,
   Image as ImageIcon,
   LockKeyhole,
+  Maximize2,
   Pause,
   Play,
+  Smile,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -21,12 +23,16 @@ import {
 import type { CharacterDocument } from "../documents";
 import {
   effectivePortraitLiving,
+  MAVATAR_EXPRESSIONS,
   portraitMediaKind,
   readPortraitAmbientMode,
+  secretDefaultExpression,
   writePortraitAmbientMode,
+  type MavatarExpressionId,
   type PortraitAmbientMode,
 } from "../portrait-media";
 import { Portrait } from "./Portrait";
+import { MavatarPlayer, type MavatarReadyInfo } from "./MavatarPlayer";
 import { DeskDocuments } from "./DeskDocuments";
 import { BodyArtwork } from "./BodyArtwork";
 import { BodyDiagram } from "./BodyDiagram";
@@ -171,10 +177,36 @@ export function DossierVisualStage({
   );
   const [videoPaused, setVideoPaused] = useState(false);
   const [galleryIdx, setGalleryIdx] = useState(0);
+  const [mavatarExpr, setMavatarExpr] = useState<MavatarExpressionId>(() =>
+    hidden ? secretDefaultExpression(secret.theme) : "neutral",
+  );
+  const [mavatarOverlays, setMavatarOverlays] = useState<MavatarReadyInfo["overlays"]>([]);
+  const [activeOverlays, setActiveOverlays] = useState<string[]>([]);
+  const [hasMavatarReactions, setHasMavatarReactions] = useState(false);
+  const mavatarReactionRef = useRef<(() => void) | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
 
   const mediaKind = portraitMediaKind(profile.portrait);
+  const isMavatar = mediaKind === "mavatar";
   const living = effectivePortraitLiving(ambient) && mediaKind !== "empty";
+
+  // Sync default expression when toggling secret dossier or switching portrait asset.
+  useEffect(() => {
+    if (!isMavatar) return;
+    setMavatarExpr(hidden ? secretDefaultExpression(secret.theme) : "neutral");
+  }, [hidden, secret.theme, profile.portrait, isMavatar]);
+
+  useEffect(() => {
+    setMavatarOverlays([]);
+    setActiveOverlays([]);
+    setHasMavatarReactions(false);
+  }, [profile.portrait]);
+
+  function toggleOverlay(name: string) {
+    setActiveOverlays((current) =>
+      current.includes(name) ? current.filter((item) => item !== name) : [...current, name],
+    );
+  }
   const displayName = visibleBasic(profile, "name")
     ? profile.basics.name || character.name
     : character.name;
@@ -189,7 +221,7 @@ export function DossierVisualStage({
   }
 
   function onPortraitMove(e: MouseEvent<HTMLDivElement>) {
-    if (!living || !stageRef.current) return;
+    if (!living || isMavatar || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
@@ -208,7 +240,14 @@ export function DossierVisualStage({
   }
 
   const modeLabel: Record<VisualPlateMode, string> = {
-    portrait: mediaKind === "video" ? "动态视频立绘" : mediaKind === "gif" ? "GIF 动态立绘" : "画幅立绘",
+    portrait:
+      mediaKind === "mavatar"
+        ? "2D 网格动态立绘"
+        : mediaKind === "video"
+          ? "动态视频立绘"
+          : mediaKind === "gif"
+            ? "GIF 动态立绘"
+            : "画幅立绘",
     desk: "桌面散落证件",
     body: "身体状态图谱",
     gallery: "影像剪贴集",
@@ -241,6 +280,28 @@ export function DossierVisualStage({
                         : "静态画幅"}
               </span>
               <div className="portrait-media-actions">
+                {isMavatar && hasMavatarReactions && (
+                  <button
+                    type="button"
+                    className="plate-mini-btn"
+                    onClick={() => mavatarReactionRef.current?.()}
+                    title="播放一次互动小动作"
+                  >
+                    <Smile size={11} />
+                    <span>互动</span>
+                  </button>
+                )}
+                {isMavatar && (
+                  <button
+                    type="button"
+                    className="plate-mini-btn"
+                    onClick={() => onPreview(profile.portrait, `${displayName}的动态立绘`)}
+                    title="放大预览动态立绘"
+                  >
+                    <Maximize2 size={11} />
+                    <span>放大</span>
+                  </button>
+                )}
                 {mediaKind === "video" ? (
                   <button
                     type="button"
@@ -255,7 +316,11 @@ export function DossierVisualStage({
                     type="button"
                     className={`plate-mini-btn${ambient === "living" ? " active" : ""}`}
                     onClick={toggleAmbient}
-                    title="切换单图轻呼吸与鼠标微视差（受减弱动效设置约束）"
+                    title={
+                      isMavatar
+                        ? "切换网格呼吸、眨眼与视线跟随（受减弱动效设置约束）"
+                        : "切换单图轻呼吸与鼠标微视差（受减弱动效设置约束）"
+                    }
                   >
                     <span>{ambient === "living" ? "灵动开" : "静态"}</span>
                   </button>
@@ -265,14 +330,14 @@ export function DossierVisualStage({
 
             <div
               ref={stageRef}
-              className={`poster-art-frame dossier-portrait-frame${living ? " is-living" : ""}`}
+              className={`poster-art-frame dossier-portrait-frame${living && !isMavatar ? " is-living" : ""}${isMavatar ? " is-mavatar" : ""}`}
               style={{ "--px": "0px", "--py": "0px", "--rx": "0deg", "--ry": "0deg" } as CSSProperties}
               onMouseMove={onPortraitMove}
               onMouseLeave={onPortraitLeave}
               onClick={() => {
                 if (secret.enabled && secret.trigger === "portrait" && onReveal) {
                   onReveal();
-                } else if (profile.portrait) {
+                } else if (!isMavatar && profile.portrait) {
                   onPreview(profile.portrait, `${displayName}的立绘`);
                 }
               }}
@@ -297,14 +362,66 @@ export function DossierVisualStage({
                   <span>{hidden ? "返回表层" : "触发秘密档案"}</span>
                 </button>
               )}
-              <div className="living-portrait-layer">
-                <Portrait
-                  image={profile.portrait}
-                  className="poster-portrait"
-                  paused={videoPaused}
+              {isMavatar ? (
+                <MavatarPlayer
+                  assetRef={profile.portrait}
+                  living={living}
+                  expression={mavatarExpr}
+                  activeOverlays={activeOverlays}
+                  label={`${displayName}的 2D 网格动态立绘`}
+                  disableClickReaction={Boolean(secret.enabled && secret.trigger === "portrait" && onReveal)}
+                  reactionTriggerRef={mavatarReactionRef}
+                  onReady={(info) => {
+                    setMavatarOverlays(info.overlays);
+                    setHasMavatarReactions(info.hasReactions);
+                  }}
                 />
-              </div>
+              ) : (
+                <div className="living-portrait-layer">
+                  <Portrait
+                    image={profile.portrait}
+                    className="poster-portrait"
+                    paused={videoPaused}
+                  />
+                </div>
+              )}
             </div>
+
+            {isMavatar && (
+              <div className="mavatar-controls-bar" aria-label="2D 网格立绘表情与饰品">
+                <div className="mavatar-expr-strip" role="group" aria-label="切换表情">
+                  {MAVATAR_EXPRESSIONS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`mavatar-pill${mavatarExpr === item.id ? " active" : ""}`}
+                      aria-pressed={mavatarExpr === item.id}
+                      onClick={() => setMavatarExpr(item.id)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                {mavatarOverlays.length > 0 && (
+                  <div className="mavatar-overlay-strip" role="group" aria-label="切换饰品图层">
+                    {mavatarOverlays.map((ov) => {
+                      const on = activeOverlays.includes(ov.name);
+                      return (
+                        <button
+                          key={ov.name}
+                          type="button"
+                          className={`mavatar-pill overlay${on ? " active" : ""}`}
+                          aria-pressed={on}
+                          onClick={() => toggleOverlay(ov.name)}
+                        >
+                          {ov.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="poster-colophon">
               <div className="poster-title-row">

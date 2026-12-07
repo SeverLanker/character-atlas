@@ -1,4 +1,5 @@
 import { reducedMotion } from "./motion";
+import type { Theme } from "./model";
 
 export type PortraitMediaKind = "builtin" | "image" | "gif" | "video" | "mavatar" | "empty";
 
@@ -20,15 +21,48 @@ export function isVideoAsset(ref: string): boolean {
   return portraitMediaKind(ref) === "video";
 }
 
+export function isMavatarAsset(ref: string): boolean {
+  return portraitMediaKind(ref) === "mavatar";
+}
+
+export type MavatarExpressionId =
+  | "neutral"
+  | "smile"
+  | "shy"
+  | "surprise"
+  | "halfLidded"
+  | "angry"
+  | "sad"
+  | "wink";
+
+export const MAVATAR_EXPRESSIONS: ReadonlyArray<{
+  id: MavatarExpressionId;
+  label: string;
+}> = [
+  { id: "neutral", label: "默认" },
+  { id: "smile", label: "微笑" },
+  { id: "shy", label: "害羞" },
+  { id: "surprise", label: "惊讶" },
+  { id: "halfLidded", label: "半眯" },
+  { id: "angry", label: "生气" },
+  { id: "sad", label: "难过" },
+  { id: "wink", label: "眨眼" },
+];
+
+export function secretDefaultExpression(theme?: Theme): MavatarExpressionId {
+  if (theme === "noir") return "halfLidded";
+  if (theme === "prison") return "sad";
+  return "neutral";
+}
+
 /**
- * Reserved extension point for Phase 2 `mesh-avatar-studio` (.mavatar) 2D mesh runtime.
- * Keeps the visual stage decoupled from the decoder/WebGL renderer so the runtime can be
- * mounted cleanly in a follow-up PR without changing portrait state wiring.
+ * Descriptor for the Phase 2 `mesh-avatar` (.mavatar) 2D mesh runtime.
  */
 export interface MavatarRuntimeDescriptor {
   ref: string;
-  expression?: string;
+  expression?: MavatarExpressionId;
   secretActive?: boolean;
+  secretTheme?: Theme;
 }
 
 export function readPortraitAmbientMode(

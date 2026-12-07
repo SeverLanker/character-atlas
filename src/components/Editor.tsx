@@ -42,10 +42,12 @@ export function ImageInput({
   value,
   onChange,
   onUpload,
+  allowMavatar = false,
 }: {
   value: string;
   onChange: (ref: string) => void;
   onUpload: (file: File) => Promise<string>;
+  allowMavatar?: boolean;
 }) {
   const ref = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -81,13 +83,21 @@ export function ImageInput({
             移除
           </button>
         )}
-        <small>PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB</small>
+        <small>
+          {allowMavatar
+            ? "PNG / JPG / WebP / GIF / MP4 / WebM / .mavatar · 最大 12 MB"
+            : "PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB"}
+        </small>
         {error && <span className="field-error">{error}</span>}
       </div>
       <input
         ref={ref}
         type="file"
-        accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+        accept={
+          allowMavatar
+            ? "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mavatar"
+            : "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+        }
         hidden
         onChange={select}
       />
@@ -425,6 +435,7 @@ export function Editor(props: EditorProps) {
                     value={p.portrait}
                     onChange={(portrait) => patch({ portrait })}
                     onUpload={props.onUpload}
+                    allowMavatar
                   />
                 </section>
               )}
@@ -865,7 +876,7 @@ export function Editor(props: EditorProps) {
                   <section className="edit-section" aria-label="秘密身份照片">
                     <h3>秘密身份照片</h3>
                     <p className="editor-help">切换身份时，详细档案使用这张照片。未单独设置时沿用公开照片；移除后秘密身份不显示照片。已保存证件的照片在证件夹中独立修改。</p>
-                    <ImageInput value={v.secret.overrides.portrait ?? v.profile.portrait} onChange={(portrait) => props.onSecret({ overrides: { ...v.secret.overrides, portrait } })} onUpload={props.onUpload}/>
+                    <ImageInput value={v.secret.overrides.portrait ?? v.profile.portrait} onChange={(portrait) => props.onSecret({ overrides: { ...v.secret.overrides, portrait } })} onUpload={props.onUpload} allowMavatar/>
                     {v.secret.overrides.portrait !== undefined && <button className="text-button" onClick={() => props.onInherit(['portrait'])}>照片恢复沿用公开档案</button>}
                   </section>
                   <section className="edit-section">

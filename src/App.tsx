@@ -3,6 +3,8 @@ import { useAgentBridge } from "./hooks/useAgentBridge";
 import { DocumentWallet } from "./components/DocumentWallet";
 import { DocumentPickupOverlay } from "./components/DocumentPickupOverlay";
 import { DirectoryCoverStage, DossierVisualStage, type VisualPlateMode } from "./components/VisualStage";
+import { MavatarLightbox } from "./components/MavatarPlayer";
+import { isMavatarAsset } from "./portrait-media";
 import { APP_THEMES } from "./theme";
 import { reducedMotion } from "./motion";
 import { profileDocuments, secretDocumentView, type CharacterDocument } from "./documents";
@@ -1589,7 +1591,11 @@ export default function App() {
           className="preview-modal"
           onClose={() => setPreview(null)}
         >
-          <Portrait image={preview.ref} className="preview-image" />
+          {isMavatarAsset(preview.ref) ? (
+            <MavatarLightbox assetRef={preview.ref} label={preview.caption} />
+          ) : (
+            <Portrait image={preview.ref} className="preview-image" />
+          )}
         </Modal>
       )}
       {confirm && (

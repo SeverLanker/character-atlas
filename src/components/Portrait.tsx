@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { UserRound } from "lucide-react";
 import { imageUrl } from "../storage";
-import { isVideoAsset } from "../portrait-media";
+import { isMavatarAsset, isVideoAsset } from "../portrait-media";
+import { mavatarPreviewUrl } from "../mavatar";
 import { reducedMotion } from "../motion";
 
 export function Portrait({
@@ -22,22 +23,25 @@ export function Portrait({
   const url = loaded.image === image ? loaded.url : "";
   const failed = loaded.image === image && loaded.failed;
   const video = isVideoAsset(image);
+  const mavatar = isMavatarAsset(image);
 
   useEffect(() => {
     let alive = true;
     setLoaded({ image, url: "", failed: false });
-    if (image && !image.startsWith("builtin:"))
-      imageUrl(image)
+    if (image && !image.startsWith("builtin:")) {
+      const loader = mavatar ? mavatarPreviewUrl(image) : imageUrl(image);
+      loader
         .then((nextUrl) => {
-          if (alive) setLoaded({ image, url: nextUrl, failed: false });
+          if (alive) setLoaded({ image, url: nextUrl, failed: !nextUrl });
         })
         .catch(() => {
           if (alive) setLoaded({ image, url: "", failed: true });
         });
+    }
     return () => {
       alive = false;
     };
-  }, [image]);
+  }, [image, mavatar]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -79,21 +83,36 @@ export function Portrait({
             }
           />
         ) : (
-          <img
-            src={url}
-            alt={label ?? "角色图片"}
-            onError={() =>
-              setLoaded((current) =>
-                current.image === image ? { ...current, failed: true } : current,
-              )
-            }
-          />
+          <>
+            <img
+              src={url}
+              alt={label ?? (mavatar ? "2D 网格动态立绘预览" : "角色图片")}
+              onError={() =>
+                setLoaded((current) =>
+                  current.image === image ? { ...current, failed: true } : current,
+                )
+              }
+            />
+            {mavatar && (
+              <span className="portrait-mavatar-badge" aria-hidden="true">
+                2D 网格
+              </span>
+            )}
+          </>
         )
       ) : (
         <div className="portrait-placeholder">
           <UserRound size={40} strokeWidth={1} />
           <span>
-            {failed ? "图片暂不可用" : image ? "载入图片…" : "添加角色照片"}
+            {failed
+              ? mavatar
+                ? "动态立绘暂不可用"
+                : "图片暂不可用"
+              : image
+                ? mavatar
+                  ? "载入动态立绘…"
+                  : "载入图片…"
+                : "添加角色照片"}
           </span>
         </div>
       )}

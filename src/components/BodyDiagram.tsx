@@ -3,6 +3,8 @@ import { bodyRegions, bodyTypeLabels, regionHasCondition, type BodyProfile, type
 import type { Condition } from "../model";
 import { imageUrl } from "../storage";
 import { BodyStudy3D } from "./BodyStudy3D";
+import { mapKey } from "../body-parts";
+import { BodyPartMap } from "./BodyPartMap";
 import { BodySilhouette } from "./BodySilhouette";
 
 const W = 1000, H = 1500;
@@ -34,6 +36,9 @@ function BodyDiagram2D({ body, images, conditions, active, onSelect }: DiagramPr
   const url = failed !== ref ? assetUrl : "";
   const diagram = images?.display === "diagram";
   const regions = bodyRegions(body, view);
+  const [badMask, setBadMask] = useState("");
+  const mask = !diagram && images?.[mapKey[view]];
+  const split = mask && mask !== badMask;
   return (
     <div className="body-diagram">
       <div className="body-diagram-tools">
@@ -43,6 +48,8 @@ function BodyDiagram2D({ body, images, conditions, active, onSelect }: DiagramPr
           <button className={view === "back" ? "active" : ""} aria-pressed={view === "back"} onClick={() => setView("back")}>背面</button>
         </span>
       </div>
+      {split ? <BodyPartMap key={ref + mask} image={ref} mask={mask} active={active} onSelect={onSelect}
+        conditions={conditions} onFailure={() => setBadMask(mask)} /> : <>
       <svg className={"body-map" + (!url ? " body-map-vector" : "")} viewBox={`0 0 ${W} ${H}`} role="group" aria-label="身体部位选择" data-view={view}>
         <g className="body-diagram-guides" aria-hidden="true"><path d="M500 15V1485 M160 1455H840 M180 45H820V1455H180Z" /><ellipse cx="500" cy="750" rx="350" ry="660" /></g>
         {url ? <image href={url} width={W} height={H} preserveAspectRatio="xMidYMid meet" onError={() => setFailed(ref)} /> : <BodySilhouette body={body} view={view} />}
@@ -66,7 +73,9 @@ function BodyDiagram2D({ body, images, conditions, active, onSelect }: DiagramPr
       {!url && <div className="body-diagram-legend" aria-label="身体记录图例"><span data-level="stable">稳定</span><span data-level="notice">关注</span><span data-level="danger">异常</span><span>{active === "全部" ? "点击部位筛选" : "已选 · " + active}</span></div>}
       {url && <button className="text-button body-marker-toggle" aria-pressed={markers} onClick={() => setMarkers(!markers)}>{markers ? "隐藏部位示意" : "显示部位示意"}</button>}
       {!url && <small className="body-diagram-note">{diagram ? "SVG 人体示意 · 可点击部位筛选记录" : ref ? "图片载入中或不可用，暂显示 SVG 人体示意" : "未导入" + (view === "back" ? "背面" : "正面") + "图，显示 SVG 人体示意"}</small>}
+      {mask && mask === badMask && <small role="status">分区无法载入，可在编辑档案中重新拆分。</small>}
       <small className="body-diagram-note">部位位置为比例示意；自定义图片的姿势可能不同，也可使用右侧筛选。</small>
+      </>}
     </div>
   );
 }

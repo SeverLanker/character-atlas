@@ -6,7 +6,14 @@ export const BODY_SCHEMA = "bodyval.character/1";
 export const bodyTypes = ["adult_female", "adult_male", "teen_female", "teen_male", "child"] as const;
 export type BodyType = (typeof bodyTypes)[number];
 /** Independent artwork: no body measurements or model parameters are implied. */
-export interface BodyImages { front: string; back: string; display?: "image" | "diagram"; model?: "porcelain" }
+export interface BodyImages {
+  front: string;
+  back: string;
+  frontMap?: string;
+  backMap?: string;
+  display?: "image" | "diagram";
+  model?: "porcelain";
+}
 export const bodyTypeLabels: Record<BodyType, string> = {
   adult_female: "成年女性", adult_male: "成年男性", teen_female: "少女", teen_male: "少年", child: "儿童",
 };
@@ -38,6 +45,8 @@ export function validateBodyImages(value: unknown): asserts value is BodyImages 
   if (value.model !== undefined && value.model !== "porcelain") fail("身体图模型样式");
   for (const side of ["front", "back"] as const) {
     const ref = value[side];
+    const map = value[side + "Map"];
+    if (map !== undefined && (!ref || typeof map !== "string" || !/^[a-zA-Z0-9_-]+\.png$/.test(map))) fail("身体图分区 " + side);
     if (typeof ref !== "string" || (ref !== "" && !refPattern.test(ref))) fail("身体图 " + side + " 图片引用");
   }
 }

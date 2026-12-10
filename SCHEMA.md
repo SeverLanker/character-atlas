@@ -192,6 +192,8 @@ interface BodyImages {
 }
 ```
 
+开发版可选 `frontMap`、`backMap` 为相应原图同尺寸的 PNG 资源引用，必须同时保留该面原图。透明像素不参与点选。红色通道 1–13 依次表示头部、颈部、胸部、腹部、背部、右臂、左臂、右手、左手、右腿、左腿、右脚、左脚。完整备份收集并重映射分区引用。早期版本忽略分区，无法保证再次导出的备份保留它们。
+
 启用 `model` 不删除图片，`display` 继续指定 3D 不可用时的回退。切换回图片 / SVG 时移除 `model`。秘密档案整体覆盖 `bodyImages`，未覆盖时沿用公开设置；完整 ZIP 收集保留的图片，迁移及恢复换名保留样式字段。0.5.10 忽略未知的 `model` 并按原图片 / SVG 展示；0.5.9 及更早版本的备份不识别 `bodyImages` 图片引用。3D 不产生外部模型路径，不写入虚构体型参数，schemaVersion 保持 2。
 
 保存 [body-validator](https://github.com/SeverLanker/body-validator) 的角色参数和导出的正 / 背面图。旧资料没有此字段，无需迁移；schemaVersion 仍为 2。

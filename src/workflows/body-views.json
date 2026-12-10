@@ -1,0 +1,575 @@
+{
+  "1": {
+    "inputs": {
+      "image": "atlas_body_20261210/reference.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "角色参考图 · 替换为自己的角色"
+    }
+  },
+  "2": {
+    "inputs": {
+      "unet_name": "qwen_image_edit\\qwen_image_edit_2511_int8_convrot.safetensors",
+      "weight_dtype": "default"
+    },
+    "class_type": "UNETLoader",
+    "_meta": {
+      "title": "Qwen Image Edit 2511"
+    }
+  },
+  "3": {
+    "inputs": {
+      "clip_name": "qwen2.5vl\\qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "type": "qwen_image",
+      "device": "default"
+    },
+    "class_type": "CLIPLoader",
+    "_meta": {
+      "title": "Qwen2.5-VL"
+    }
+  },
+  "4": {
+    "inputs": {
+      "vae_name": "qwen\\qwen_image_vae.safetensors"
+    },
+    "class_type": "VAELoader",
+    "_meta": {
+      "title": "Qwen VAE"
+    }
+  },
+  "5": {
+    "inputs": {
+      "lora_name": "qwen_image_edit\\Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+      "strength_model": 1,
+      "model": [
+        "2",
+        0
+      ]
+    },
+    "class_type": "LoraLoaderModelOnly",
+    "_meta": {
+      "title": "Lightning 4-step LoRA"
+    }
+  },
+  "6": {
+    "inputs": {
+      "shift": 3.1,
+      "sampling": "flow",
+      "model": [
+        "5",
+        0
+      ]
+    },
+    "class_type": "ModelSamplingAuraFlow",
+    "_meta": {
+      "title": "Qwen flow shift"
+    }
+  },
+  "7": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "megapixels": 0.8,
+      "resolution_steps": 32,
+      "image": [
+        "33",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Reference scale"
+    }
+  },
+  "10": {
+    "inputs": {
+      "prompt": [
+        "52",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ],
+      "image1": [
+        "7",
+        0
+      ],
+      "image2": [
+        "56",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "front reference conditioning"
+    }
+  },
+  "11": {
+    "inputs": {
+      "conditioning": [
+        "10",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "Empty conditions"
+    }
+  },
+  "20": {
+    "inputs": {
+      "seed": 12101234,
+      "steps": 4,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "6",
+        0
+      ],
+      "positive": [
+        "10",
+        0
+      ],
+      "negative": [
+        "11",
+        0
+      ],
+      "latent_image": [
+        "57",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "front 4-step sample"
+    }
+  },
+  "21": {
+    "inputs": {
+      "samples": [
+        "20",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Decode front"
+    }
+  },
+  "22": {
+    "inputs": {
+      "bg_removal_name": "birefnet.safetensors"
+    },
+    "class_type": "LoadBackgroundRemovalModel",
+    "_meta": {
+      "title": "BiRefNet"
+    }
+  },
+  "23": {
+    "inputs": {
+      "bg_removal_model": [
+        "22",
+        0
+      ],
+      "image": [
+        "21",
+        0
+      ]
+    },
+    "class_type": "RemoveBackground",
+    "_meta": {
+      "title": "Get front silhouette"
+    }
+  },
+  "24": {
+    "inputs": {
+      "mask": [
+        "23",
+        0
+      ]
+    },
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "Convert to transparent mask"
+    }
+  },
+  "25": {
+    "inputs": {
+      "image": [
+        "21",
+        0
+      ],
+      "alpha": [
+        "24",
+        0
+      ]
+    },
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "Transparent front"
+    }
+  },
+  "26": {
+    "inputs": {
+      "filename_prefix": "atlas/body_front",
+      "images": [
+        "25",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "③ 正面透明 PNG"
+    }
+  },
+  "30": {
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ]
+    },
+    "class_type": "GetImageSize",
+    "_meta": {
+      "title": "Get reference dimensions"
+    }
+  },
+  "31": {
+    "inputs": {
+      "width": [
+        "30",
+        0
+      ],
+      "height": [
+        "30",
+        1
+      ],
+      "batch_size": 1,
+      "color": 15000804
+    },
+    "class_type": "EmptyImage",
+    "_meta": {
+      "title": "Neutral reference background"
+    }
+  },
+  "32": {
+    "inputs": {
+      "mask": [
+        "1",
+        1
+      ]
+    },
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "Use the source transparency"
+    }
+  },
+  "33": {
+    "inputs": {
+      "x": 0,
+      "y": 0,
+      "resize_source": false,
+      "destination": [
+        "31",
+        0
+      ],
+      "source": [
+        "1",
+        0
+      ],
+      "mask": [
+        "32",
+        0
+      ]
+    },
+    "class_type": "ImageCompositeMasked",
+    "_meta": {
+      "title": "Composite the reference onto light grey"
+    }
+  },
+  "48": {
+    "inputs": {
+      "value": "Expand Picture 1 to one full-body front view in the A-pose of Picture 2. Keep the original face, hairstyle and costume identical. Complete any unseen clothing and footwear in the same style as the reference. Draw all fingers naturally. Position both arms away from torso with a clear gap from waist to wrists."
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "正面全身 · 补充服装设定"
+    }
+  },
+  "49": {
+    "inputs": {
+      "image": "atlas_body_20261210/A_front.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "站姿参考 · 正面"
+    }
+  },
+  "51": {
+    "inputs": {
+      "value": "Use only the character from Picture 1. Preserve illustration style, fabric colors, silhouette, head size, hairstyle, sleeves and all accessories. Match the joint positions and neutral A-pose of the reference mannequin in Picture 2. Center the whole figure, both hands visible and separate from the hips, both legs slightly apart. Hair and boots fully visible. Even light, plain gray background. No text or shadow."
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "② 共用约束 · 角色、服装与画风"
+    }
+  },
+  "52": {
+    "inputs": {
+      "string_a": [
+        "48",
+        0
+      ],
+      "string_b": [
+        "51",
+        0
+      ],
+      "delimiter": " "
+    },
+    "class_type": "StringConcatenate",
+    "_meta": {
+      "title": "Combine camera and appearance"
+    }
+  },
+  "56": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "megapixels": 0.8,
+      "resolution_steps": 32,
+      "image": [
+        "49",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Scale mannequin"
+    }
+  },
+  "57": {
+    "inputs": {
+      "width": 1152,
+      "height": 1472,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Same portrait dimensions"
+    }
+  },
+  "110": {
+    "inputs": {
+      "prompt": [
+        "152",
+        0
+      ],
+      "clip": [
+        "3",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ],
+      "image1": [
+        "21",
+        0
+      ],
+      "image2": [
+        "156",
+        0
+      ]
+    },
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": {
+      "title": "back reference conditioning"
+    }
+  },
+  "111": {
+    "inputs": {
+      "conditioning": [
+        "110",
+        0
+      ]
+    },
+    "class_type": "ConditioningZeroOut",
+    "_meta": {
+      "title": "Empty conditions"
+    }
+  },
+  "120": {
+    "inputs": {
+      "seed": 12101234,
+      "steps": 4,
+      "cfg": 1,
+      "sampler_name": "euler",
+      "scheduler": "simple",
+      "denoise": 1,
+      "model": [
+        "6",
+        0
+      ],
+      "positive": [
+        "110",
+        0
+      ],
+      "negative": [
+        "111",
+        0
+      ],
+      "latent_image": [
+        "157",
+        0
+      ]
+    },
+    "class_type": "KSampler",
+    "_meta": {
+      "title": "back 4-step sample"
+    }
+  },
+  "121": {
+    "inputs": {
+      "samples": [
+        "120",
+        0
+      ],
+      "vae": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "VAEDecode",
+    "_meta": {
+      "title": "Decode back"
+    }
+  },
+  "123": {
+    "inputs": {
+      "bg_removal_model": [
+        "22",
+        0
+      ],
+      "image": [
+        "121",
+        0
+      ]
+    },
+    "class_type": "RemoveBackground",
+    "_meta": {
+      "title": "Get back silhouette"
+    }
+  },
+  "124": {
+    "inputs": {
+      "mask": [
+        "123",
+        0
+      ]
+    },
+    "class_type": "InvertMask",
+    "_meta": {
+      "title": "Convert to transparent mask"
+    }
+  },
+  "125": {
+    "inputs": {
+      "image": [
+        "121",
+        0
+      ],
+      "alpha": [
+        "124",
+        0
+      ]
+    },
+    "class_type": "JoinImageWithAlpha",
+    "_meta": {
+      "title": "Transparent back"
+    }
+  },
+  "126": {
+    "inputs": {
+      "filename_prefix": "atlas/body_back",
+      "images": [
+        "125",
+        0
+      ]
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "④ 背面透明 PNG"
+    }
+  },
+  "148": {
+    "inputs": {
+      "value": "Rotate the entire character from Picture 1 by 180 degrees and draw a strict centered full-body BACK view. Only back of head, back of jacket, back of trousers and heels are visible. Keep the same hairstyle, hair length, color and costume. Do not show face or eyes. Use Picture 2 for back pose and joint positions."
+    },
+    "class_type": "PrimitiveStringMultiline",
+    "_meta": {
+      "title": "背面视角 · 180°"
+    }
+  },
+  "149": {
+    "inputs": {
+      "image": "atlas_body_20261210/A_back.png"
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "站姿参考 · 背面"
+    }
+  },
+  "152": {
+    "inputs": {
+      "string_a": [
+        "148",
+        0
+      ],
+      "string_b": [
+        "51",
+        0
+      ],
+      "delimiter": " "
+    },
+    "class_type": "StringConcatenate",
+    "_meta": {
+      "title": "Combine camera and appearance"
+    }
+  },
+  "156": {
+    "inputs": {
+      "upscale_method": "lanczos",
+      "megapixels": 0.8,
+      "resolution_steps": 32,
+      "image": [
+        "149",
+        0
+      ]
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Scale mannequin"
+    }
+  },
+  "157": {
+    "inputs": {
+      "width": 1152,
+      "height": 1472,
+      "batch_size": 1
+    },
+    "class_type": "EmptyLatentImage",
+    "_meta": {
+      "title": "Same portrait dimensions"
+    }
+  }
+}

@@ -7,6 +7,7 @@ const result = await build({
   absWorkingDir: root,
   entryPoints: ["src/main.tsx"],
   bundle: true,
+  loader: { ".png": "dataurl" },
   write: false,
   outdir: "preview-build",
   minify: true,

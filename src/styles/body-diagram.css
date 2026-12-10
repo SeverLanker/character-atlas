@@ -35,3 +35,16 @@
 .body-image-style { grid-column: 1 / -1; }
 .body-image-style small { color: var(--muted); line-height: 1.6; }
 .body-parameter-import > summary { cursor: pointer; font-size: 14px; padding-block: 8px; }
+
+.body-parts-actions { display: grid; gap: 8px; justify-items: start; margin-block: 12px; }
+.body-parts-actions .field { max-width: 100%; }
+.body-part-canvas {
+  display: block;
+  justify-self: center;
+  max-inline-size: 100%;
+  max-block-size: clamp(240px, 55vh, 620px);
+  cursor: pointer;
+}
+.body-map-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; font-size: 12px; }
+.body-map-controls select { width: auto; padding: 4px 8px; color: inherit; background: var(--book-paper); border: 1px solid var(--book-line); border-radius: 6px; }
+.body-map-controls span { min-width: 4em; }

@@ -6,6 +6,7 @@ import { assetRefs, validateLibrary, migrateLibrary, type Library } from "./mode
 import { inspectRecovery } from "./recovery";
 import { defaultImportChoice, mergeLibraries, type ImportChoices } from "./merge";
 import { packMavatarFolderFiles, validateMavatarBytes } from "./mavatar";
+import { komaCover, validateKomaArchive } from "./koma/archive";
 export const db = () =>
   openDB("character-atlas", 2, {
     upgrade(database) {
@@ -145,12 +146,13 @@ const mimeTypes: Record<string, string> = {
   "video/webm": "webm",
 };
 export async function putImage(file: File): Promise<string> {
-  const isMavatar = file.name.toLowerCase().endsWith(".mavatar");
-  const ext = isMavatar ? "mavatar" : mimeTypes[file.type];
+  const suffix = file.name.split(".").pop()?.toLowerCase();
+  const ext = suffix === "komarig" || suffix === "mavatar" ? suffix : mimeTypes[file.type];
   if (!ext) throw new Error("请选择 PNG、JPEG、WebP、GIF 图片，MP4 / WebM 短视频，或 .mavatar 动态立绘包。");
   if (file.size > 12 * 1024 * 1024) throw new Error("单个媒体文件请小于 12 MB。");
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (ext === "mavatar") await validateMavatarBytes(bytes);
+  if (ext === "komarig") await validateKomaArchive(bytes);
   const ref = crypto.randomUUID() + "." + ext;
   await writeAsset(ref, bytes);
   return ref;
@@ -168,7 +170,7 @@ export async function putMavatarFolder(files: FileList | ReadonlyArray<File>): P
   return ref;
 }
 function validRef(ref: string) {
-  if (!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar)$/.test(ref))
+  if (!/^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar|komarig)$/.test(ref))
     throw new Error("图片引用无效");
 }
 async function writeAsset(ref: string, bytes: Uint8Array): Promise<void> {
@@ -200,13 +202,9 @@ export function imageUrl(ref: string): Promise<string> {
     urls.set(
       ref,
       readAsset(ref)
-        .then((bytes) =>
-          URL.createObjectURL(
-            new Blob([new Uint8Array(bytes)], {
-              type: assetMime(ref),
-            }),
-          ),
-        )
+        .then(async (bytes) => URL.createObjectURL(ref.endsWith(".komarig")
+          ? await komaCover(bytes)
+          : new Blob([new Uint8Array(bytes)], { type: assetMime(ref) })))
         .catch((error) => {
           urls.delete(ref);
           throw error;
@@ -316,7 +314,7 @@ function unpackBackup(bytes: Uint8Array) {
       if (++entries > ZIP_LIMITS.entries) throw new Error("备份中的文件数量异常，已停止解压。");
       const keep =
         file.name === "library.json" ||
-        /^assets\/[a-zA-Z0-9_-]{1,128}\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar)$/.test(file.name);
+        /^assets\/[a-zA-Z0-9_-]{1,128}\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar|komarig)$/.test(file.name);
       if (!keep) return false; // 不认识的条目（含 ../ 等路径）直接跳过，不解压
       expanded += file.originalSize;
       if (expanded > ZIP_LIMITS.expandedBytes) throw new Error("备份解压后过大");

@@ -37,6 +37,7 @@ import {
 } from "../model";
 import { CocEditor, CocStateEditor } from "./CocPanel";
 import { blankCoc } from "../coc";
+import { PortraitWorkflow } from "./PortraitWorkflow";
 import { Portrait } from "./Portrait";
 import { CatalogPanel } from "./CatalogPanel";
 import { packMavatarFolderFiles } from "../mavatar";
@@ -69,7 +70,10 @@ export function ImageInput({
     setBusy(true);
     setError("");
     try {
-      onChange(await onUpload(file));
+      const asset = allowMavatar && /\.zip$/i.test(file.name)
+        ? new File([file], file.name.slice(0, -4) + ".komarig", { type: "application/octet-stream" })
+        : file;
+      onChange(await onUpload(asset));
     } catch (err) {
       setError(String(err instanceof Error ? err.message : err));
     } finally {
@@ -141,9 +145,10 @@ export function ImageInput({
         </div>
         <small>
           {allowMavatar
-            ? "PNG / JPG / WebP / GIF / MP4 / WebM / .mavatar，或导入 mesh-avatar-studio 文件夹自动打包 · 最大 12 MB"
+            ? "PNG / JPG / WebP / GIF / MP4 / WebM / .mavatar / KomaRig 单角色 ZIP，或导入 mesh-avatar-studio 文件夹自动打包 · 最大 12 MB"
             : "PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB"}
         </small>
+        {allowMavatar && <PortraitWorkflow />}
         {error && <span className="field-error">{error}</span>}
       </div>
       <input
@@ -151,7 +156,7 @@ export function ImageInput({
         type="file"
         accept={
           allowMavatar
-            ? "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mavatar"
+            ? "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mavatar,.zip"
             : "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
         }
         hidden

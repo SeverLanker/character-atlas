@@ -1,0 +1,185 @@
+{
+  "1": {
+    "class_type": "CheckpointLoaderSimple",
+    "inputs": {
+      "ckpt_name": "illustrious\\WAI-Nsfw-Illustrious-17.safetensors"
+    },
+    "_meta": {
+      "title": "选择本机 SDXL 动漫模型"
+    }
+  },
+  "2": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "masterpiece, best quality, very aesthetic, high detail game character illustration, detailed painterly anime rendering, finely inked linework, layered hair shading, detailed jewel-like green eyes, soft reflected light, 1girl, solo, adult botanist, auburn shoulder-length bob, parted bangs, leaf-shaped hairpin, teal short field jacket with botanical embroidery and brass buttons over an ivory pleated blouse, little gold leaf brooch, clean silhouette, symmetrical pose, front view, looking straight ahead, neutral expression, closed lips, arms resting at sides away from face, waist-up portrait, entire head visible with space above hair, isolated on a plain light gray background, soft even studio lighting"
+    },
+    "_meta": {
+      "title": "角色设定与原画要求"
+    }
+  },
+  "3": {
+    "class_type": "CLIPTextEncode",
+    "inputs": {
+      "clip": [
+        "1",
+        1
+      ],
+      "text": "lowres, worst quality, blurry, pixelated, glitch, chromatic aberration, noise, grain, multiple views, text, watermark, frame, head out of frame, hair over eyes, cropped forehead, hands in front of face, ornate patterned clothes"
+    },
+    "_meta": {
+      "title": "排除遮挡与杂物"
+    }
+  },
+  "4": {
+    "class_type": "EmptyLatentImage",
+    "inputs": {
+      "width": 896,
+      "height": 1152,
+      "batch_size": 1
+    },
+    "_meta": {
+      "title": "竖幅构图"
+    }
+  },
+  "5": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "latent_image": [
+        "4",
+        0
+      ],
+      "seed": 76017,
+      "steps": 26,
+      "cfg": 5,
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "denoise": 1
+    },
+    "_meta": {
+      "title": "原画"
+    }
+  },
+  "6": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": 1344,
+      "height": 1728,
+      "crop": "disabled"
+    },
+    "_meta": {
+      "title": "图像空间放大"
+    }
+  },
+  "7": {
+    "class_type": "KSampler",
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "positive": [
+        "2",
+        0
+      ],
+      "negative": [
+        "3",
+        0
+      ],
+      "latent_image": [
+        "11",
+        0
+      ],
+      "seed": 76019,
+      "steps": 16,
+      "cfg": 5,
+      "sampler_name": "dpmpp_2m",
+      "scheduler": "karras",
+      "denoise": 0.3
+    },
+    "_meta": {
+      "title": "低降噪精修"
+    }
+  },
+  "8": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "7",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "原画解码"
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {
+      "images": [
+        "8",
+        0
+      ],
+      "filename_prefix": "atlas/live2d-master"
+    },
+    "_meta": {
+      "title": "保存拆件母图"
+    }
+  },
+  "10": {
+    "class_type": "VAEDecode",
+    "inputs": {
+      "samples": [
+        "5",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "解码第一遍原画"
+    }
+  },
+  "11": {
+    "class_type": "VAEEncode",
+    "inputs": {
+      "pixels": [
+        "6",
+        0
+      ],
+      "vae": [
+        "1",
+        2
+      ]
+    },
+    "_meta": {
+      "title": "编码精修底图"
+    }
+  }
+}

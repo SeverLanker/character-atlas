@@ -3,8 +3,9 @@ import { useAgentBridge } from "./hooks/useAgentBridge";
 import { DocumentWallet } from "./components/DocumentWallet";
 import { DocumentPickupOverlay } from "./components/DocumentPickupOverlay";
 import { DirectoryCoverStage, DossierVisualStage, type VisualPlateMode } from "./components/VisualStage";
+import { KomaPlayer } from "./components/KomaPlayer";
 import { MavatarLightbox } from "./components/MavatarPlayer";
-import { isMavatarAsset } from "./portrait-media";
+import { isMavatarAsset, portraitMediaKind } from "./portrait-media";
 import { APP_THEMES } from "./theme";
 import { reducedMotion } from "./motion";
 import { profileDocuments, secretDocumentView, type CharacterDocument } from "./documents";
@@ -1591,7 +1592,9 @@ export default function App() {
           className="preview-modal"
           onClose={() => setPreview(null)}
         >
-          {isMavatarAsset(preview.ref) ? (
+          {portraitMediaKind(preview.ref) === "komarig" ? (
+            <div className="preview-koma-stage"><KomaPlayer key={preview.ref} assetRef={preview.ref} living={!reducedMotion()} label={preview.caption} controls /></div>
+          ) : isMavatarAsset(preview.ref) ? (
             <MavatarLightbox assetRef={preview.ref} label={preview.caption} />
           ) : (
             <Portrait image={preview.ref} className="preview-image" />

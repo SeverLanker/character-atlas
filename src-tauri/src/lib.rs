@@ -52,7 +52,7 @@ fn asset_path(root: &Path, name: &str) -> AppResult<PathBuf> {
         || !stem
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-        || !["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mavatar"].contains(&extension)
+        || !["png", "jpg", "jpeg", "webp", "gif", "mp4", "webm", "mavatar", "komarig"].contains(&extension)
     {
         return Err("图片名称无效".into());
     }

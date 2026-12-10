@@ -774,3 +774,14 @@ html[data-reduce-motion="true"] .dossier-portrait-frame.is-living .living-portra
   border-radius: var(--radius) var(--radius) 0 0;
   overflow: hidden;
 }
+
+.portrait-workflow { margin-top: .5rem; font-size: .83rem; }
+.portrait-workflow summary { cursor: pointer; }
+.portrait-workflow ol { padding-inline-start: 1.3rem; }
+.portrait-workflow li + li { margin-top: .55rem; }
+.portrait-workflow a { margin-inline-start: .4rem; text-decoration: underline; }
+.koma-player { position: relative; width: 100%; height: 100%; }
+.koma-player > canvas, .koma-player > .portrait { position: absolute; inset: 0; width: 100%; height: 100%; }
+.koma-player > .portrait img { object-fit: contain; }
+.koma-talk { position: absolute; right: .75rem; bottom: .75rem; }
+.preview-koma-stage { width: 100%; height: min(75vh, 850px); }

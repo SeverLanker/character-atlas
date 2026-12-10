@@ -59,3 +59,12 @@ it("自定义图不显示虚构参数，正背面可切换，SVG 模式不暴露
   expect(view.container.querySelector("image")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "左腿" })); expect(props.onSelect).toHaveBeenCalledWith("左腿");
 });
+
+it("更换原画只清除同一面分区", async () => {
+  const onChange = vi.fn();
+  const images = { front: "f.png", frontMap: "fm.png", back: "b.png", backMap: "bm.png" };
+  render(<BodyImageEditor context="a" hidden={false} images={images} onChange={onChange} onUpload={async () => "new.png"} />);
+  choose("正面");
+  await screen.findByText("正面图已更新。");
+  expect(onChange.mock.calls[0][0]).toEqual({ front: "new.png", back: "b.png", backMap: "bm.png", display: "image" });
+});

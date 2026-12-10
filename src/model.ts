@@ -319,6 +319,8 @@ export function assetRefs(library: Library): string[] {
           p.body?.back,
           p.bodyImages?.front,
           p.bodyImages?.back,
+          p.bodyImages?.frontMap,
+          p.bodyImages?.backMap,
         ])
           if (ref && !ref.startsWith("builtin:")) refs.add(ref);
       }

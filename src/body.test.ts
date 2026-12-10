@@ -72,15 +72,19 @@ describe("资料库集成", () => {
   it("独立正背面图及秘密图进入完整备份，恢复后引用全部换名", async () => {
     const c = createCharacter("图片备份"); const v = c.versions[0];
     const ref = await putImage(new File([new Uint8Array([2, 4, 6])], "body.png", { type: "image/png" }));
-    v.profile.bodyImages = { front: ref, back: ref, model: "porcelain" };
-    v.secret.overrides.bodyImages = { front: "", back: ref };
+    const mask = await putImage(new File([new Uint8Array([3, 1, 4])], "map.png", { type: "image/png" }));
+    v.profile.bodyImages = { front: ref, back: ref, frontMap: mask, model: "porcelain" };
+    v.secret.overrides.bodyImages = { front: "", back: ref, backMap: mask };
     const restored = await restoreBackup(await exportBackup({ schemaVersion: 2, characters: [c] }));
     const next = restored.characters[0].versions[0];
     const changed = next.profile.bodyImages!.front;
     expect(changed).not.toBe(ref);
     expect(next.profile.bodyImages!.back).toBe(changed);
     expect(next.profile.bodyImages!.model).toBe("porcelain");
-    expect(next.secret.overrides.bodyImages).toEqual({ front: "", back: changed });
+    const newMask = next.profile.bodyImages!.frontMap!;
+    expect(newMask).not.toBe(mask);
+    expect(await readAsset(newMask)).toEqual(new Uint8Array([3, 1, 4]));
+    expect(next.secret.overrides.bodyImages).toEqual({ front: "", back: changed, backMap: newMask });
     expect(await readAsset(changed)).toEqual(new Uint8Array([2, 4, 6]));
   });
   it("旧资料无 body 仍有效；body 通过校验、迁移保留并计入图片引用", () => {

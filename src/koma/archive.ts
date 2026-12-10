@@ -56,8 +56,10 @@ export function openKomaArchive(bytes: Uint8Array) {
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
     const w = view.getUint32(16), h = view.getUint32(20);
     pixels += w * h;
-    if (!w || !h || w > 8192 || h > 8192 || pixels > 80_000_000 || Math.abs(w / h / (width / height) - 1) > 0.02) {
-      throw new Error("部件画幅与原画不符或纹理过大：" + part.file);
+    // KomaRig registers full-canvas textures in normalized UV space. Nano Banana
+    // can return its nearest supported aspect ratio for a nonstandard master.
+    if (!w || !h || w > 8192 || h > 8192 || pixels > 80_000_000) {
+      throw new Error("部件纹理尺寸无效或过大：" + part.file);
     }
     // Only the local ZIP entry is passed to the renderer.
     return { ...part, imageUrl: part.file } as unknown as RigPart;

@@ -16,12 +16,14 @@ describe("KomaRig 单角色导入", () => {
     expect(model.parts[0]).toMatchObject({ imageUrl: part.file, zIndex: 2 });
     expect(model.landmarks).toEqual(DEFAULT_LANDMARKS);
   });
-  it("拒绝历史备份、损坏部件及画幅不符的纹理", () => {
+  it("拒绝历史备份、损坏部件及超大纹理", () => {
     expect(() => openKomaArchive(zipSync({ "history.manifest.json": strToU8("{}") }))).toThrow("单角色");
     expect(() => openKomaArchive(archive([part], strToU8("bad")))).toThrow("PNG");
-    const misaligned = png.slice();
-    new DataView(misaligned.buffer).setUint32(16, 2);
-    expect(() => openKomaArchive(archive([part], misaligned))).toThrow("画幅");
+    const texture = png.slice();
+    new DataView(texture.buffer).setUint32(16, 2);
+    expect(openKomaArchive(archive([part], texture)).model.width).toBe(1);
+    new DataView(texture.buffer).setUint32(16, 9000);
+    expect(() => openKomaArchive(archive([part], texture))).toThrow("纹理尺寸");
   });
   it("拒绝重复编号和外部部件引用", () => {
     expect(() => openKomaArchive(archive([part, part]))).toThrow("部件");

@@ -284,7 +284,7 @@ function analyzePartTexture(
   rows: number
 ): { bounds: RectNorm; activeCells: Uint8Array } {
   const sampleW = 192;
-  const sampleH = Math.max(64, Math.round((img.height / Math.max(1, img.width)) * sampleW));
+  const sampleH = Math.min(1024, Math.max(64, Math.round((img.height / Math.max(1, img.width)) * sampleW)));
   const c = document.createElement('canvas');
   c.width = sampleW;
   c.height = sampleH;

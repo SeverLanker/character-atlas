@@ -1,0 +1,39 @@
+import type { RigParams, AvatarLandmarks } from "./types/rig";
+
+export const DEFAULT_RIG_PARAMS: RigParams = {
+  angleX: 0,
+  angleY: 0,
+  angleZ: 0,
+  eyeLOpen: 1,
+  eyeROpen: 1,
+  eyeBallX: 0,
+  eyeBallY: 0,
+  browY: 0,
+  mouthOpenY: 0,
+  cheekBlush: 0.18,
+  bodyAngleX: 0,
+  bodyAngleZ: 0,
+  breath: 0,
+  physicsStrength: 1.0,
+  bustPhysics: 0.35,
+  hairPhysics: 0.65,
+  wind: 0.35,
+};
+
+
+export const DEFAULT_LANDMARKS: AvatarLandmarks = {
+  headPivot: { x: 0.5, y: 0.54 },
+  headCenter: { x: 0.5, y: 0.37 },
+  faceRadius: { rx: 0.145, ry: 0.155 },
+  leftEye: { x: 0.425, y: 0.375, w: 0.088, h: 0.056 },
+  rightEye: { x: 0.575, y: 0.375, w: 0.088, h: 0.056 },
+  mouth: { x: 0.5, y: 0.468, w: 0.062, h: 0.038 },
+  leftBrow: { x: 0.425, y: 0.328, w: 0.082 },
+  rightBrow: { x: 0.575, y: 0.328, w: 0.082 },
+  leftCheek: { x: 0.395, y: 0.425 },
+  rightCheek: { x: 0.605, y: 0.425 },
+  bustCenter: { x: 0.5, y: 0.69, w: 0.3, h: 0.2 },
+  hairRootL: { x: 0.33, y: 0.19 },
+  hairRootR: { x: 0.67, y: 0.19 },
+  bangsRoot: { x: 0.5, y: 0.16 },
+};

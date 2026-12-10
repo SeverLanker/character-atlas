@@ -31,6 +31,7 @@ import {
   type MavatarLightingPresetId,
   type PortraitAmbientMode,
 } from "../portrait-media";
+import { KomaPlayer } from "./KomaPlayer";
 import { Portrait } from "./Portrait";
 import { MavatarControlDeck, MavatarPlayer, type MavatarReadyInfo } from "./MavatarPlayer";
 import { DeskDocuments } from "./DeskDocuments";
@@ -191,7 +192,9 @@ export function DossierVisualStage({
   const stageRef = useRef<HTMLDivElement>(null);
 
   const mediaKind = portraitMediaKind(profile.portrait);
+  const isKoma = mediaKind === "komarig";
   const isMavatar = mediaKind === "mavatar";
+  const isRigged = isMavatar || isKoma;
   const living = effectivePortraitLiving(ambient) && mediaKind !== "empty";
 
   // Sync default expression when toggling secret dossier or switching portrait asset.
@@ -227,7 +230,7 @@ export function DossierVisualStage({
   }
 
   function onPortraitMove(e: MouseEvent<HTMLDivElement>) {
-    if (!living || isMavatar || !stageRef.current) return;
+    if (!living || isRigged || !stageRef.current) return;
     const rect = stageRef.current.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
     const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
@@ -247,7 +250,7 @@ export function DossierVisualStage({
 
   const modeLabel: Record<VisualPlateMode, string> = {
     portrait:
-      mediaKind === "mavatar"
+      isRigged
         ? "2D 网格动态立绘"
         : mediaKind === "video"
           ? "动态视频立绘"
@@ -279,7 +282,7 @@ export function DossierVisualStage({
                   ? "视频循环"
                   : mediaKind === "gif"
                     ? "GIF 动图"
-                    : mediaKind === "mavatar"
+                    : isRigged
                       ? "2D 网格立绘"
                       : living
                         ? "灵动呼吸"
@@ -297,7 +300,7 @@ export function DossierVisualStage({
                     <span>互动</span>
                   </button>
                 )}
-                {isMavatar && (
+                {isRigged && (
                   <button
                     type="button"
                     className="plate-mini-btn"
@@ -323,7 +326,7 @@ export function DossierVisualStage({
                     className={`plate-mini-btn${ambient === "living" ? " active" : ""}`}
                     onClick={toggleAmbient}
                     title={
-                      isMavatar
+                      isRigged
                         ? "切换网格呼吸、眨眼与视线跟随（受减弱动效设置约束）"
                         : "切换单图轻呼吸与鼠标微视差（受减弱动效设置约束）"
                     }
@@ -336,7 +339,7 @@ export function DossierVisualStage({
 
             <div
               ref={stageRef}
-              className={`poster-art-frame dossier-portrait-frame${living && !isMavatar ? " is-living" : ""}${isMavatar ? " is-mavatar" : ""}`}
+              className={`poster-art-frame dossier-portrait-frame${living && !isRigged ? " is-living" : ""}${isRigged ? " is-mavatar" : ""}`}
               style={{ "--px": "0px", "--py": "0px", "--rx": "0deg", "--ry": "0deg" } as CSSProperties}
               onMouseMove={onPortraitMove}
               onMouseLeave={onPortraitLeave}
@@ -368,7 +371,9 @@ export function DossierVisualStage({
                   <span>{hidden ? "返回表层" : "触发秘密档案"}</span>
                 </button>
               )}
-              {isMavatar ? (
+              {isKoma ? (
+                <KomaPlayer key={profile.portrait + living} assetRef={profile.portrait} living={living} label={displayName} />
+              ) : isMavatar ? (
                 <MavatarPlayer
                   assetRef={profile.portrait}
                   living={living}

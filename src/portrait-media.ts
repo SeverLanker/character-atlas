@@ -1,7 +1,7 @@
 import { reducedMotion } from "./motion";
 import type { Theme } from "./model";
 
-export type PortraitMediaKind = "builtin" | "image" | "gif" | "video" | "mavatar" | "empty";
+export type PortraitMediaKind = "builtin" | "image" | "gif" | "video" | "mavatar" | "komarig" | "empty";
 
 export type PortraitAmbientMode = "living" | "static";
 
@@ -13,6 +13,7 @@ export function portraitMediaKind(ref: string): PortraitMediaKind {
   const lower = ref.toLowerCase();
   if (lower.endsWith(".mp4") || lower.endsWith(".webm")) return "video";
   if (lower.endsWith(".gif")) return "gif";
+  if (lower.endsWith(".komarig")) return "komarig";
   if (lower.endsWith(".mavatar")) return "mavatar";
   return "image";
 }

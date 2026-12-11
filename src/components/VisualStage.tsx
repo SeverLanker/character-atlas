@@ -4,7 +4,6 @@ import {
   ContactRound,
   HeartPulse,
   Image as ImageIcon,
-  LockKeyhole,
   Maximize2,
   Pause,
   Play,
@@ -70,7 +69,6 @@ export function DirectoryCoverStage({
 
   const version = defaultVersion(character);
   const profile = version.profile;
-  const hasSecret = character.versions.some((v) => v.secret.enabled);
   const displayName = visibleBasic(profile, "name")
     ? profile.basics.name || character.name
     : character.name;
@@ -101,12 +99,6 @@ export function DirectoryCoverStage({
             <div className="vertical-name-seal" aria-hidden="true">
               {displayName.split(/\s*\/\s*/)[0].slice(0, 6)}
             </div>
-            {hasSecret && (
-              <span className="poster-wax-badge" title="此角色包含秘密档案">
-                <LockKeyhole size={11} />
-                含暗档
-              </span>
-            )}
             <Portrait image={profile.portrait} className="poster-portrait" />
           </div>
           <div className="poster-colophon">
@@ -358,19 +350,6 @@ export function DossierVisualStage({
               <div className="vertical-name-seal" aria-hidden="true">
                 {displayName.split(/\s*\/\s*/)[0].slice(0, 6)}
               </div>
-              {secret.enabled && onReveal && (
-                <button
-                  type="button"
-                  className="poster-wax-badge interactive"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onReveal();
-                  }}
-                >
-                  <LockKeyhole size={11} />
-                  <span>{hidden ? "返回表层" : "触发秘密档案"}</span>
-                </button>
-              )}
               {isKoma ? (
                 <KomaPlayer key={profile.portrait + living} assetRef={profile.portrait} living={living} label={displayName} />
               ) : isMavatar ? (

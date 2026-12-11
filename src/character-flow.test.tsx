@@ -138,6 +138,13 @@ it("详细档案照片可预览，名字双向切换秘密资料且不改变剧�
   expect(screen.getByRole("dialog",{name:"明面姓名的照片"})).toBeTruthy();
   expect(screen.queryByRole("button",{name:"秘密真名 · 返回公开档案"})).toBeNull();
   fireEvent.click(screen.getByRole("button",{name:"关闭窗口"}));
+  const stage = () => container.querySelector(".dossier-portrait-frame")!;
+  expect(screen.queryByRole("button", { name: "触发秘密档案" })).toBeNull();
+  fireEvent.click(stage());
+  expect(screen.getByRole("button", { name: "秘密真名 · 返回公开档案" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "返回表层" })).toBeNull();
+  fireEvent.click(stage());
+  expect(screen.getByRole("button", { name: "明面姓名 · 切换秘密档案" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:"明面姓名 · 切换秘密档案"}));
   expect(screen.getByRole("button",{name:"秘密真名 · 返回公开档案"})).toBeTruthy();
   expect((screen.getByLabelText("当前剧情版本") as HTMLSelectElement).value).toBe(v.id);

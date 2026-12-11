@@ -21,6 +21,7 @@ describe("V3 双舞台实体设定集交互", () => {
     a.versions[0].profile.quote = "第一句扉页引言";
     const b = createCharacter("沈砚", "雾港来信");
     b.versions[0].profile.quote = "第二句扉页引言";
+    b.versions[0].secret.enabled = true;
     await saveLibrary({ schemaVersion: 2, characters: [a, b] });
 
     render(<App />);
@@ -37,6 +38,7 @@ describe("V3 双舞台实体设定集交互", () => {
     const shenCard = screen.getByRole("button", { name: "打开沈砚的档案" }).closest("article")!;
     fireEvent.mouseEnter(shenCard);
     expect(within(coverStage).getByText("第二句扉页引言")).toBeTruthy();
+    expect(within(coverStage).queryByText("含暗档")).toBeNull();
   });
 
   it("桌面散落证件点击后无边框拿起，支持 3D 翻转与 Esc 放回桌面", async () => {

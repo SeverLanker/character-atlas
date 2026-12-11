@@ -16,6 +16,15 @@ Windows 本地优先的私人原创角色设定集。界面为精致画册，数
 
 ## 当前功能
 
+### 试用动态立绘（支持 KomaRig 的开发版）
+
+| 植物学家 · 22 层 | 浅江常 · 21 层 |
+| --- | --- |
+| ![植物学家](examples/komarig/botanist-preview.png) | ![浅江常](examples/komarig/asae-preview.png) |
+| [下载植物学家模型](examples/komarig/botanist.zip) | [下载浅江常模型](examples/komarig/asae.zip) |
+
+在 GitHub 打开模型文件后选择 **Download raw file**。保留 ZIP 原样，在测试角色的「编辑档案 → 角色照片 → 选择图片」中载入。开启「灵动」，移动鼠标观察视线跟随，放大后点「试播口型」。示例只包含 KomaRig v1 立绘资源，无需配置绘图服务，也无需恢复资料库。
+
 ### 精细原画与 Live2D 拆件（开发版）
 
 打开「编辑档案 → 角色照片 → 制作 Live2D 立绘」。表层角色与秘密身份照片均支持此入口。

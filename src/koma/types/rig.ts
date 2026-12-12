@@ -92,6 +92,14 @@ export interface RigPart {
   alignmentWarning?: string;
 }
 
+// One scanline is [y, x1, left1, right1, x2, left2, right2, ...] in artwork pixels.
+export interface TurnKeyforms {
+  head: number[][];
+  neck?: number[][];
+  rear?: number[][];
+  reveals?: { id: string; side: -1 | 1; start: number; end: number }[];
+}
+
 export interface PortraitCalibration {
   leftMask: string;
   rightMask: string;
@@ -102,6 +110,7 @@ export interface PortraitCalibration {
   fringe: number;
   gaze: number;
   ornamentSide: -1 | 0 | 1;
+  keyforms?: TurnKeyforms;
 }
 
 export interface AvatarModel {

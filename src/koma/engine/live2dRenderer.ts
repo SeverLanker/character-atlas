@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import { revealOpacity } from './turnKeyforms';
 import { portraitTurn } from './portraitTurn';
 import { asaeV2 } from './asaeV2';
 import { asaeTurn, asaeLashShader } from './asaeTurn';
@@ -671,7 +672,8 @@ export class Live2DWebGLRenderer {
         blushDrawn = true;
       }
 
-      if (!part.visible || part.opacity <= 0.005) continue;
+      const reveal = part.visible ? 1 : revealOpacity(portrait?.keyforms, part.id, params.angleX);
+      if (reveal * part.opacity <= 0.005) continue;
 
       const key = part.id;
       const gpu = this.partCache.get(key);
@@ -688,7 +690,7 @@ export class Live2DWebGLRenderer {
         model.hairPerspective === true,
         wide
       );
-      if (partOpacity <= 0.004) continue;
+      if (partOpacity * reveal <= 0.004) continue;
 
       gl.bindBuffer(gl.ARRAY_BUFFER, gpu.posBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, gpu.deformedPos, gl.DYNAMIC_DRAW);
@@ -734,7 +736,7 @@ export class Live2DWebGLRenderer {
 
       gl.uniform1i(this.uMode, 0);
       gl.uniform1f(this.uLashTrim, wide?.lashTrim(part.id) ?? 0);
-      gl.uniform1f(this.uOpacity, partOpacity);
+      gl.uniform1f(this.uOpacity, partOpacity * reveal);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.triIndexBuffer);
       gl.drawElements(gl.TRIANGLES, gpu.triIndices.length, gl.UNSIGNED_SHORT, 0);
 

@@ -1,4 +1,5 @@
 import { strFromU8, unzipSync } from "fflate";
+import { validKeyforms } from "./engine/turnKeyforms";
 import { readPortraitCalibration } from "./engine/portraitTurn";
 import { DEFAULT_LANDMARKS } from "./defaults";
 import type { AvatarModel, RigPart } from "./types/rig";
@@ -81,6 +82,10 @@ export function openKomaArchive(bytes: Uint8Array) {
   const portraitCalibration = manifest.turnProfile === "portrait-v1"
     ? readPortraitCalibration(manifest.portraitCalibration, landmarks as unknown as AvatarModel["landmarks"], parts)
     : undefined;
+  if (portraitCalibration?.keyforms !== undefined &&
+      !validKeyforms(portraitCalibration.keyforms, width, height, parts)) {
+    delete portraitCalibration.keyforms;
+  }
   if (portraitCalibration) turnProfile = "portrait-v1";
   const model: AvatarModel = {
     turnProfile, portraitCalibration,

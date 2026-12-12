@@ -1,3 +1,4 @@
+import { projectKeyforms } from "./turnKeyforms";
 import type { AvatarLandmarks, AvatarModel, PortraitCalibration, RigPart } from "../types/rig";
 
 // Only opt in when the drawing and both clipping masks can support this rig.
@@ -48,6 +49,7 @@ export function portraitTurn(model: AvatarModel, c: PortraitCalibration, angle: 
   const t = Math.sin(Math.min(45, Math.abs(angle)) * Math.PI / 180) / Math.SQRT1_2;
   const b = Math.max(-1, Math.min(1, pitch / 12));
   const byId = new Map(model.parts.map(part => [part.id, part.role]));
+  const project = c.keyforms && projectKeyforms(c.keyforms, model, angle);
   const near = c.travel + c.shortening * .5, far = c.travel - c.shortening * .5;
   const row = [[-1.43, 0], [-1.04, near * .43], [-.77, near * .92], [-.5, near],
     [-.24, near], [0, c.travel + .045], [.25, far + .075], [.5, far],
@@ -56,6 +58,8 @@ export function portraitTurn(model: AvatarModel, c: PortraitCalibration, angle: 
     [0, c.chin], [.46, .13], [.81, .055], [1.2, 0]];
   const socket = (side: number) => {
     const receding = side === direction ? t : 0;
+    // The fitted eye socket already includes the bulk of the foreshortening.
+    if (project) return { irisWidth: 1 - .025 * receding, irisHeight: 1 - .025 * receding };
     return { irisWidth: 1 - .14 * receding, irisHeight: 1 - .06 * receding };
   };
   return {
@@ -65,6 +69,7 @@ export function portraitTurn(model: AvatarModel, c: PortraitCalibration, angle: 
     x(id: string, u: number, v: number) {
       if (!t) return u;
       const role = byId.get(id);
+      if (project) return project(role, u, v);
       if (role === "back_hair" || role?.startsWith("skirt")) return u;
       const x = (u - cx) / d * direction, y = (v - cy) / h;
       if (role === "body") {

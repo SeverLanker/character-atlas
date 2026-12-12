@@ -94,17 +94,20 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     if (!renderer || failure || solo) return;
     const el = canvas.current!;
     const physics = createInitialPhysicsState();
-    const start = performance.now();
-    let previous = start;
+    // The current RAF timestamp can precede performance.now() in this effect.
+    // Start the animation clock on its first frame so physics uses the same clock.
+    let start: number | undefined;
+    let previous: number | undefined;
     let frame = 0;
     const draw = (now: number) => {
+      start ??= now;
       const params = motion ? inspectionMotion((now - start) / 1000) : inspectionPose(pose.x, pose.y, closed, talking);
       if (gazeOnly && !motion) {
         params.angleX = params.angleY = 0;
         params.eyeBallX = pose.x / 18;
         params.eyeBallY = pose.y / 12;
       }
-      if (motion) stepPhysics(physics, params, (now - previous) / 1000, true);
+      if (motion) stepPhysics(physics, params, (now - (previous ?? now)) / 1000, true);
       previous = now;
       renderer.resize(el.clientWidth, el.clientHeight, Math.min(devicePixelRatio, 2));
       const camera = zoom ? faceCamera(model, el.width, el.height) : { zoom: 1, panX: 0, panY: 0 };
@@ -113,7 +116,8 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     };
     const observer = new ResizeObserver(() => { if (!motion) draw(performance.now()); });
     observer.observe(el);
-    draw(start);
+    if (motion) frame = requestAnimationFrame(draw);
+    else draw(performance.now());
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
   }, [canvas, renderer, failure, model, mesh, part, changes, pose, closed, talking, motion, zoom, busy, solo, gazeOnly]);
 

@@ -16,7 +16,7 @@ export function inspectionPose(x: number, y: number, closed = false, talking = f
 
 // Cover all four corners, then hold centre for a blink and mouth change.
 export function inspectionMotion(seconds: number): RigParams {
-  const t = seconds % 12;
+  const t = Math.max(0, seconds) % 12;
   const path = [12, 0, 4, 24, 20, 12];
   const i = Math.min(4, Math.floor(t / 2));
   const a = poses[path[i]], b = poses[path[i + 1]];

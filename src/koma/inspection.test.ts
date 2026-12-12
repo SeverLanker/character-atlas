@@ -17,6 +17,10 @@ describe("KomaRig 预检", () => {
     expect(camera.zoom).toBeGreaterThan(1);
     expect(camera.panY).toBeGreaterThan(0);
   });
+  it("首帧早于试播起点时保持正面，后续角度仍按时间推进", () => {
+    expect(inspectionMotion(-.008)).toEqual(inspectionMotion(0));
+    expect(inspectionMotion(.25).angleX).toBeLessThan(0);
+  });
   it("连续试播经过四角、闭眼、开口，并回到起点", () => {
     [12, 0, 4, 24, 20, 12].forEach((index, step) => {
       expect(inspectionMotion(2 * step)).toMatchObject({ angleX: poses[index].x, angleY: poses[index].y });

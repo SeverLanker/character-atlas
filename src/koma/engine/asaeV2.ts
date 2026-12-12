@@ -7,23 +7,23 @@ import { asaeTurn } from "./asaeTurn";
 // to the projected nose, mouth, chin and fringe in the original rig.
 type Key = [number, number, number, number, number, number, number, number, number, number];
 const up: Key[] = [
-  [318, 470, -11, -27, .72, .97, 19, 20, 12, 10],
+  [318, 470, -11, -27, .72, .97, 19, 7, 12, 10],
   [366, 545, -21, -21, 1, 1, 0, 0, 0, 0],
-  [422, 574, -27, -11, .97, .72, -19, -20, -12, -10],
+  [422, 574, -27, -11, .97, .72, -19, -7, -12, -10],
 ];
 const level: Key[] = [
-  [316, 469, 2, -1, .75, 1, 21, 26, 12, 14],
-  [331, 497, 1, -1, .86, 1.01, 13, 15, 9, 8],
-  [349, 521, 0, 0, .95, 1.01, 6, 6, 3, 3],
+  [316, 469, 2, -1, .75, 1, 21, 8, 12, 14],
+  [331, 497, 1, -1, .86, 1.01, 13, 5, 9, 8],
+  [349, 521, 0, 0, .95, 1.01, 6, 2, 3, 3],
   [369, 543, 0, 0, 1, 1, 0, 0, 0, 0],
-  [391, 562, 0, 0, 1.01, .95, -6, -6, -3, -3],
-  [414, 579, -1, 1, 1.01, .86, -13, -15, -9, -8],
-  [440, 593, -1, 2, 1, .75, -21, -26, -12, -14],
+  [391, 562, 0, 0, 1.01, .95, -6, -2, -3, -3],
+  [414, 579, -1, 1, 1.01, .86, -13, -5, -9, -8],
+  [440, 593, -1, 2, 1, .75, -21, -8, -12, -14],
 ];
 const down: Key[] = [
-  [322, 474, 13, 19, .76, .98, 23, 26, 19, 16],
+  [322, 474, 13, 19, .76, .98, 23, 10, 19, 16],
   [370, 542, 17, 17, .99, .99, 0, 0, 0, 0],
-  [435, 587, 19, 13, .98, .76, -23, -26, -19, -16],
+  [435, 587, 19, 13, .98, .76, -23, -10, -19, -16],
 ];
 
 function sample(row: Key[], t: number, column: number) {
@@ -76,6 +76,10 @@ export function asaeV2(angle: number, pitch: number) {
   const left = socket(369, key(0), key(2), key(4), -1, a, b);
   const right = socket(543, key(1), key(3), key(5), 1, a, b);
   const nose = key(6), lip = key(7), chin = key(8), fringe = key(9);
+  // Both mouth cels also contain nose ink. At large yaw keep the nose
+  // from the closed cel stationary while the speaking cel scales below it.
+  const pin = smooth(Math.abs(angle) / 15);
+  const lips = (y: number) => smooth((y - 548) / 21);
   const open = Math.abs(a), front = a === 0 && b === 0;
   // Both closed eyelids share a single mesh. Interpolate across the blank
   // gap so the two orbital curves never overlap above the nose.
@@ -100,6 +104,17 @@ export function asaeV2(angle: number, pitch: number) {
     ...original,
     left, right,
     verticalTravel: 1 - .42 * open,
+    mouth(id: string, opening: number, opacity: number) {
+      if (!pin || (id !== "lip0" && id !== "lip1")) return;
+      const mix = smooth((opening - .08) / .07);
+      return {
+        closedMotion: 1 - pin,
+        alpha(v: number) {
+          const speech = mix * smooth((v * 1200 - 555) / 9);
+          return opacity + pin * ((id === "lip0" ? 1 - speech : speech) - opacity);
+        },
+      };
+    },
     irisOffset(id: string) {
       // Counter-rotate slightly to hold camera contact; the gaze controls
       // remain a separate input and can move in either direction.
@@ -117,7 +132,11 @@ export function asaeV2(angle: number, pitch: number) {
         const weight = 1 - smooth((Math.abs(offset) - 15) / 121);
         dx = weight * (nose + (chin - nose) * smooth((y - 540) / 106));
       } else if (id === "lip0" || id === "lip1") {
-        dx = nose + (lip - nose) * smooth((y - 538) / 36);
+        // The lip centre follows the cheek curve between the chin
+        // and nose. Shorten the far half and wrap the near corner back.
+        const local = x - 458;
+        const wrap = a * (.0055 * local * local + 3 * smooth((y - 583) / 21));
+        dx = nose + (lip - nose - wrap) * lips(y);
       } else if (id === "crown") {
         dx = fringe * smooth((y - 163) / 245) * (1 - smooth((Math.abs(offset) - 75) / 120));
       } else if (id === "lock0" || id === "lock1") {
@@ -146,7 +165,8 @@ export function asaeV2(angle: number, pitch: number) {
       const chinWeight = smooth((y - 555) / 92);
       const lift = b * (20 - (b > 0 ? 5 : 16) * chinWeight);
       const lower = open * (3 - 6 * smooth((y - 541) / 102));
-      return base - (lift + lower) * smooth((y - 225) / 185) / 1200;
+      const corner = id === "face" ? 0 : a * .074 * (x - 458) * lips(y);
+      return base + corner / 1200 - (lift + lower) * smooth((y - 225) / 185) / 1200;
     },
   };
 }

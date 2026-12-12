@@ -770,7 +770,7 @@ export class Live2DWebGLRenderer {
     headCage: HeadWarpCage,
     aspect: number,
     perspective: boolean,
-    wide?: ReturnType<typeof asaeTurn>
+    wide?: ReturnType<typeof asaeTurn> | ReturnType<typeof asaeV2>
   ): { opacity: number; maskOffset: [number, number] } {
     const base = gpu.basePos;
     const out = gpu.deformedPos;
@@ -805,10 +805,12 @@ export class Live2DWebGLRenderer {
     }
 
     let layerOpacity = part.opacity;
-    if (part.role === 'mouth') {
-      layerOpacity *= 1.0 - smoothstep(0.05, 0.15, p.mouthOpenY);
-    } else if (part.role === 'mouth_open') {
-      layerOpacity *= smoothstep(0.1, 0.24, p.mouthOpenY);
+    const closed = part.role === 'mouth';
+    let lips;
+    if (closed || part.role === 'mouth_open') {
+      const opacity = closed ? 1.0 - smoothstep(0.05, 0.15, p.mouthOpenY) : smoothstep(0.1, 0.24, p.mouthOpenY);
+      lips = wide && 'mouth' in wide ? wide.mouth(part.id, p.mouthOpenY, opacity) : undefined;
+      if (!lips) layerOpacity *= opacity;
     } else if (part.role === 'eye_l_pupil') {
       layerOpacity *= smoothstep(0.12, 0.3, p.eyeLOpen);
     } else if (part.role === 'eye_r_pupil') {
@@ -865,7 +867,7 @@ export class Live2DWebGLRenderer {
       const uy = base[i * 2 + 1];
       let x = ux;
       let y = uy;
-      let alphaMul = 1.0;
+      let alphaMul = lips?.alpha(uy) ?? 1.0;
 
       // 1) Local part expression deformations (in head-local space before warp cage)
       if (part.role === 'eye_l') {
@@ -906,7 +908,7 @@ export class Live2DWebGLRenderer {
         x = lm.mouth.x + (x - lm.mouth.x) * scaleX;
         y = my + (y - my) * scaleY;
       } else if (part.role === 'mouth') {
-        y += p.mouthOpenY * 0.002 * headScale;
+        y += p.mouthOpenY * 0.002 * headScale * (lips?.closedMotion ?? 1);
       }
 
       // 2) Hair, Skirt & Accessory spring-damper pendulum bend (with cloth hem wind flutter)

@@ -46,6 +46,48 @@ describe("浅江常九方向校准", () => {
     }
   });
 
+  it("微笑和说话共用唇中线，收短远侧嘴角，极限时嘴比下巴更靠转向侧", () => {
+    for (const sign of [-1, 1]) {
+      for (const pitch of [-12, 0, 12]) {
+        let previous = 0;
+        for (let angle = 1; angle <= 45; angle++) {
+          const turn = asaeV2(angle * sign, pitch);
+          const x = (id: string, offset: number, y = 579) =>
+            (turn.x(id, (458 + offset * sign) / 900, y / 1200) * 900 - 458) * sign;
+          const centre = x("lip0", 0);
+          expect(x("lip1", 0)).toBe(centre);
+          expect(centre).toBeGreaterThan(previous);
+          expect(centre - previous).toBeLessThan(3);
+          previous = centre;
+          if (angle === 45) {
+            const far = x("lip0", 34) - centre;
+            const near = centre - x("lip0", -34);
+            expect(far / near).toBeGreaterThan(.5);
+            expect(far / near).toBeLessThan(.7);
+            expect(centre).toBeGreaterThan(x("face", -2 * sign, 647) + 10);
+            expect(centre).toBeLessThan(x("lip0", 0, 540) - 4);
+          }
+        }
+      }
+    }
+  });
+
+  it("侧转时保留微笑层鼻尖，开口层仅影响嘴部", () => {
+    expect(asaeV2(0, 0).mouth("lip0", 1, 0)).toBeUndefined();
+    for (const angle of [-45, -15, 15, 45]) {
+      const turn = asaeV2(angle, 0);
+      for (const open of [0, .1, .25, .5, 1]) {
+        const smile = turn.mouth("lip0", open, 0)!;
+        const speech = turn.mouth("lip1", open, 1)!;
+        expect(smile.closedMotion).toBe(0);
+        expect(smile.alpha(540 / 1200)).toBe(1);
+        expect(speech.alpha(549 / 1200)).toBe(0);
+        expect(smile.alpha(580 / 1200) + speech.alpha(580 / 1200)).toBeCloseTo(1);
+        if (open === 0 || open === 1) expect(speech.alpha(580 / 1200)).toBe(open);
+      }
+    }
+  });
+
   it("各档共享眼眶与裁剪投影，闭眼层经过鼻梁处保持单调", () => {
     for (const { x, y } of inspectionGrid(v2).poses) {
       const turn = asaeV2(x, y);

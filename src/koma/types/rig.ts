@@ -20,7 +20,7 @@ export type PartRole =
 
 export interface RigParams {
   // Head / Face Angle (Live2D ParamAngleX/Y/Z)
-  angleX: number; // -30 .. 30
+  angleX: number; // -30 .. 30, calibrated Asae -45 .. 45
   angleY: number; // -30 .. 30
   angleZ: number; // -30 .. 30
 
@@ -104,6 +104,7 @@ export interface AvatarModel {
   createdAt: number;
   modelNote?: string;
   hairPerspective?: boolean;
+  turnProfile?: "asae-45-v1" | "asae-45-v2";
 }
 
 export interface PhysicsState {

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { decodeKomaImage } from "../koma/archive";
 import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
 import { Live2DWebGLRenderer } from "../koma/engine/live2dRenderer";
-import { calibratedZip, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, poses, type Change, type RigSource } from "../koma/inspection";
+import { calibratedZip, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, inspectionGrid, type Change, type RigSource } from "../koma/inspection";
 import { faceCamera, inspectionPack, moveTexture } from "../koma/inspection-render";
 import { downloadExport } from "../storage";
 import { Modal } from "../views/Modal";
@@ -69,8 +69,10 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
   const { renderer, canvas, failure } = useStage(source);
   const [changes, setChanges] = useState(new Map<string, Change>());
   const [index, setIndex] = useState(0);
-  const [pose, setPose] = useState(poses[12]);
+  const { poses, center, columns, limit } = inspectionGrid(model.turnProfile);
+  const [pose, setPose] = useState(center);
   const [motion, setMotion] = useState(false);
+  const [gaze, setGaze] = useState(0);
   const [gazeOnly, setGazeOnly] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [dark, setDark] = useState(false);
@@ -101,11 +103,14 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     let frame = 0;
     const draw = (now: number) => {
       start ??= now;
-      const params = motion ? inspectionMotion((now - start) / 1000) : inspectionPose(pose.x, pose.y, closed, talking);
+      const params = motion ? inspectionMotion((now - start) / 1000, model.turnProfile)
+        : inspectionPose(pose.x, pose.y, closed, talking, model.turnProfile);
       if (gazeOnly && !motion) {
         params.angleX = params.angleY = 0;
-        params.eyeBallX = pose.x / 18;
+        params.eyeBallX = pose.x / limit;
         params.eyeBallY = pose.y / 12;
+      } else if (!motion && model.turnProfile === "asae-45-v2") {
+        params.eyeBallX = gaze;
       }
       if (motion) stepPhysics(physics, params, (now - (previous ?? now)) / 1000, true);
       previous = now;
@@ -119,7 +124,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     if (motion) frame = requestAnimationFrame(draw);
     else draw(performance.now());
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [canvas, renderer, failure, model, mesh, part, changes, pose, closed, talking, motion, zoom, busy, solo, gazeOnly]);
+  }, [canvas, renderer, failure, model, mesh, part, changes, pose, closed, talking, motion, zoom, busy, solo, gazeOnly, gaze, limit]);
 
   function close() {
     if (busy) return;
@@ -177,12 +182,13 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
           {toggle("连续试播", !solo && motion, v => { setSolo(false); setMotion(v); })}
           {toggle("脸部特写", !solo && zoom, v => { setSolo(false); setZoom(v); })}
           {toggle("深色底", dark, setDark)}
-          {toggle("逐层头发透视", perspective, v => { setPerspective(v); setSaved(false); setSolo(false); })}
+          {toggle(model.turnProfile ? "俯仰时加强头发透视" : "逐层头发透视", perspective, v => { setPerspective(v); setSaved(false); setSolo(false); })}
         </div>
+        {model.turnProfile && <p>浅江常 · {model.turnProfile === "asae-45-v2" ? "V2 注视镜头" : "转头实验"} · 日常 X ±30 · 预检 X ±45 / Y ±12</p>}
         <div className="rig-angle">
-          <div className="rig-grid" aria-label="5×5 转头方向">
+          <div className="rig-grid" style={{ gridTemplateColumns: `repeat(${columns}, 28px)` }} aria-label={`${columns}×5 转头方向`}>
             {poses.map(p => <button type="button" key={p.x + "/" + p.y} aria-label={`X ${p.x} Y ${p.y}`}
-              aria-pressed={!solo && !motion && pose === p} onClick={() => { setSolo(false); setMotion(false); setPose(p); }}>{p === poses[12] ? "正" : "·"}</button>)}
+              aria-pressed={!solo && !motion && pose === p} onClick={() => { setSolo(false); setMotion(false); setPose(p); }}>{p === center ? "正" : "·"}</button>)}
           </div>
           <div>
             <strong>{solo ? "单层原图" : motion ? "12 秒循环" : `X ${pose.x}  ·  Y ${pose.y}`}</strong>
@@ -194,6 +200,13 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
             </div>
           </div>
         </div>
+        {model.turnProfile === "asae-45-v2" && !motion && !solo && !gazeOnly && <div className="rig-actions">
+          <label>独立视线
+            <input type="range" min="-1" max="1" step=".01" value={gaze} onChange={e => setGaze(Number(e.target.value))} />
+          </label>
+          <button type="button" onClick={() => setGaze(0)}>看镜头</button>
+          <p>仅供预览，导出默认看镜头。</p>
+        </div>}
         <label>校准图层 · 每次移动 1 px
           <select value={index} onChange={e => setIndex(Number(e.target.value))}>
             {model.parts.map((p, i) => <option key={p.id} value={i}>{changes.has(p.imageUrl) ? "＊" : ""}{p.visible ? "" : "隐藏 · "}{String(p.name || p.id)} · {p.role}</option>)}
@@ -221,8 +234,8 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
         <div className="rig-actions">
           <button type="button" onClick={() => run(async () => {
             const pack = await inspectionPack(renderer!, canvas.current!, model, changes);
-            if (await downloadExport(pack, title + "-预检.zip", "zip")) setStatus("已导出 5×5 对照图和图层清单。");
-          })}>导出 5×5 对照包</button>
+            if (await downloadExport(pack, title + "-预检.zip", "zip")) setStatus(`已导出 ${columns}×5 对照图和图层清单。`);
+          })}>导出 {columns}×5 对照包</button>
           <button type="button" onClick={() => run(async () => {
             if (await downloadExport(build(), title + "-KomaRig.zip", "zip")) {
               setSaved(true);

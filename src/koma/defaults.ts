@@ -1,4 +1,25 @@
-import type { RigParams, AvatarLandmarks } from "./types/rig";
+import type { RigParams, AvatarLandmarks, AvatarModel } from "./types/rig";
+
+const gazeY = (y: number) => y / 16;
+// Preserve the original pointer response near centre. At either edge
+// the cubic reaches ±30 with zero slope. Inspection uses the full grid.
+function asaeLiveYaw(pointer: number) {
+  const x = Math.max(-1, Math.min(1, pointer));
+  return 15 * x * (3 - x * x);
+}
+
+const standardTurn = { liveYaw: (x: number, t: number) => 18 * x + Math.sin(t * .9) * 2, gazeY, gaze: (x: number) => x / 22 } as const;
+// Once the head turns, the eyes need only a small additional excursion.
+// Manual gaze remains independent of automatic head following.
+const wideTurn = { liveYaw: asaeLiveYaw, gazeY, gaze: (x: number) => .32 * Math.tanh(x / 18) } as const;
+
+const cameraTurn = { liveYaw: asaeLiveYaw, gazeY: () => 0, gaze: () => 0 } as const;
+
+// Use the same gaze curve in live playback, preset poses and exports.
+export function turnSettings(profile: AvatarModel["turnProfile"]) {
+  if (profile === "asae-45-v2") return cameraTurn;
+  return profile === "asae-45-v1" ? wideTurn : standardTurn;
+}
 
 export const DEFAULT_RIG_PARAMS: RigParams = {
   angleX: 0,

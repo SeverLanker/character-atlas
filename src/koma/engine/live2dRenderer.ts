@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import { portraitTurn } from './portraitTurn';
 import { asaeV2 } from './asaeV2';
 import { asaeTurn, asaeLashShader } from './asaeTurn';
 import { hairWarp } from './hairWarp';
@@ -636,7 +637,11 @@ export class Live2DWebGLRenderer {
     // Lookup sclera textures for Live2D Clipping Mask (eye_l_pupil -> eye_l, eye_r_pupil -> eye_r)
     let eyeLTex: WebGLTexture | null = null;
     let eyeRTex: WebGLTexture | null = null;
-    if (model.turnProfile === 'asae-45-v2') {
+    const portrait = model.turnProfile === 'portrait-v1' ? model.portraitCalibration : undefined;
+    if (portrait) {
+      eyeLTex = this.partCache.get(portrait.leftMask)?.texture ?? null;
+      eyeRTex = this.partCache.get(portrait.rightMask)?.texture ?? null;
+    } else if (model.turnProfile === 'asae-45-v2') {
       // The sclera, lashes and hidden clip share a role. Select the aperture
       // explicitly, even after layers are reordered or a texture is replaced.
       eyeLTex = this.partCache.get('l_clip')?.texture ?? null;
@@ -649,7 +654,8 @@ export class Live2DWebGLRenderer {
     }
 
     // Build unified Atelier 3x3 Live2D Parent Warp Cage (restrained, zero-distortion head curve)
-    const calibrated = model.turnProfile === 'asae-45-v2' ? asaeV2(params.angleX, params.angleY) : undefined;
+    const calibrated = portrait ? portraitTurn(model, portrait, params.angleX, params.angleY)
+      : model.turnProfile === 'asae-45-v2' ? asaeV2(params.angleX, params.angleY) : undefined;
     const wide = calibrated ?? (model.turnProfile === 'asae-45-v1' ? asaeTurn(params.angleX, params.angleY) : undefined);
     const ax = wide ? 0 : params.angleX / 30.0;
     const ay = params.angleY / 30.0;

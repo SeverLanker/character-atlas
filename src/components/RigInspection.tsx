@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { cameraGaze } from "../koma/defaults";
 import { decodeKomaImage } from "../koma/archive";
 import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
 import { Live2DWebGLRenderer } from "../koma/engine/live2dRenderer";
@@ -109,7 +110,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
         params.angleX = params.angleY = 0;
         params.eyeBallX = pose.x / limit;
         params.eyeBallY = pose.y / 12;
-      } else if (!motion && model.turnProfile === "asae-45-v2") {
+      } else if (!motion && cameraGaze(model.turnProfile)) {
         params.eyeBallX = gaze;
       }
       if (motion) stepPhysics(physics, params, (now - (previous ?? now)) / 1000, true);
@@ -184,7 +185,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
           {toggle("深色底", dark, setDark)}
           {toggle(model.turnProfile ? "俯仰时加强头发透视" : "逐层头发透视", perspective, v => { setPerspective(v); setSaved(false); setSolo(false); })}
         </div>
-        {model.turnProfile && <p>浅江常 · {model.turnProfile === "asae-45-v2" ? "V2 注视镜头" : "转头实验"} · 日常 X ±30 · 预检 X ±45 / Y ±12</p>}
+        {model.turnProfile && <p>{model.turnProfile === "portrait-v1" ? "角色校准 · 注视镜头" : cameraGaze(model.turnProfile) ? "浅江常 · V2 注视镜头" : "浅江常 · 转头实验"} · 日常 X ±30 · 预检 X ±45 / Y ±12</p>}
         <div className="rig-angle">
           <div className="rig-grid" style={{ gridTemplateColumns: `repeat(${columns}, 28px)` }} aria-label={`${columns}×5 转头方向`}>
             {poses.map(p => <button type="button" key={p.x + "/" + p.y} aria-label={`X ${p.x} Y ${p.y}`}
@@ -200,7 +201,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
             </div>
           </div>
         </div>
-        {model.turnProfile === "asae-45-v2" && !motion && !solo && !gazeOnly && <div className="rig-actions">
+        {cameraGaze(model.turnProfile) && !motion && !solo && !gazeOnly && <div className="rig-actions">
           <label>独立视线
             <input type="range" min="-1" max="1" step=".01" value={gaze} onChange={e => setGaze(Number(e.target.value))} />
           </label>

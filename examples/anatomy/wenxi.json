@@ -1,0 +1,419 @@
+{
+  "id": "atlas-studies-wenxi-01",
+  "name": "闻汐",
+  "defaultVersionId": "3b774377-c641-4e57-b9a7-181a72af1c3e",
+  "collection": "白塔手稿",
+  "favorite": false,
+  "accent": "#53695c",
+  "createdAt": "2026-12-12T12:48:31.052Z",
+  "updatedAt": "2026-12-12T12:48:31.052Z",
+  "versions": [
+    {
+      "id": "3b774377-c641-4e57-b9a7-181a72af1c3e",
+      "name": "校准之夜",
+      "date": "雾历 214 年 · 霜月",
+      "note": "第七次进塔前的例行检查。",
+      "profile": {
+        "basics": {
+          "name": "闻汐",
+          "alias": "",
+          "age": "29",
+          "gender": "女",
+          "species": "人类",
+          "occupation": "潮汐钟修复师",
+          "affiliation": "白塔校时局",
+          "height": "171 cm",
+          "weight": "",
+          "blood": "",
+          "birthday": "",
+          "birthplace": "",
+          "residence": "",
+          "measurements": "",
+          "code": "AT-033"
+        },
+        "portrait": "builtin:2",
+        "quote": "钟摆每偏一格，海面就多出一条归途。",
+        "summary": "白塔在大雾中为船只校时。三年前，闻汐替停摆的母钟装上一枚新心轴，从此再也没有离开过这座塔。",
+        "personality": "",
+        "appearance": "",
+        "background": "",
+        "events": [],
+        "relationships": [],
+        "customFields": [],
+        "attributes": [],
+        "display": {
+          "hideEmpty": true,
+          "hiddenBasics": []
+        },
+        "skills": [],
+        "items": [],
+        "gallery": [],
+        "conditions": [
+          {
+            "id": "tide",
+            "title": "潮线纹",
+            "text": "三圈靛色潮线绕过指节，每完成一次校时就续上一笔。",
+            "area": "左手",
+            "partId": "ext_hand_l",
+            "category": "mark",
+            "preferredSide": "back",
+            "severity": "stable",
+            "summary": "第三圈",
+            "recordedAt": "霜月初七"
+          },
+          {
+            "id": "scar",
+            "title": "肩背索痕",
+            "text": "在风暴中拉住断裂的钟索，留下两道浅色伤痕。",
+            "area": "背部",
+            "partId": "ext_upper_back",
+            "category": "injury",
+            "severity": "notice",
+            "summary": "陈旧性损伤"
+          },
+          {
+            "id": "rib",
+            "title": "胸廓固定环",
+            "text": "第三根肋骨保留一枚铜环。钟声过响时，环扣会产生细小的共振。",
+            "area": "胸部",
+            "partId": "skel_ribcage",
+            "category": "implant",
+            "severity": "stable",
+            "integrity": {
+              "label": "稳固度",
+              "current": 94,
+              "max": 100
+            }
+          },
+          {
+            "id": "foot",
+            "title": "脚踝旧伤",
+            "text": "长时间攀梯时需要额外支撑。",
+            "area": "右脚",
+            "partId": "ext_foot_r",
+            "category": "injury",
+            "severity": "notice",
+            "summary": "轻微酸痛"
+          }
+        ],
+        "statusNote": "在码头登记的勘验手记。左手能分辨齿轮的细微颤动。",
+        "bodyImages": {
+          "front": "",
+          "back": "",
+          "layered": true,
+          "heartRateBpm": 68,
+          "template": "female"
+        }
+      },
+      "secret": {
+        "enabled": true,
+        "label": "白塔 · 机芯记录",
+        "theme": "clinical",
+        "trigger": "name",
+        "overrides": {
+          "bodyImages": {
+            "front": "",
+            "back": "",
+            "layered": true,
+            "heartRateBpm": 84,
+            "template": "female"
+          },
+          "statusNote": "母钟的另一半机芯仍在胸腔里。校时员只听见一次心跳，记录仪却留下两道波形。",
+          "conditions": [
+            {
+              "id": "heart",
+              "title": "黄铜代偿心脏",
+              "area": "胸部",
+              "partId": "visc_heart",
+              "category": "implant",
+              "severity": "stable",
+              "text": "以潮汐作为发条动力。心音比塔钟慢半拍。",
+              "integrity": {
+                "current": 72,
+                "max": 100,
+                "label": "同步率"
+              },
+              "tags": [
+                "黄铜",
+                "人工器官"
+              ]
+            },
+            {
+              "id": "tick",
+              "title": "逆拍",
+              "area": "胸部",
+              "partId": "visc_heart",
+              "category": "pathology",
+              "severity": "danger",
+              "text": "每逢满潮，第二枚擒纵轮会短暂逆转。",
+              "pinOffset": {
+                "x": 0.6,
+                "y": -0.65
+              },
+              "summary": "满潮时失步",
+              "recordedAt": "霜月初九"
+            },
+            {
+              "id": "rib",
+              "title": "胸廓固定环",
+              "text": "第三根肋骨保留一枚铜环。钟声过响时，环扣会产生细小的共振。",
+              "area": "胸部",
+              "partId": "skel_ribcage",
+              "category": "implant",
+              "severity": "stable",
+              "integrity": {
+                "label": "稳固度",
+                "current": 94,
+                "max": 100
+              }
+            },
+            {
+              "id": "core",
+              "title": "潮汐炉心",
+              "area": "躯干",
+              "partId": "visc_core",
+              "category": "trait",
+              "severity": "notice",
+              "text": "刻有旧港坐标的六角晶体。每当大雾遮住灯塔，它就开始发光。",
+              "integrity": {
+                "current": 38,
+                "max": 80,
+                "label": "储能"
+              }
+            },
+            {
+              "id": "tide",
+              "title": "潮线纹",
+              "text": "三圈靛色潮线绕过指节，每完成一次校时就续上一笔。",
+              "area": "左手",
+              "partId": "ext_hand_l",
+              "category": "mark",
+              "preferredSide": "back",
+              "severity": "stable",
+              "summary": "第三圈",
+              "recordedAt": "霜月初七"
+            },
+            {
+              "id": "scar",
+              "title": "肩背索痕",
+              "text": "在风暴中拉住断裂的钟索，留下两道浅色伤痕。",
+              "area": "背部",
+              "partId": "ext_upper_back",
+              "category": "injury",
+              "severity": "notice",
+              "summary": "陈旧性损伤"
+            },
+            {
+              "id": "foot",
+              "title": "脚踝旧伤",
+              "text": "长时间攀梯时需要额外支撑。",
+              "area": "右脚",
+              "partId": "ext_foot_r",
+              "category": "injury",
+              "severity": "notice",
+              "summary": "轻微酸痛"
+            }
+          ]
+        }
+      },
+      "createdAt": "2026-12-12T12:48:31.052Z",
+      "updatedAt": "2026-12-12T12:48:31.052Z"
+    },
+    {
+      "id": "631ec443-1fc0-44c3-946a-6463bad3d621",
+      "name": "潮汐归位",
+      "date": "雾历 215 年 · 春汛",
+      "note": "第七次进塔前的例行检查。",
+      "profile": {
+        "basics": {
+          "name": "闻汐",
+          "alias": "",
+          "age": "29",
+          "gender": "女",
+          "species": "人类",
+          "occupation": "潮汐钟修复师",
+          "affiliation": "白塔校时局",
+          "height": "171 cm",
+          "weight": "",
+          "blood": "",
+          "birthday": "",
+          "birthplace": "",
+          "residence": "",
+          "measurements": "",
+          "code": "AT-033"
+        },
+        "portrait": "builtin:2",
+        "quote": "钟摆每偏一格，海面就多出一条归途。",
+        "summary": "白塔在大雾中为船只校时。三年前，闻汐替停摆的母钟装上一枚新心轴，从此再也没有离开过这座塔。",
+        "personality": "",
+        "appearance": "",
+        "background": "",
+        "events": [],
+        "relationships": [],
+        "customFields": [],
+        "attributes": [],
+        "display": {
+          "hideEmpty": true,
+          "hiddenBasics": []
+        },
+        "skills": [],
+        "items": [],
+        "gallery": [],
+        "conditions": [
+          {
+            "id": "tide",
+            "title": "潮线纹",
+            "text": "三圈靛色潮线绕过指节，每完成一次校时就续上一笔。",
+            "area": "左手",
+            "partId": "ext_hand_l",
+            "category": "mark",
+            "preferredSide": "back",
+            "severity": "stable",
+            "summary": "第三圈",
+            "recordedAt": "霜月初七"
+          },
+          {
+            "id": "scar",
+            "title": "肩背索痕",
+            "text": "在风暴中拉住断裂的钟索，留下两道浅色伤痕。",
+            "area": "背部",
+            "partId": "ext_upper_back",
+            "category": "injury",
+            "severity": "notice",
+            "summary": "陈旧性损伤"
+          },
+          {
+            "id": "rib",
+            "title": "胸廓固定环",
+            "text": "第三根肋骨保留一枚铜环。钟声过响时，环扣会产生细小的共振。",
+            "area": "胸部",
+            "partId": "skel_ribcage",
+            "category": "implant",
+            "severity": "stable",
+            "integrity": {
+              "label": "稳固度",
+              "current": 94,
+              "max": 100
+            }
+          },
+          {
+            "id": "foot",
+            "title": "脚踝旧伤",
+            "text": "长时间攀梯时需要额外支撑。",
+            "area": "右脚",
+            "partId": "ext_foot_r",
+            "category": "injury",
+            "severity": "notice",
+            "summary": "轻微酸痛"
+          }
+        ],
+        "statusNote": "在码头登记的勘验手记。左手能分辨齿轮的细微颤动。",
+        "bodyImages": {
+          "front": "",
+          "back": "",
+          "layered": true,
+          "heartRateBpm": 68,
+          "template": "female"
+        }
+      },
+      "secret": {
+        "enabled": true,
+        "label": "白塔 · 机芯记录",
+        "theme": "clinical",
+        "trigger": "name",
+        "overrides": {
+          "bodyImages": {
+            "front": "",
+            "back": "",
+            "layered": true,
+            "heartRateBpm": 64,
+            "template": "female"
+          },
+          "statusNote": "新制的簧片消除了逆拍。两枚机芯重新同调，表盘上的指针第一次同时越过午夜。",
+          "conditions": [
+            {
+              "id": "heart",
+              "title": "黄铜代偿心脏",
+              "area": "胸部",
+              "partId": "visc_heart",
+              "category": "implant",
+              "severity": "stable",
+              "text": "以潮汐作为发条动力。心音比塔钟慢半拍。",
+              "integrity": {
+                "current": 98,
+                "max": 100,
+                "label": "同步率"
+              },
+              "tags": [
+                "黄铜",
+                "人工器官"
+              ]
+            },
+            {
+              "id": "rib",
+              "title": "胸廓固定环",
+              "text": "第三根肋骨保留一枚铜环。钟声过响时，环扣会产生细小的共振。",
+              "area": "胸部",
+              "partId": "skel_ribcage",
+              "category": "implant",
+              "severity": "stable",
+              "integrity": {
+                "label": "稳固度",
+                "current": 94,
+                "max": 100
+              }
+            },
+            {
+              "id": "core",
+              "title": "潮汐炉心",
+              "area": "躯干",
+              "partId": "visc_core",
+              "category": "trait",
+              "severity": "notice",
+              "text": "刻有旧港坐标的六角晶体。每当大雾遮住灯塔，它就开始发光。",
+              "integrity": {
+                "current": 38,
+                "max": 80,
+                "label": "储能"
+              }
+            },
+            {
+              "id": "tide",
+              "title": "潮线纹",
+              "text": "三圈靛色潮线绕过指节，每完成一次校时就续上一笔。",
+              "area": "左手",
+              "partId": "ext_hand_l",
+              "category": "mark",
+              "preferredSide": "back",
+              "severity": "stable",
+              "summary": "第三圈",
+              "recordedAt": "霜月初七"
+            },
+            {
+              "id": "scar",
+              "title": "肩背索痕",
+              "text": "在风暴中拉住断裂的钟索，留下两道浅色伤痕。",
+              "area": "背部",
+              "partId": "ext_upper_back",
+              "category": "injury",
+              "severity": "notice",
+              "summary": "陈旧性损伤"
+            },
+            {
+              "id": "foot",
+              "title": "脚踝旧伤",
+              "text": "长时间攀梯时需要额外支撑。",
+              "area": "右脚",
+              "partId": "ext_foot_r",
+              "category": "injury",
+              "severity": "notice",
+              "summary": "轻微酸痛"
+            }
+          ]
+        }
+      },
+      "createdAt": "2026-12-12T12:48:31.056Z",
+      "updatedAt": "2026-12-12T12:48:31.056Z"
+    }
+  ]
+}

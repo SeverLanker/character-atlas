@@ -37,11 +37,11 @@ export function BodyImageEditor({ images = emptyImages, context, hidden, onChang
       const ref = await onUpload(image);
       if (!mounted.current) return;
       const latest = current.current;
-      if (latest.context !== before.context || (["front", "back", "frontMap", "backMap", "display", "model"] as const).some(k => latest.images[k] !== before.images[k])) {
+      if (latest.context !== before.context || (["front", "back", "frontMap", "backMap", "display", "model", "layered"] as const).some(k => latest.images[k] !== before.images[k])) {
         setMessage("身体图或当前档案已变化，未覆盖新内容，请重新选择图片。"); return;
       }
       const patch = action === "split" ? { [key]: ref } : { [side]: ref, [key]: undefined };
-      latest.onChange({ ...latest.images, ...patch, display: "image", model: undefined });
+      latest.onChange({ ...latest.images, ...patch, display: "image", model: undefined, layered: undefined });
       setMessage(label + (action === "split" ? "分区已保存，可在人体图谱点选部位。" : "图已更新。"));
     } catch (error) {
       if (mounted.current) setMessage((action === "upload" ? "上传失败：" : "处理失败：") + (error instanceof Error ? error.message : String(error)));
@@ -68,9 +68,22 @@ export function BodyImageEditor({ images = emptyImages, context, hidden, onChang
     </details>
     <fieldset disabled={busy} className="body-image-fields" aria-busy={busy}>
       <legend className="sr-only">替换正面与背面图片</legend>
-      <label className="field body-image-style"><span>身体图样式</span><select value={images.model ? "model" : images.display ?? "image"} onChange={event => onChange(event.target.value === "model" ? { ...images, model: "porcelain" } : { ...images, model: undefined, display: event.target.value as BodyImages["display"] })}>
-        <option value="image">自定义图片</option><option value="model">风格化 3D · 瓷质人体</option><option value="diagram">SVG 人体示意（备用）</option>
+      <label className="field body-image-style"><span>身体图样式</span><select value={images.layered ? "layered" : images.model ? "model" : images.display ?? "image"} onChange={event => {
+          const style = event.target.value;
+          if (style === "layered") onChange({ ...images, layered: true });
+          else onChange({ ...images, layered: undefined, model: style === "model" ? "porcelain" : undefined,
+            display: style === "model" ? images.display : style as BodyImages["display"] });
+        }}>
+        <option value="image">自定义图片</option><option value="layered">分层人体图谱 · 解剖手稿</option><option value="model">风格化 3D · 瓷质人体</option><option value="diagram">SVG 人体示意（备用）</option>
       </select><small>3D 支持旋转和部位选择；切换样式会保留图片。SVG 可作备用。</small></label>
+      {images.layered && <div className="anatomy-fields">
+        <label className="field"><span>图谱模板</span><select value={images.template ?? ""} onChange={e => onChange({ ...images, template: (e.target.value || undefined) as BodyImages["template"] })}>
+          <option value="">自动 · 体型或性别</option><option value="female">女性</option><option value="male">男性</option>
+        </select></label>
+        <label className="field"><span>动画心率（BPM）</span><input type="number" min="0" max="300" placeholder="68" value={images.heartRateBpm ?? ""}
+          onChange={e => onChange({ ...images, heartRateBpm: e.target.value ? Math.min(300, Math.max(0, e.target.valueAsNumber)) : undefined })}/></label>
+        <small>图谱使用示意体型。性别未匹配时默认女性，可手动指定。心率为 0 时停搏，留空按 68 播放。</small>
+      </div>}
       {(["front", "back"] as const).map(side => {
         const label = side === "front" ? "正面" : "背面";
         return <div className="body-image-slot" key={side}>

@@ -1,3 +1,4 @@
+import { details } from "../anatomy";
 import { zipSync, strToU8 } from "fflate";
 import { basicLabels, defaultVersion, effectiveProfile, visibleBasic, type Basics, type Character, type Library, type Profile, type Version } from "../model";
 import { characteristicLabels, derivedValues, isSelectedSkill, skillValue, thresholds, type Characteristic } from "../coc";
@@ -145,9 +146,9 @@ function sectionList(library: Library, o: MarkdownOptions): Section[] {
     { key: "conditions", render: (p, h) => {
       const sev = { stable: "状态稳定", notice: "需要关注", danger: "重点观察" } as const;
       const note = p.statusNote.trim() ? escapeBlock(p.statusNote) + "\n\n" : "";
-      const rows = p.conditions.filter((c) => c.title.trim() || c.text.trim());
+      const rows = p.conditions.filter((c) => c.title.trim() || c.text.trim() || details(c));
       if (!note && !rows.length) return "";
-      return `${h} 身体状态\n\n${note}` + (rows.length ? "| 部位 | 状态 | 级别 | 说明 |\n| --- | --- | --- | --- |\n" + rows.map((c) => `| ${escapeCell(c.area || "—")} | ${escapeCell(c.title)} | ${sev[c.severity]} | ${escapeCell(c.text)} |`).join("\n") + "\n" : "");
+      return `${h} 身体状态\n\n${note}` + (rows.length ? "| 部位 | 状态 | 级别 | 说明 |\n| --- | --- | --- | --- |\n" + rows.map((c) => `| ${escapeCell(c.area || "—")} | ${escapeCell(c.title)} | ${sev[c.severity]} | ${escapeCell([details(c), c.text].filter(Boolean).join(" · "))} |`).join("\n") + "\n" : "");
     } },
     { key: "body", render: (p, h) => {
       const b = p.body; if (!b) return "";
@@ -160,7 +161,8 @@ function sectionList(library: Library, o: MarkdownOptions): Section[] {
     { key: "bodyImages", render: (p, h) => {
       if (!p.bodyImages) return "";
       const imgs = [image(p.bodyImages.front, "身体正面", o), image(p.bodyImages.back, "身体背面", o)].filter(Boolean).join("\n\n");
-      return `${h} 身体图\n\n${imgs || "未设置可导出的正／背面图。"}\n`;
+      const plate = p.bodyImages.layered ? "分层人体图谱 · " + (p.bodyImages.template === "male" ? "男性" : p.bodyImages.template === "female" ? "女性" : "自动模板") + (p.bodyImages.heartRateBpm === undefined ? "" : " · " + p.bodyImages.heartRateBpm + " BPM") + "\n\n" : "";
+      return `${h} 身体图\n\n${plate}${imgs || "未设置可导出的正／背面图。"}\n`;
     } },
   ];
 }

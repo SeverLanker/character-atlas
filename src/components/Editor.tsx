@@ -1,5 +1,6 @@
 import type { HistoryAction } from "../useLibraryHistory";
 import { CatalogPicker } from "./LibraryPicker";
+import { AnatomyFieldsEditor } from "./AnatomyFieldsEditor";
 import { BodyImport } from "./BodyImport";
 import { BodyImageEditor } from "./BodyImageEditor";
 import { RelationshipEditor } from "./Relationships";
@@ -185,6 +186,7 @@ type ListField<T> = {
 function ListEditor<T extends { id: string }>({
   title,
   items,
+  extra,
   fields,
   add,
   onAdd,
@@ -193,6 +195,7 @@ function ListEditor<T extends { id: string }>({
 }: {
   title: string;
   items: T[];
+  extra?: (row: T, change: (value: T) => void) => React.ReactNode;
   fields: ListField<T>[];
   add: () => T;
   onAdd?: () => void;
@@ -268,6 +271,7 @@ function ListEditor<T extends { id: string }>({
               </label>
             );
           })}
+          {extra?.(row, next => onChange(items.map(item => item.id === row.id ? next : item)))}
         </div>
       ))}
       {!items.length && (
@@ -747,6 +751,7 @@ export function Editor(props: EditorProps) {
                   <ListEditor
                     title="身体状态"
                     items={p.conditions}
+                    extra={(row, change) => <AnatomyFieldsEditor row={row} change={change} />}
                     fields={[
                       ...textFields,
                       {

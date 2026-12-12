@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { openKomaArchive, decodeKomaImage } from "../koma/archive";
-import { DEFAULT_RIG_PARAMS } from "../koma/defaults";
+import { DEFAULT_RIG_PARAMS, turnSettings } from "../koma/defaults";
 import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
 import { Live2DWebGLRenderer } from "../koma/engine/live2dRenderer";
 import { readAsset } from "../storage";
@@ -36,6 +36,7 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
       }
       setHasMouth(model.parts.some(part => part.role === "mouth_open" && part.visible));
       const params = { ...DEFAULT_RIG_PARAMS, cheekBlush: 0 };
+      const { limit, gazeScale } = turnSettings(model.turnProfile);
       const physics = createInitialPhysicsState();
       const startTime = performance.now();
       let previous = startTime;
@@ -45,10 +46,12 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
         const dt = Math.min((now - previous) / 1000, 0.05);
         previous = now;
         const ease = 1 - Math.exp(-dt * 8);
-        params.angleX += (target.current.x * 18 + Math.sin(t * 0.9) * 2 - params.angleX) * ease;
+        const yaw = target.current.x * limit;
+        const aim = model.turnProfile ? Math.max(-limit, Math.min(limit, yaw)) : yaw + Math.sin(t * 0.9) * 2;
+        params.angleX += (aim - params.angleX) * ease;
         params.angleY += (target.current.y * 12 - params.angleY) * ease;
         params.angleZ = Math.sin(t * 0.7) * 1.6;
-        params.eyeBallX = params.angleX / 22;
+        params.eyeBallX = params.angleX / gazeScale;
         params.eyeBallY = params.angleY / 16;
         params.eyeLOpen = params.eyeROpen = Math.min(1, Math.abs(t % 3.7 - 2.1) / 0.13);
         const talk = (now - talkStart.current) / 1600;

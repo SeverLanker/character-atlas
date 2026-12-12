@@ -1,4 +1,12 @@
-import type { RigParams, AvatarLandmarks } from "./types/rig";
+import type { RigParams, AvatarLandmarks, AvatarModel } from "./types/rig";
+
+const standardTurn = { limit: 18, gazeScale: 22 } as const;
+const wideTurn = { limit: 45, gazeScale: 57 } as const;
+
+// Use the same eye travel per degree in live playback, preset poses and exports.
+export function turnSettings(profile: AvatarModel["turnProfile"]) {
+  return profile === "asae-45-v1" ? wideTurn : standardTurn;
+}
 
 export const DEFAULT_RIG_PARAMS: RigParams = {
   angleX: 0,

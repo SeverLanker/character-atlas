@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import { asaeTurn } from './asaeTurn';
 import { hairWarp } from './hairWarp';
 import type { AvatarLandmarks, AvatarModel, PhysicsState, RectNorm, RigParams, RigPart } from '../types/rig';
 
@@ -622,7 +623,8 @@ export class Live2DWebGLRenderer {
     }
 
     // Build unified Atelier 3x3 Live2D Parent Warp Cage (restrained, zero-distortion head curve)
-    const ax = params.angleX / 30.0;
+    const wide = model.turnProfile === 'asae-45-v1' ? asaeTurn(params.angleX, params.angleY) : undefined;
+    const ax = wide ? 0 : params.angleX / 30.0;
     const ay = params.angleY / 30.0;
     const headCage = buildHeadWarpCage(model.landmarks, ax, ay, 0.62);
 
@@ -632,7 +634,7 @@ export class Live2DWebGLRenderer {
       const shouldDrawBlush =
         model.createdWith === 'local-smart' ? params.cheekBlush > 0.25 : params.cheekBlush > 0.02;
       if (!blushDrawn && part.zIndex > 45 && shouldDrawBlush) {
-        this.drawCheekBlush(model.landmarks, params, physics, headCage, aspect);
+        this.drawCheekBlush(model.landmarks, params, physics, headCage, aspect, wide);
         blushDrawn = true;
       }
 
@@ -650,7 +652,8 @@ export class Live2DWebGLRenderer {
         physics,
         headCage,
         aspect,
-        model.hairPerspective === true
+        model.hairPerspective === true,
+        wide
       );
       if (partOpacity <= 0.004) continue;
 
@@ -710,7 +713,7 @@ export class Live2DWebGLRenderer {
     const shouldDrawBlushEnd =
       model.createdWith === 'local-smart' ? params.cheekBlush > 0.25 : params.cheekBlush > 0.02;
     if (!blushDrawn && shouldDrawBlushEnd) {
-      this.drawCheekBlush(model.landmarks, params, physics, headCage, aspect);
+      this.drawCheekBlush(model.landmarks, params, physics, headCage, aspect, wide);
     }
   }
 
@@ -725,14 +728,15 @@ export class Live2DWebGLRenderer {
     phys: PhysicsState,
     headCage: HeadWarpCage,
     aspect: number,
-    perspective: boolean
+    perspective: boolean,
+    wide?: ReturnType<typeof asaeTurn>
   ): { opacity: number; maskOffset: [number, number] } {
     const base = gpu.basePos;
     const out = gpu.deformedPos;
     const vAlpha = gpu.vertexAlphas;
     const count = base.length / 2;
 
-    const ax = p.angleX / 30.0;
+    const ax = wide ? 0 : p.angleX / 30.0;
     const ay = p.angleY / 30.0;
     const azRad = ((p.angleZ * Math.PI) / 180.0) * 0.78;
     const bodyX = p.bodyAngleX / 10.0;
@@ -897,6 +901,11 @@ export class Live2DWebGLRenderer {
       }
 
       // 3) Unified Live2D 3x3 Parent Warp Cage + Calibrated Micro-Parallax + Isotropic Head Roll
+      if (wide) {
+        const projectedX = wide.x(part.id, x, y);
+        y = wide.y(part.id, x, y);
+        x = projectedX;
+      }
       if (headBlend > 0.001) {
         evalHeadWarpCage(headCage, x, y, cageDelta);
         x += cageDelta[0] * headBlend;
@@ -983,7 +992,8 @@ export class Live2DWebGLRenderer {
     p: RigParams,
     phys: PhysicsState,
     headCage: HeadWarpCage,
-    aspect: number
+    aspect: number,
+    wide?: ReturnType<typeof asaeTurn>
   ): void {
     const gl = this.gl;
     const azRad = ((p.angleZ * Math.PI) / 180.0) * 0.78;
@@ -1011,9 +1021,11 @@ export class Live2DWebGLRenderer {
     const cageDelta: [number, number] = [0, 0];
 
     for (const c of cheeks) {
-      evalHeadWarpCage(headCage, c.x, c.y, cageDelta);
-      let cx = c.x + cageDelta[0];
-      let cy = c.y + cageDelta[1];
+      const cheekX = wide ? wide.x('face', c.x, c.y) : c.x;
+      const cheekY = wide ? wide.y('face', c.x, c.y) : c.y;
+      evalHeadWarpCage(headCage, cheekX, cheekY, cageDelta);
+      let cx = cheekX + cageDelta[0];
+      let cy = cheekY + cageDelta[1];
 
       const [rxH, ryH] = rotateIsotropic(cx, cy, lm.headPivot.x, lm.headPivot.y, cosH, sinH, aspect);
       cx = rxH;

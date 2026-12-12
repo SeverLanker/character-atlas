@@ -64,7 +64,12 @@ export function openKomaArchive(bytes: Uint8Array) {
     // Only the local ZIP entry is passed to the renderer.
     return { ...part, imageUrl: part.file } as unknown as RigPart;
   });
+  // Calibration follows front-03's artwork and layer IDs, never a display name.
+  const asae = manifest.turnProfile === "asae-45-v1" && manifest.id === "asae-front-03"
+    && width === 1260 && height === 1680
+    && ["face", "ears", "neck", "crown", "rear", "lock0", "lock1", "l_eye", "r_eye"].every(id => ids.has(id));
   const model: AvatarModel = {
+    turnProfile: asae ? "asae-45-v1" : undefined,
     hairPerspective: manifest.hairPerspective === true,
     width, height, parts: parts.sort((a, b) => a.zIndex - b.zIndex), landmarks: landmarks as unknown as AvatarModel["landmarks"],
     name: String(manifest.name ?? ""), id: String(manifest.id ?? ""), sourceImageUrl: "",

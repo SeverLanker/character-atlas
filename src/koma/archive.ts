@@ -65,6 +65,7 @@ export function openKomaArchive(bytes: Uint8Array) {
     return { ...part, imageUrl: part.file } as unknown as RigPart;
   });
   const model: AvatarModel = {
+    hairPerspective: manifest.hairPerspective === true,
     width, height, parts: parts.sort((a, b) => a.zIndex - b.zIndex), landmarks: landmarks as unknown as AvatarModel["landmarks"],
     name: String(manifest.name ?? ""), id: String(manifest.id ?? ""), sourceImageUrl: "",
     createdAt: 0, createdWith: manifest.createdWith === "local-smart" ? "local-smart" : "nano-banana-3",

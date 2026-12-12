@@ -1,4 +1,4 @@
-import { zipSync } from "fflate";
+import { strFromU8, strToU8, zipSync } from "fflate";
 import { openKomaArchive } from "./archive";
 import { DEFAULT_RIG_PARAMS } from "./defaults";
 import type { AvatarModel, RigParams } from "./types/rig";
@@ -16,7 +16,7 @@ export function inspectionPose(x: number, y: number, closed = false, talking = f
 
 // Cover all four corners, then hold centre for a blink and mouth change.
 export function inspectionMotion(seconds: number): RigParams {
-  const t = seconds % 12;
+  const t = Math.max(0, seconds) % 12;
   const path = [12, 0, 4, 24, 20, 12];
   const i = Math.min(4, Math.floor(t / 2));
   const a = poses[path[i]], b = poses[path[i + 1]];
@@ -61,9 +61,14 @@ export function checkReplacement(original: Uint8Array, next: Uint8Array) {
   }
 }
 
-// Keep original manifest bytes (including extension fields), cover and untouched textures.
-export function calibratedZip(source: RigSource, changes: Map<string, Change>) {
+// Change only the explicit switch. Keep extension fields, landmarks, cover and untouched textures.
+export function calibratedZip(source: RigSource, changes: Map<string, Change>, perspective = source.model.hairPerspective) {
   const files = { ...source.files };
+  if (perspective !== source.model.hairPerspective) {
+    const manifest = JSON.parse(strFromU8(files["rig.model.json"]));
+    manifest.hairPerspective = perspective;
+    files["rig.model.json"] = strToU8(JSON.stringify(manifest));
+  }
   for (const [path, change] of changes) files[path] = change.bytes;
   const bytes = zipSync(files, { level: 1 });
   checkedRig(bytes);

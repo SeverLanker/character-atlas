@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { decodeKomaImage } from "../koma/archive";
 import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
@@ -63,12 +63,15 @@ function Texture({ bytes }: { bytes: Uint8Array }) {
 }
 
 export function RigInspection({ source, original, onClose, onApply }: Props) {
-  const { model } = source;
+  const [perspective, setPerspective] = useState(!!source.model.hairPerspective);
+  const model = useMemo(() => ({ ...source.model, hairPerspective: perspective }), [source, perspective]);
+  const styleChanged = perspective !== !!source.model.hairPerspective;
   const { renderer, canvas, failure } = useStage(source);
   const [changes, setChanges] = useState(new Map<string, Change>());
   const [index, setIndex] = useState(0);
   const [pose, setPose] = useState(poses[12]);
   const [motion, setMotion] = useState(false);
+  const [gazeOnly, setGazeOnly] = useState(false);
   const [zoom, setZoom] = useState(false);
   const [dark, setDark] = useState(false);
   const [mesh, setMesh] = useState(false);
@@ -91,12 +94,20 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     if (!renderer || failure || solo) return;
     const el = canvas.current!;
     const physics = createInitialPhysicsState();
-    const start = performance.now();
-    let previous = start;
+    // The current RAF timestamp can precede performance.now() in this effect.
+    // Start the animation clock on its first frame so physics uses the same clock.
+    let start: number | undefined;
+    let previous: number | undefined;
     let frame = 0;
     const draw = (now: number) => {
+      start ??= now;
       const params = motion ? inspectionMotion((now - start) / 1000) : inspectionPose(pose.x, pose.y, closed, talking);
-      if (motion) stepPhysics(physics, params, (now - previous) / 1000, true);
+      if (gazeOnly && !motion) {
+        params.angleX = params.angleY = 0;
+        params.eyeBallX = pose.x / 18;
+        params.eyeBallY = pose.y / 12;
+      }
+      if (motion) stepPhysics(physics, params, (now - (previous ?? now)) / 1000, true);
       previous = now;
       renderer.resize(el.clientWidth, el.clientHeight, Math.min(devicePixelRatio, 2));
       const camera = zoom ? faceCamera(model, el.width, el.height) : { zoom: 1, panX: 0, panY: 0 };
@@ -105,13 +116,14 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     };
     const observer = new ResizeObserver(() => { if (!motion) draw(performance.now()); });
     observer.observe(el);
-    draw(start);
+    if (motion) frame = requestAnimationFrame(draw);
+    else draw(performance.now());
     return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [canvas, renderer, failure, model, mesh, part, changes, pose, closed, talking, motion, zoom, busy, solo]);
+  }, [canvas, renderer, failure, model, mesh, part, changes, pose, closed, talking, motion, zoom, busy, solo, gazeOnly]);
 
   function close() {
     if (busy) return;
-    if (changes.size && !saved) setDiscard(true);
+    if ((changes.size || styleChanged) && !saved) setDiscard(true);
     else onClose();
   }
   // Disabling the fieldset during a PNG encode can move focus onto the document.
@@ -146,7 +158,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
     setSaved(false);
   }
   function build() {
-    return changes.size ? calibratedZip(source, changes) : original;
+    return changes.size || styleChanged ? calibratedZip(source, changes, perspective) : original;
   }
   const toggle = (label: string, value: boolean, set: (v: boolean) => void) =>
     <button type="button" aria-pressed={value} onClick={() => set(!value)}>{label}</button>;
@@ -165,6 +177,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
           {toggle("连续试播", !solo && motion, v => { setSolo(false); setMotion(v); })}
           {toggle("脸部特写", !solo && zoom, v => { setSolo(false); setZoom(v); })}
           {toggle("深色底", dark, setDark)}
+          {toggle("逐层头发透视", perspective, v => { setPerspective(v); setSaved(false); setSolo(false); })}
         </div>
         <div className="rig-angle">
           <div className="rig-grid" aria-label="5×5 转头方向">
@@ -173,8 +186,9 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
           </div>
           <div>
             <strong>{solo ? "单层原图" : motion ? "12 秒循环" : `X ${pose.x}  ·  Y ${pose.y}`}</strong>
-            <p>{solo ? "查看未变形的纹理。点任一格回到合成画面。" : motion ? "四角转头、回正、眨眼与口型。点任一格定姿。" : "点格子检查转头。上仰下俯，中心回正。"}</p>
+            <p>{solo ? "查看未变形的纹理。点任一格回到合成画面。" : motion ? "四角转头、回正、眨眼与口型。点任一格定姿。" : gazeOnly ? "头部固定，点四角检查虹膜是否缺边。导出仍为转头对照。" : "点格子检查转头。上仰下俯，中心回正。"}</p>
             <div className="rig-actions">
+              {toggle("仅转眼", gazeOnly && !motion && !solo, v => { setGazeOnly(v); setZoom(true); setMotion(false); setSolo(false); })}
               {toggle("闭眼", !solo && !motion && closed, v => { setSolo(false); setMotion(false); setClosed(v); })}
               {toggle("张嘴", !solo && !motion && talking, v => { setSolo(false); setMotion(false); setTalking(v); })}
             </div>

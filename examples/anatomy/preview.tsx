@@ -12,7 +12,7 @@ import "../../src/styles/visual-refresh.css";
 import "../../src/styles/anatomy.css";
 import "./preview.css";
 
-const value: unknown = { schemaVersion: 2, characters: [sample] };
+const value: unknown = sample;
 validateLibrary(value);
 const character = value.characters[0];
 function Study() {

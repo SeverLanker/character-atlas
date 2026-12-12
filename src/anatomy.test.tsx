@@ -6,7 +6,8 @@ import { anatomy, heightOf, layer, levelOf, locate, partIds, targets, templateFo
 import { figure } from "./atlas/figure";
 import { pose } from "./atlas/rig";
 import { createCharacter, effectiveProfile, validateLibrary, type Condition, type Library } from "./model";
-import { exportBackup, restoreBackup, loadLibrary, saveLibrary } from "./storage";
+import sample from "../examples/anatomy/wenxi.json";
+import { parseLibraryImport, exportBackup, restoreBackup, loadLibrary, saveLibrary } from "./storage";
 import { characterToMarkdown } from "./export/markdown";
 import { buildSearchIndex } from "./search";
 import App from "./App";
@@ -30,6 +31,14 @@ function fixture() {
   const library: Library = { schemaVersion: 2, characters: [c] };
   return { library, c, v, p };
 }
+
+it("离线样例通过本地资料库的追加导入入口，完整保留两段剧情", () => {
+  const { library } = parseLibraryImport(new TextEncoder().encode(JSON.stringify(sample)), "闻汐-追加导入.json");
+  const [early, later] = library.characters[0].versions;
+  expect(early.profile.conditions.some(c => c.partId === "visc_core")).toBe(false);
+  expect(effectiveProfile(early, true).conditions.filter(c => c.partId === "visc_heart")).toHaveLength(2);
+  expect(effectiveProfile(later, true).conditions.filter(c => c.partId === "visc_heart")).toHaveLength(1);
+});
 
 it("33 个部位在男女正背均有对应的唯一图形，翻面互换画面左右而不交换角色左右", () => {
   expect(partIds).toHaveLength(33);

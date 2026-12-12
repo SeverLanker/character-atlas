@@ -1,3 +1,4 @@
+import { variantTrack } from "../koma/variant";
 import { useEffect, useRef, useState } from "react";
 import { openKomaArchive, decodeKomaImage } from "../koma/archive";
 import { DEFAULT_RIG_PARAMS } from "../koma/defaults";
@@ -7,6 +8,9 @@ import { readAsset } from "../storage";
 import { Portrait } from "./Portrait";
 
 export function KomaPlayer({ assetRef, living, label, controls = false }: { assetRef: string; living: boolean; label?: string; controls?: boolean }) {
+  const variant = useRef(false);
+  const [option, setOption] = useState("");
+  const [alternate, setAlternate] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef({ x: 0, y: 0 });
   const talkStart = useRef(-Infinity);
@@ -34,6 +38,10 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
         if (!active) return;
         renderer.addPart(part, img);
       }
+      const track = variantTrack(model.parts);
+      variant.current = false;
+      setAlternate(false);
+      setOption(track?.label ?? "");
       setHasMouth(model.parts.some(part => part.role === "mouth_open" && part.visible));
       const params = { ...DEFAULT_RIG_PARAMS, cheekBlush: 0 };
       const physics = createInitialPhysicsState();
@@ -54,6 +62,7 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
         const talk = (now - talkStart.current) / 1600;
         params.mouthOpenY = talk >= 0 && talk < 1 ? Math.abs(Math.sin(talk * Math.PI * 5)) * Math.sin(talk * Math.PI) : 0;
         params.breath = (Math.sin(t * 1.6) + 1) / 2;
+        track?.update(variant.current, t);
         stepPhysics(physics, params, dt, true);
         renderer.resize(el.clientWidth, el.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
         renderer.render(model, params, physics, { panX: 0, panY: 0, zoom: 1 }, { showMesh: false, highlightedPartId: null });
@@ -79,6 +88,11 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
         target.current = { x: 2 * (event.clientX - rect.left) / rect.width - 1, y: 1 - 2 * (event.clientY - rect.top) / rect.height };
       }}
       onPointerLeave={() => { target.current = { x: 0, y: 0 }; }} />}
+    {option && ready && living && !failed && <button type="button" className="button small" style={{position:"absolute", left:12, bottom:12, zIndex:3, pointerEvents:"auto"}} aria-pressed={alternate} onClick={event => {
+      event.stopPropagation();
+      variant.current = !variant.current;
+      setAlternate(variant.current);
+    }}>{alternate ? "恢复常态" : option}</button>}
     {controls && ready && living && !failed && hasMouth && <button type="button" className="button small koma-talk" onClick={() => { talkStart.current = performance.now(); }}>试播口型</button>}
     {failed && <small className="mavatar-fallback-badge">已显示静态原画</small>}
   </div>;

@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import { hairWarp } from './hairWarp';
 import type { AvatarLandmarks, AvatarModel, PhysicsState, RectNorm, RigParams, RigPart } from '../types/rig';
 
 interface LoadedPartGPU {
@@ -648,7 +649,8 @@ export class Live2DWebGLRenderer {
         params,
         physics,
         headCage,
-        aspect
+        aspect,
+        model.hairPerspective === true
       );
       if (partOpacity <= 0.004) continue;
 
@@ -722,7 +724,8 @@ export class Live2DWebGLRenderer {
     p: RigParams,
     phys: PhysicsState,
     headCage: HeadWarpCage,
-    aspect: number
+    aspect: number,
+    perspective: boolean
   ): { opacity: number; maskOffset: [number, number] } {
     const base = gpu.basePos;
     const out = gpu.deformedPos;
@@ -792,6 +795,7 @@ export class Live2DWebGLRenderer {
       maskOffset = [p.eyeBallX * lm.rightEye.w * 0.17, -p.eyeBallY * lm.rightEye.h * 0.13];
     }
 
+    const warp = perspective ? hairWarp(part, lm, ax, ay) : undefined;
     const cageDelta: [number, number] = [0, 0];
     const Rx = Math.max(0.04, lm.faceRadius.rx);
     const Ry = Math.max(0.045, lm.faceRadius.ry);
@@ -911,6 +915,11 @@ export class Live2DWebGLRenderer {
           y += -ay * 0.018 * Ry * cornerDamp * microScale * headBlend;
         }
 
+        if (warp) {
+          const weight = warp.amount(uy) * cornerDamp * headBlend;
+          x += (warp.dx + (ux - warp.pivot) * warp.scaleX) * weight;
+          y += warp.dy * weight;
+        }
         const [rx, ry] = rotateIsotropic(x, y, lm.headPivot.x, lm.headPivot.y, cosH, sinH, aspect);
         x = rx;
         y = ry;

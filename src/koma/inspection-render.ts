@@ -63,7 +63,7 @@ export async function inspectionPack(renderer: Live2DWebGLRenderer, canvas: HTML
   });
   const report = {
     name: model.name, width: model.width, height: model.height,
-    notes: inspectionNotes(model), poses,
+    notes: inspectionNotes(model), poses, hairPerspective: !!model.hairPerspective,
     layers: model.parts.map(({ id, name, role, visible, imageUrl, zIndex }) => {
       const delta = changes.get(imageUrl);
       return { id, name, role, visible, file: imageUrl, zIndex, replaced: !!delta?.replacement, dx: delta?.x ?? 0, dy: delta?.y ?? 0 };

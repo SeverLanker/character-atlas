@@ -24,6 +24,7 @@ export function PortraitWorkflow({ portrait, onApply }: { portrait: string; onAp
   }
   return <details className="portrait-workflow">
     <summary>制作 Live2D 立绘</summary>
+    <p>已有满意的角色包时，直接点「预检单角色 ZIP」或「预检当前立绘」，打开「逐层头发透视」后另存。原脸、五官和锚点沿用原包。Flow 重绘可能改变脸型和眼色。</p>
     <ol>
       <li><strong>生成精细原画</strong>。在 GPT 附上角色设定或参考图，使用下方提示词。使用本地 ComfyUI 时，载入工作流，选择已安装的 SDXL 模型，改写正向提示词后运行。
         <details><summary>GPT 原画提示词</summary><p>{prompt}</p></details>

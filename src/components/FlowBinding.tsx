@@ -6,7 +6,7 @@ import "../styles/flow-binding.css";
 
 const controls: [keyof Fit, string, number, number][] = [
   ["eyeGap", "眼距 %", 78, 122], ["eyeY", "眼高偏移", -48, 48], ["mouthY", "嘴高偏移", -48, 48],
-  ["fringe", "刘海长度 %", 65, 125], ["sideY", "侧发偏移", -130, 100], ["neckY", "颈肩偏移", -90, 40],
+  ["faceWidth", "脸宽 %", 82, 114], ["fringe", "刘海长度 %", 65, 125], ["sideY", "侧发偏移", -130, 100], ["neckY", "颈肩偏移", -90, 40],
   ["lockLength", "侧发长度 %", 65, 125], ["lockWidth", "侧发宽度 %", 60, 145],
 ];
 
@@ -52,7 +52,7 @@ export function FlowBinding({ preview }: { preview: (bytes: Uint8Array) => void 
       </div>
       <div className="flow-map">{["后发", "脸底含眉", "刘海", "画左侧发", "颈肩衣服", "画右侧发", "双眼", "双闭眼线", "上闭下开口"].map(label => <span key={label}>{label}</span>)}</div>
     </details>
-    <p>九格间需留透明间隔。正面眼型可尝试拆出虹膜，识别不足时保留整眼。若出现重影请关闭后重新初绑。</p>
+    <p>初绑按拆件脸底的原始宽高比排布。九格间需留透明间隔。正面眼型可尝试拆出虹膜，识别不足时保留整眼。若出现重影请关闭后重新初绑。</p>
     <label className="flow-gaze"><input type="checkbox" checked={gaze} disabled={busy} onChange={e => setGaze(e.target.checked)} />尝试独立视线跟随</label>
     <div className="flow-row">
       <input aria-label="初绑名称" placeholder="初绑名称（可选）" value={name} maxLength={48} disabled={busy} onChange={e => setName(e.target.value)} />

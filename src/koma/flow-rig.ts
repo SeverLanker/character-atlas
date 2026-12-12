@@ -9,13 +9,16 @@ const point = (x: number, y: number) => ({ x: x / W, y: y / H });
 const rect = (x: number, y: number, w: number, h: number) => ({ ...point(x, y), w: w / W, h: h / H });
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 
-export const fitDefaults = { eyeGap: 100, eyeY: 0, mouthY: 0, fringe: 100, sideY: 0, neckY: 0, lockLength: 100, lockWidth: 100 };
+export const fitDefaults = { faceWidth: 100, eyeGap: 100, eyeY: 0, mouthY: 0, fringe: 100, sideY: 0, neckY: 0, lockLength: 100, lockWidth: 100 };
 export type Fit = typeof fitDefaults;
 
 export function planRig(parts: FlowParts, fit: Fit) {
   // Front-view bust template. Keep paired expression layers on shared landmarks.
-  const cx = W / 2, top = 88, height = 520;
-  const width = clamp(height * parts.face.w / parts.face.h, 396, 476);
+  const cx = W / 2;
+  // Use a uniform scale for the face unless the artist explicitly adjusts it.
+  const ratio = parts.face.w / parts.face.h * fit.faceWidth / 100;
+  const height = Math.min(520, 570 / ratio), top = 608 - height;
+  const width = height * ratio;
   const eyeSpacing = width * .216 * fit.eyeGap / 100;
   const eyeY = top + height * .581 + fit.eyeY;
   const mouthY = top + height * .842 + fit.mouthY;
@@ -35,13 +38,13 @@ export function planRig(parts: FlowParts, fit: Fit) {
       w: w * fit.lockWidth / 100 };
   }
   const lockL = lock(parts.left), lockR = lock(parts.right);
-  const sideX = width * (slender ? .46 : .544);
+  const sideX = Math.min(width * (slender ? .46 : .544), (W - Math.max(lockL.w, lockR.w)) / 2);
   const left = cx - eyeSpacing, right = cx + eyeSpacing;
   const landmarks: AvatarLandmarks = {
     headPivot: point(cx, top + height - 30), headCenter: point(cx, top + height * .51),
     faceRadius: { rx: width * .47 / W, ry: height * .5 / H },
     // The renderer scales gaze by the sclera span, excluding the lash tips.
-    leftEye: rect(left, eyeY, eyeWidth * .78, eyeHeight * .7), rightEye: rect(right, eyeY, eyeWidth * .78, eyeHeight * .7),
+    leftEye: rect(left, eyeY, eyeWidth * .51, eyeHeight * .46), rightEye: rect(right, eyeY, eyeWidth * .51, eyeHeight * .46),
     leftBrow: { ...point(left, top + height * .45), w: eyeWidth / W },
     rightBrow: { ...point(right, top + height * .45), w: eyeWidth / W },
     leftCheek: point(left - 20, eyeY + 54), rightCheek: point(right + 20, eyeY + 54),
@@ -61,7 +64,7 @@ export function planRig(parts: FlowParts, fit: Fit) {
       meshRows: clamp(Math.ceil(h / 24), 10, 28), source: "nano-banana-3",
     } });
   }
-  const rearWidth = width * (slender ? 1.75 : 1.55);
+  const rearWidth = Math.min(W - 4, width * (slender ? 1.75 : 1.55));
   const rearHeight = clamp(rearWidth * parts.rear.h / parts.rear.w, 578, 1140);
   add("rear", "后发", "back_hair", cx, 42, rearWidth, rearHeight, landmarks.bangsRoot, -.68, .58);
   add("body", "颈肩与服装", "body", cx, shoulder, 872, H - shoulder, landmarks.bustCenter, -.4);

@@ -1,4 +1,4 @@
-import { zipSync } from "fflate";
+import { strFromU8, strToU8, zipSync } from "fflate";
 import { openKomaArchive } from "./archive";
 import { DEFAULT_RIG_PARAMS } from "./defaults";
 import type { AvatarModel, RigParams } from "./types/rig";
@@ -61,9 +61,14 @@ export function checkReplacement(original: Uint8Array, next: Uint8Array) {
   }
 }
 
-// Keep original manifest bytes (including extension fields), cover and untouched textures.
-export function calibratedZip(source: RigSource, changes: Map<string, Change>) {
+// Change only the explicit switch. Keep extension fields, landmarks, cover and untouched textures.
+export function calibratedZip(source: RigSource, changes: Map<string, Change>, perspective = source.model.hairPerspective) {
   const files = { ...source.files };
+  if (perspective !== source.model.hairPerspective) {
+    const manifest = JSON.parse(strFromU8(files["rig.model.json"]));
+    manifest.hairPerspective = perspective;
+    files["rig.model.json"] = strToU8(JSON.stringify(manifest));
+  }
   for (const [path, change] of changes) files[path] = change.bytes;
   const bytes = zipSync(files, { level: 1 });
   checkedRig(bytes);

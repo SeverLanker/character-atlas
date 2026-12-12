@@ -103,6 +103,7 @@ export interface AvatarModel {
   createdWith: 'nano-banana-3' | 'local-smart' | 'preset';
   createdAt: number;
   modelNote?: string;
+  hairPerspective?: boolean;
 }
 
 export interface PhysicsState {

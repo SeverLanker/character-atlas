@@ -64,6 +64,19 @@ describe("Flow 拆件与初绑", () => {
       if (key === "eyeL" || key === "lidL") expect(part.pivot.x).toBe(next.landmarks.leftEye.x);
     }
   });
+  it("默认保留窄脸和宽脸的宽高比，脸宽调整同时更新眼睛锚点", () => {
+    const parts = sample().locate();
+    for (const w of [60, 101, 129]) {
+      parts.face = { ...parts.face, w, h: 100 };
+      const { layers } = planRig(parts, fitDefaults);
+      const { target } = layers.find(layer => layer.key === "face")!;
+      expect(Math.abs(target.w / target.h - w / 100)).toBeLessThan(.002);
+      expect(layers.every(({ target: t }) => t.x >= 0 && t.x + t.w <= 960)).toBe(true);
+    }
+    parts.face.w = 85;
+    const adjusted = planRig(parts, { ...fitDefaults, faceWidth: 90 });
+    expect(adjusted.landmarks.rightEye.x).toBeLessThan(planRig(parts, fitDefaults).landmarks.rightEye.x);
+  });
   it("长直侧发的切口在刘海后，较高的发饰保留在前", () => {
     const parts = sample().locate();
     parts.left = { ...parts.left, w: 13, h: 80 };

@@ -40,6 +40,45 @@ describe("浅江常大角度转头", () => {
     expect(inspectionMotion(12, profile)).toEqual(inspectionMotion(0, profile));
   });
 
+  it("极限侧转保留远眼宽度，双眼中心间距随转向收窄", () => {
+    for (const sign of [-1, 1]) {
+      const turn = asaeTurn(sign * 45, 0);
+      const project = (local: number) => turn.x("lids", (456 + local * sign) / 900, .385) * 900 * sign;
+      const near = project(-56) - project(-116);
+      const far = project(116) - project(56);
+      expect(far / near).toBeGreaterThan(.7);
+      expect(far / near).toBeLessThan(.85);
+      expect((project(86) - project(-86)) / 172).toBeCloseTo(.73, 2);
+      expect(turn.irisOffset("l_iris")).toBeLessThan(0);
+      expect(turn.irisOffset("r_iris")).toBeGreaterThan(0);
+      expect(turn.verticalTravel).toBeGreaterThan(0);
+      expect(turn.verticalTravel).toBeLessThan(.6);
+    }
+  });
+
+  it("跟随视线平滑趋缓，只在转头后裁去睫毛外缘", () => {
+    const front = asaeTurn(0, 0);
+    expect(front.irisOffset("r_iris")).toBe(0);
+    expect(front.verticalTravel).toBe(1);
+    expect(front.lashTrim("r_lash")).toBe(0);
+    for (const sign of [-1, 1]) {
+      let last = 0;
+      for (let x = 1; x <= 45; x++) {
+        const gaze = inspectionPose(x * sign, 0, false, false, profile).eyeBallX * sign;
+        expect(gaze).toBeGreaterThan(last);
+        expect(gaze).toBeLessThan(.34);
+        last = gaze;
+      }
+      const extreme = asaeTurn(45 * sign, 0);
+      expect(extreme.lashTrim("r_lash")).toBe(1);
+      expect(extreme.lashTrim("l_lash")).toBe(1);
+      expect(extreme.lashTrim("lids")).toBe(-1);
+      expect(extreme.lashTrim("l_eye")).toBe(0);
+      expect(extreme.lashTrim("crown")).toBe(0);
+      expect(inspectionPose(18 * sign, 0).eyeBallX).toBe(18 * sign / 22);
+    }
+  });
+
   it("正面每层保持原位，极限时近眼宽于远眼，眼部共享投影", () => {
     for (const { id } of original.model.parts) {
       const front = asaeTurn(0, 0);

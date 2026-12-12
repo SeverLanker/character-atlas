@@ -21,7 +21,7 @@ export function inspectionGrid(profile?: Profile) {
 }
 
 export function inspectionPose(x: number, y: number, closed = false, talking = false, profile?: Profile): RigParams {
-  return { ...DEFAULT_RIG_PARAMS, angleX: x, angleY: y, eyeBallX: x / turnSettings(profile).gazeScale, eyeBallY: y / 16,
+  return { ...DEFAULT_RIG_PARAMS, angleX: x, angleY: y, eyeBallX: turnSettings(profile).gaze(x), eyeBallY: y / 16,
     eyeLOpen: closed ? 0 : 1, eyeROpen: closed ? 0 : 1, mouthOpenY: talking ? 1 : 0,
     wind: 0, cheekBlush: 0 };
 }

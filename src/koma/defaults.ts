@@ -1,9 +1,11 @@
 import type { RigParams, AvatarLandmarks, AvatarModel } from "./types/rig";
 
-const standardTurn = { limit: 18, gazeScale: 22 } as const;
-const wideTurn = { limit: 45, gazeScale: 57 } as const;
+const standardTurn = { limit: 18, gaze: (x: number) => x / 22 } as const;
+// Once the head turns, the eyes need only a small additional excursion.
+// Manual gaze remains independent of automatic head following.
+const wideTurn = { limit: 45, gaze: (x: number) => .32 * Math.tanh(x / 18) } as const;
 
-// Use the same eye travel per degree in live playback, preset poses and exports.
+// Use the same gaze curve in live playback, preset poses and exports.
 export function turnSettings(profile: AvatarModel["turnProfile"]) {
   return profile === "asae-45-v1" ? wideTurn : standardTurn;
 }

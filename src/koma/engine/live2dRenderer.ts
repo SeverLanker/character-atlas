@@ -21,7 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-import { asaeTurn } from './asaeTurn';
+import { asaeTurn, asaeLashShader } from './asaeTurn';
 import { hairWarp } from './hairWarp';
 import type { AvatarLandmarks, AvatarModel, PhysicsState, RectNorm, RigParams, RigPart } from '../types/rig';
 
@@ -88,6 +88,8 @@ const FRAG_SRC = `
   uniform int u_useMask;
   uniform vec2 u_maskOffset;
   uniform float u_opacity;
+  uniform float u_lashTrim;
+  ${asaeLashShader}
   uniform int u_mode; // 0 = textured part, 1 = wireframe overlay, 2 = cheek blush glow
   uniform vec4 u_color;
 
@@ -108,6 +110,7 @@ const FRAG_SRC = `
     }
     vec4 texColor = texture2D(u_tex, v_uv);
     float finalAlpha = texColor.a * u_opacity * v_alpha;
+    if (u_lashTrim != 0.0) finalAlpha *= lashCoverage(v_uv, u_lashTrim);
     if (u_useMask == 1) {
       vec2 maskUv = v_uv + u_maskOffset;
       float maskAlpha = texture2D(u_maskTex, maskUv).a;
@@ -399,6 +402,7 @@ export class Live2DWebGLRenderer {
   private uTex: WebGLUniformLocation | null;
   private uMaskTex: WebGLUniformLocation | null;
   private uUseMask: WebGLUniformLocation | null;
+  private uLashTrim: WebGLUniformLocation | null;
   private uMaskOffset: WebGLUniformLocation | null;
 
   private partCache = new Map<string, LoadedPartGPU>();
@@ -449,6 +453,7 @@ export class Live2DWebGLRenderer {
     this.uTex = gl.getUniformLocation(program, 'u_tex');
     this.uMaskTex = gl.getUniformLocation(program, 'u_maskTex');
     this.uUseMask = gl.getUniformLocation(program, 'u_useMask');
+    this.uLashTrim = gl.getUniformLocation(program, 'u_lashTrim');
     this.uMaskOffset = gl.getUniformLocation(program, 'u_maskOffset');
 
     this.blushPosBuf = gl.createBuffer()!;
@@ -687,6 +692,7 @@ export class Live2DWebGLRenderer {
       }
 
       gl.uniform1i(this.uMode, 0);
+      gl.uniform1f(this.uLashTrim, wide?.lashTrim(part.id) ?? 0);
       gl.uniform1f(this.uOpacity, partOpacity);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gpu.triIndexBuffer);
       gl.drawElements(gl.TRIANGLES, gpu.triIndices.length, gl.UNSIGNED_SHORT, 0);
@@ -797,6 +803,12 @@ export class Live2DWebGLRenderer {
       maskOffset = [p.eyeBallX * lm.leftEye.w * 0.17, -p.eyeBallY * lm.leftEye.h * 0.13];
     } else if (part.role === 'eye_r_pupil') {
       maskOffset = [p.eyeBallX * lm.rightEye.w * 0.17, -p.eyeBallY * lm.rightEye.h * 0.13];
+    }
+
+    // The pupil and its mask must use exactly the same translation.
+    if (wide && (part.role === 'eye_l_pupil' || part.role === 'eye_r_pupil')) {
+      maskOffset[0] += wide.irisOffset(part.id);
+      maskOffset[1] *= wide.verticalTravel;
     }
 
     const warp = perspective ? hairWarp(part, lm, ax, ay) : undefined;

@@ -18,6 +18,16 @@ function curve(points: number[][], x: number) {
   return a + (b - a) * (x - x0) / (x1 - x0);
 }
 
+// Control points specify the two eye centres and the width at each orbit.
+// Interpolate the unpainted bridge too: both closed lids share a single mesh.
+function eyeLine(x: number) {
+  const near = (local: number) => 5 + (local + 86) * .99;
+  const far = (local: number) => 131 + (local - 86) * .76;
+  if (x <= -28) return near(x);
+  if (x >= 28) return far(x);
+  return near(-28) + (far(28) - near(-28)) * ((x + 28) / 56);
+}
+
 function endpoint(id: string, x: number, y: number, sign: number) {
   switch (id) {
     case "face": {
@@ -53,21 +63,48 @@ function endpoint(id: string, x: number, y: number, sign: number) {
     case "l_clip": case "r_clip":
     case "l_brow": case "r_brow":
     case "lids":
-      // Eye whites, masks, lash lines, pupils and closed lids share the
-      // same projection. Keep the centre bridge monotone on the paired lid.
-      return x < -28 ? -3 + (x + 86) * .99
-        : x > 28 ? 135 + (x - 86) * .59 : 54.42 + (x + 28) * (46.36 / 56);
+      return eyeLine(x);
     default:
       return x;
   }
 }
+
+// The front cel hides square cutouts under the locks. Trim in source UVs
+// rather than fading mesh vertices, which would blur the fine ink lines.
+// Positive trim selects open lashes, negative selects the closed-lid cel.
+export const asaeLashShader = `
+  float lashCoverage(vec2 uv, float trim) {
+    vec2 p = uv * vec2(900.0, 1200.0);
+    bool left = p.x < 456.0;
+    float tail = left ? 320.0 - p.x : p.x - 585.0;
+    float edge;
+    if (trim < 0.0) {
+      edge = (left ? 1.0 : 4.0) - 1.4 * abs(p.y - 465.0);
+    } else {
+      float dy = p.y - (left ? 441.5 : 445.5);
+      edge = (left ? 12.0 : 17.0) - max(-1.3 * dy, 1.03 * dy);
+    }
+    return 1.0 - abs(trim) * smoothstep(-0.65, 0.65, tail - max(-4.0, edge));
+  }
+`;
 
 // Project a single, shared pose once per frame. The pitch cage and spring
 // simulation still act on the original meshes. Keep zero yaw an identity.
 export function asaeTurn(angle: number, pitch: number) {
   const sign = Math.sign(angle);
   const t = Math.sin(Math.min(45, Math.abs(angle)) * Math.PI / 180) / Math.SQRT1_2;
+  const exposed = ramp(0, 24, Math.abs(angle));
+  // The drawn irises are offset towards the nose within their own masks.
+  // At extreme yaw, centre each in its socket before applying manual gaze.
+  const align = ramp(8, 42, Math.abs(angle));
   return {
+    verticalTravel: 1 - .58 * align,
+    irisOffset(id: string) {
+      return (id === "l_iris" ? -4 : id === "r_iris" ? 2.5 : 0) * align / 900;
+    },
+    lashTrim(id: string) {
+      return id === "lids" ? -exposed : id === "l_lash" || id === "r_lash" ? exposed : 0;
+    },
     x(id: string, u: number, v: number) {
       if (!t) return u;
       const x = (u * 900 - centre) * sign;
@@ -82,7 +119,9 @@ export function asaeTurn(angle: number, pitch: number) {
       const y = v * 1200;
       const side = ramp(-62, 62, x) - .5;
       const weight = ramp(260, 397, y) * (1 - ramp(522, 666, y));
-      return v + t * weight * side * (pitch * .65 - (y - 462) * .085) / 1200;
+      const eyeLayer = id === "lids" || id.startsWith("l_") || id.startsWith("r_");
+      const shorten = eyeLayer ? ramp(0, 40, x) * .045 * (y - 462) : 0;
+      return v + t * weight * (side * (pitch * .65 - (y - 462) * .085) - shorten) / 1200;
     },
   };
 }

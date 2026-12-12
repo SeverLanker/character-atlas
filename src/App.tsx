@@ -8,16 +8,7 @@ import { MavatarLightbox } from "./components/MavatarPlayer";
 import { isMavatarAsset, portraitMediaKind } from "./portrait-media";
 import { APP_THEMES } from "./theme";
 import { reducedMotion } from "./motion";
-import { profileDocuments, secretDocumentView, type CharacterDocument } from "./documents";
-
-/** What the wallet shows for one side of a version. A secret side that inherits public documents sees them under the secret name and number. */
-function walletDocuments(ver: Version, hidden: boolean): { documents: CharacterDocument[]; inherited: boolean } {
-  if (!hidden) return { documents: profileDocuments(ver.profile), inherited: false };
-  const secretProfile = effectiveProfile({ ...ver, secret: { ...ver.secret, enabled: true } }, true);
-  const inherited = ver.secret.overrides.documents === undefined;
-  const base = profileDocuments(secretProfile);
-  return { documents: inherited && ver.profile.documents !== undefined ? secretDocumentView(base, ver.profile, secretProfile) : base, inherited };
-}
+import { dossierCommands, walletDocuments } from "./dossier";
 import {
   useCallback,
   useEffect,
@@ -59,16 +50,10 @@ import {
   defaultVersion,
   duplicateVersion,
   effectiveProfile,
-  now,
   pageMeta,
-  type Basics,
   type Character,
   type Library,
-  type Overrides,
   type Page,
-  type Profile,
-  type Secret,
-  type Version,
   assetRefs,
   migrateLibrary,
 } from "./model";
@@ -90,7 +75,6 @@ import {
   readRawLibrary,
   appendLibraryImport,
 } from "./storage";
-import { mergeCoc, blankCoc, type CocPatch } from "./coc";
 import { useLibraryHistory } from "./useLibraryHistory";
 import { catalogDraftNeedsAttention } from "./hooks/useCatalogDraft";
 import { BookPages } from "./components/BookPages";
@@ -319,121 +303,8 @@ export default function App() {
     closePanels();
     setEditing(false);
   }
-  function updateCharacter(patch: Partial<Character>, checkpoint = false) {
-    if (!c) return;
-    setLibrary(
-      (lib) =>
-        lib
-          ? {
-              ...lib,
-              characters: lib.characters.map((item) =>
-                item.id === c.id
-                  ? { ...item, ...patch, updatedAt: now() }
-                  : item,
-              ),
-            }
-          : lib,
-      checkpoint,
-    );
-  }
-  function updateVersion(updater: (version: Version) => Version, checkpoint = false) {
-    if (!c || !v) return;
-    setLibrary((lib) =>
-      lib
-        ? {
-            ...lib,
-            characters: lib.characters.map((item) =>
-              item.id === c.id
-                ? {
-                    ...item,
-                    updatedAt: now(),
-                    versions: item.versions.map((ver) =>
-                      ver.id === v.id
-                        ? { ...updater(ver), updatedAt: now() }
-                        : ver,
-                    ),
-                  }
-                : item,
-            ),
-          }
-        : lib,
-      checkpoint,
-    );
-  }
-  function updateDocuments(update: (docs: CharacterDocument[]) => CharacterDocument[], checkpoint = false) {
-    updateVersion(ver => {
-      // The first secret edit saves exactly what was shown, i.e. the secret view of the public documents.
-      const documents = update(walletDocuments(ver, hidden).documents);
-      return hidden
-        ? { ...ver, secret: { ...ver.secret, overrides: { ...ver.secret.overrides, documents } } }
-        : { ...ver, profile: { ...ver.profile, documents } };
-    }, checkpoint);
-  }
-  function patchProfile(patch: Overrides) {
-    updateVersion((ver) => {
-      if (hidden) {
-        const previous = ver.secret.overrides;
-        let coc: CocPatch | undefined = previous.coc;
-        if (patch.coc)
-          coc = {
-            ...coc,
-            ...patch.coc,
-            characteristics: {
-              ...coc?.characteristics,
-              ...patch.coc.characteristics,
-            },
-            state: { ...coc?.state, ...patch.coc.state },
-            overrides: { ...coc?.overrides, ...patch.coc.overrides },
-          };
-        return {
-          ...ver,
-          secret: {
-            ...ver.secret,
-            overrides: {
-              ...previous,
-              ...patch,
-              ...(patch.basics
-                ? { basics: { ...previous.basics, ...patch.basics } }
-                : {}),
-              ...(coc ? { coc } : {}),
-            },
-          },
-        };
-      }
-      return {
-        ...ver,
-        profile: {
-          ...ver.profile,
-          ...patch,
-          basics: { ...ver.profile.basics, ...patch.basics },
-          coc: mergeCoc(ver.profile.coc ?? blankCoc(), patch.coc),
-        },
-      };
-    });
-  }
-  function inherit(keys: (keyof Profile)[], checkpoint = false) {
-    updateVersion((ver) => {
-      const overrides = { ...ver.secret.overrides };
-      keys.forEach((k) => delete overrides[k]);
-      return { ...ver, secret: { ...ver.secret, overrides } };
-    }, checkpoint);
-  }
-  function basicInherit(key: keyof Basics) {
-    updateVersion((ver) => {
-      const basics = { ...ver.secret.overrides.basics };
-      delete basics[key];
-      return {
-        ...ver,
-        secret: {
-          ...ver.secret,
-          overrides: { ...ver.secret.overrides, basics },
-        },
-      };
-    });
-  }
-  function patchSecret(patch: Partial<Secret>) {
-    updateVersion((ver) => ({ ...ver, secret: { ...ver.secret, ...patch } }));
-  }
+  const { updateCharacter, updateVersion, updateDocuments, patchProfile, inherit, basicInherit, patchSecret } =
+    dossierCommands(setLibrary, c?.id, v?.id, hidden);
   function selectVersion(id: string) {
     setVersionId(id);
     setHidden(false);

@@ -31,9 +31,10 @@ Windows 本地优先的私人原创角色设定集。界面为精致画册，数
 
 1. **定稿。** 在 GPT 附上角色参考图与入口中的原画提示词，或导出 JSON，在本地 ComfyUI 的「打开」菜单载入。选择已安装的 SDXL 动漫 checkpoint，编辑正向提示词与种子。工作流先生成 896 × 1152 原画，再在图像空间放大、低降噪精修，保存 1344 × 1728 PNG。确认头发留白、五官可见、正面闭口后保留这张母图。
 2. **拆件。** 在 KomaRig 创作工坊上传母图。有底色时启用去背景，透明 PNG 可直接使用。在「API 设置」选择 Google 官方和有绘图权限的凭据，图像模型为 `gemini-nano-banana-3`。选精细逐层模式。在深、浅背景检查发丝边缘，对照母图看眼睛、衣领和头颈接缝；试播眨眼、说话和转头，需要时校准锚点、单独重绘部件。完成后导出单角色 ZIP。[KomaRig 工坊](https://koma.vibeshell.ai/) · [本地安装](https://github.com/haskaomni/koma-rig)
-3. **入册。** 在角色照片旁点「选择图片」，直接选该 ZIP（上限 12 MB）。画幅台驱动分层网格，放大后带有张嘴差分的角色可以试播口型。书架使用静态封面。单角色 ZIP 与完整叙册备份都可保留，含新立绘的整库备份需用支持 KomaRig 的版本恢复。
+3. **预检。** 点「预检单角色 ZIP」或「预检当前立绘」，本地试播四角转头、眨眼和口型。逐层调整或换回修好的透明 PNG 后可另存副本。[操作步骤、拆件策略与参考项目](LIVE2D.md)
+4. **入册。** 预检后点「用作立绘」，也可在角色照片旁点「选择图片」直接选该 ZIP（上限 12 MB）。画幅台驱动分层网格，放大后带有张嘴差分的角色可以试播口型。书架使用静态封面。单角色 ZIP 与完整叙册备份都可保留，含新立绘的整库备份需用支持 KomaRig 的版本恢复。
 
-要交付分层 PSD 或 Forge 舞台使用的 `.k2d`，可在 Linux 或 WSL 使用 `live2d-forge run master.png -o avatar.k2d --backend nb3 --work-dir work`。Forge 的 `probe` 能检查原画尺寸，`verify` 能对 PSD 做分层质检。此路线的成品在 Forge 舞台预览；叙册本次接入的是 KomaRig 的单角色 ZIP。[Live2D Forge](https://github.com/pengx17/live2d-forge)
+需要分层 PSD 或 Forge 舞台使用的 `.k2d` 时，可单独使用 [Live2D Forge](https://github.com/pengx17/live2d-forge)。Forge 的 `probe` 能检查原画尺寸，`verify` 能对 PSD 做分层质检。叙册预检读取 KomaRig v1 单角色 ZIP。
 
 离线播放器的网格和物理解算来自 KomaRig 的提交 `8d8ce80`，随应用附带 [MIT 许可](public/licenses/koma-rig.txt)。
 

@@ -148,7 +148,7 @@ export function ImageInput({
             ? "PNG / JPG / WebP / GIF / MP4 / WebM / .mavatar / KomaRig 单角色 ZIP，或导入 mesh-avatar-studio 文件夹自动打包 · 最大 12 MB"
             : "PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB"}
         </small>
-        {allowMavatar && <PortraitWorkflow />}
+        {allowMavatar && <PortraitWorkflow portrait={value} onApply={async file => onChange(await onUpload(file))} />}
         {error && <span className="field-error">{error}</span>}
       </div>
       <input

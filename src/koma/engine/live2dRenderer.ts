@@ -466,7 +466,9 @@ export class Live2DWebGLRenderer {
   }
 
   public addPart(part: RigPart, image: HTMLImageElement): void {
+    const previous = this.partCache.get(part.id);
     this.partCache.set(part.id, this.createPartGPU(part, image));
+    if (previous) this.disposePartGPU(previous);
   }
 
   private createPartGPU(part: RigPart, img: HTMLImageElement): LoadedPartGPU {

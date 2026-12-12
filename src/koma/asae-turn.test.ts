@@ -1,16 +1,83 @@
 import { readFileSync } from "node:fs";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
+import { asaeV2 } from "./engine/asaeV2";
 import { asaeTurn } from "./engine/asaeTurn";
 import { calibratedZip, checkedRig, inspectionGrid, inspectionMotion, inspectionPose } from "./inspection";
 
 const original = checkedRig(readFileSync("examples/komarig/asae.zip"));
 const profile = "asae-45-v1";
-function withProfile(id: string, turnProfile: string) {
+function withProfile(id: string, turnProfile: string, omit?: string) {
   const manifest = JSON.parse(strFromU8(original.files["rig.model.json"]));
+  if (omit) manifest.parts = manifest.parts.filter((part: { id: string }) => part.id !== omit);
   const bytes = strToU8(JSON.stringify({ ...manifest, id, turnProfile }));
   return checkedRig(zipSync({ ...original.files, "rig.model.json": bytes }, { level: 0 }));
 }
+
+describe("浅江常九方向校准", () => {
+  const v2 = "asae-45-v2";
+
+  it("需要完整眼部拆层，另存保留 V2，不自动升级旧包", () => {
+    expect(withProfile("other", v2).model.turnProfile).toBeUndefined();
+    expect(withProfile(original.model.id, v2, "r_clip").model.turnProfile).toBeUndefined();
+    const rig = withProfile(original.model.id, v2);
+    expect(rig.model.turnProfile).toBe(v2);
+    expect(checkedRig(calibratedZip(rig, new Map(), true)).model.turnProfile).toBe(v2);
+    expect(withProfile(original.model.id, profile).model.turnProfile).toBe(profile);
+    expect(original.model.turnProfile).toBeUndefined();
+  });
+
+  it("正脸不动，侧转时远眼收窄，眼距保留参考图的比例", () => {
+    const centre = asaeV2(0, 0);
+    for (const { id } of original.model.parts) {
+      expect(centre.x(id, .43, .38)).toBe(.43);
+      expect(centre.y(id, .43, .38)).toBe(.38);
+    }
+    for (const sign of [-1, 1]) {
+      const turn = asaeV2(sign * 45, 0);
+      const gap = turn.right.x(543) - turn.left.x(369);
+      expect(gap).toBeCloseTo(153);
+      const [near, far] = sign === 1 ? [turn.left, turn.right] : [turn.right, turn.left];
+      const width = (x: number) => turn.x("lids", (x + 30) / 900, .38) - turn.x("lids", (x - 30) / 900, .38);
+      const ratio = width(456 + sign * 87) / width(456 - sign * 87);
+      expect(ratio).toBeCloseTo(.75);
+      expect(far.irisWidth).toBeGreaterThan(ratio);
+      expect(far.irisWidth).toBeLessThan(near.irisWidth);
+    }
+  });
+
+  it("各档共享眼眶与裁剪投影，闭眼层经过鼻梁处保持单调", () => {
+    for (const { x, y } of inspectionGrid(v2).poses) {
+      const turn = asaeV2(x, y);
+      for (const side of ["l", "r"]) {
+        const u = (side === "l" ? 369 : 543) / 900;
+        for (const part of ["eye", "iris", "clip", "lash"]) {
+          expect(turn.x(side + "_" + part, u, .38)).toBe(turn.x("lids", u, .38));
+          expect(turn.y(side + "_" + part, u, .38)).toBe(turn.y("lids", u, .38));
+        }
+      }
+      const line = Array.from({ length: 311 }, (_, i) => turn.x("lids", (300 + i) / 900, .38));
+      expect(line.every((u, i) => !i || u > line[i - 1])).toBe(true);
+      expect(inspectionPose(x, y, false, false, v2)).toMatchObject({ eyeBallX: 0, eyeBallY: 0 });
+    }
+  });
+
+  it("中间档平滑相接，循环含左右极限附近的眨眼与说话", () => {
+    for (const y of [-12, 0, 12]) {
+      for (const x of [-30, -15, 0, 15, 30]) {
+        const sample = (dx: number) => asaeV2(x + dx, y).left.x(369);
+        expect(sample(-.01) + sample(.01)).toBeCloseTo(sample(0) * 2, 4);
+      }
+    }
+    for (const t of [1.92, 4.16, 7.94, 10.5, 10.9]) {
+      const pose = inspectionMotion(t, v2);
+      expect(pose).toMatchObject({ eyeLOpen: 0, eyeROpen: 0, eyeBallX: 0, eyeBallY: 0 });
+      if (t < 8) expect(Math.abs(pose.angleX)).toBeGreaterThan(44);
+    }
+    expect(inspectionMotion(4.16, v2).mouthOpenY).toBeGreaterThan(.5);
+    expect(inspectionMotion(12, v2)).toEqual(inspectionMotion(0, v2));
+  });
+});
 
 describe("浅江常大角度转头", () => {
   it("仅明确指定的正面包启用，校准另存后保留配置", () => {

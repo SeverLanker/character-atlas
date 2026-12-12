@@ -21,6 +21,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+import { asaeV2 } from './asaeV2';
 import { asaeTurn, asaeLashShader } from './asaeTurn';
 import { hairWarp } from './hairWarp';
 import type { AvatarLandmarks, AvatarModel, PhysicsState, RectNorm, RigParams, RigPart } from '../types/rig';
@@ -89,6 +90,7 @@ const FRAG_SRC = `
   uniform vec2 u_maskOffset;
   uniform float u_opacity;
   uniform float u_lashTrim;
+  uniform vec4 u_iris; // anchored texture resampling, disabled at z=0
   ${asaeLashShader}
   uniform int u_mode; // 0 = textured part, 1 = wireframe overlay, 2 = cheek blush glow
   uniform vec4 u_color;
@@ -108,7 +110,11 @@ const FRAG_SRC = `
       gl_FragColor = vec4(u_color.rgb, u_color.a * glow * u_opacity);
       return;
     }
-    vec4 texColor = texture2D(u_tex, v_uv);
+    vec2 source = v_uv;
+    if (u_useMask == 1 && u_iris.z > 0.0) {
+      source = u_iris.xy + (v_uv - u_iris.xy) * u_iris.zw;
+    }
+    vec4 texColor = texture2D(u_tex, source);
     float finalAlpha = texColor.a * u_opacity * v_alpha;
     if (u_lashTrim != 0.0) finalAlpha *= lashCoverage(v_uv, u_lashTrim);
     if (u_useMask == 1) {
@@ -120,6 +126,12 @@ const FRAG_SRC = `
     gl_FragColor = vec4(texColor.rgb, finalAlpha);
   }
 `;
+
+// Shared by the mesh and the V2 iris sampler. Looking down lowers the upper lid.
+function eyeAperture(open: number, gazeY: number) {
+  const follow = Math.max(0, -gazeY) * 0.14;
+  return 0.08 + 0.92 * Math.max(0, open * (1 - follow));
+}
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -402,6 +414,7 @@ export class Live2DWebGLRenderer {
   private uTex: WebGLUniformLocation | null;
   private uMaskTex: WebGLUniformLocation | null;
   private uUseMask: WebGLUniformLocation | null;
+  private uIris: WebGLUniformLocation | null;
   private uLashTrim: WebGLUniformLocation | null;
   private uMaskOffset: WebGLUniformLocation | null;
 
@@ -453,6 +466,7 @@ export class Live2DWebGLRenderer {
     this.uTex = gl.getUniformLocation(program, 'u_tex');
     this.uMaskTex = gl.getUniformLocation(program, 'u_maskTex');
     this.uUseMask = gl.getUniformLocation(program, 'u_useMask');
+    this.uIris = gl.getUniformLocation(program, 'u_iris');
     this.uLashTrim = gl.getUniformLocation(program, 'u_lashTrim');
     this.uMaskOffset = gl.getUniformLocation(program, 'u_maskOffset');
 
@@ -622,13 +636,21 @@ export class Live2DWebGLRenderer {
     // Lookup sclera textures for Live2D Clipping Mask (eye_l_pupil -> eye_l, eye_r_pupil -> eye_r)
     let eyeLTex: WebGLTexture | null = null;
     let eyeRTex: WebGLTexture | null = null;
-    for (const gpu of this.partCache.values()) {
-      if (gpu.role === 'eye_l') eyeLTex = gpu.texture;
-      else if (gpu.role === 'eye_r') eyeRTex = gpu.texture;
+    if (model.turnProfile === 'asae-45-v2') {
+      // The sclera, lashes and hidden clip share a role. Select the aperture
+      // explicitly, even after layers are reordered or a texture is replaced.
+      eyeLTex = this.partCache.get('l_clip')?.texture ?? null;
+      eyeRTex = this.partCache.get('r_clip')?.texture ?? null;
+    } else {
+      for (const gpu of this.partCache.values()) {
+        if (gpu.role === 'eye_l') eyeLTex = gpu.texture;
+        else if (gpu.role === 'eye_r') eyeRTex = gpu.texture;
+      }
     }
 
     // Build unified Atelier 3x3 Live2D Parent Warp Cage (restrained, zero-distortion head curve)
-    const wide = model.turnProfile === 'asae-45-v1' ? asaeTurn(params.angleX, params.angleY) : undefined;
+    const calibrated = model.turnProfile === 'asae-45-v2' ? asaeV2(params.angleX, params.angleY) : undefined;
+    const wide = calibrated ?? (model.turnProfile === 'asae-45-v1' ? asaeTurn(params.angleX, params.angleY) : undefined);
     const ax = wide ? 0 : params.angleX / 30.0;
     const ay = params.angleY / 30.0;
     const headCage = buildHeadWarpCage(model.landmarks, ax, ay, 0.62);
@@ -686,6 +708,19 @@ export class Live2DWebGLRenderer {
         gl.bindTexture(gl.TEXTURE_2D, part.role === 'eye_l_pupil' ? eyeLTex : eyeRTex);
         gl.uniform1i(this.uUseMask, 1);
         gl.uniform2f(this.uMaskOffset, maskOffset[0], maskOffset[1]);
+        if (calibrated) {
+          const left = part.role === 'eye_l_pupil';
+          const socket = left ? calibrated.left : calibrated.right;
+          const lid = left ? params.eyeLOpen : params.eyeROpen;
+          const aperture = eyeAperture(lid, params.eyeBallY);
+          // Keep the eye white as the aperture and sample the full iris behind
+          // it. Both remain on the original UVs when the front pose is open.
+          const sx = socket.irisWidth, sy = socket.irisHeight * aperture;
+          const centre = left ? model.landmarks.leftEye : model.landmarks.rightEye;
+          gl.uniform4f(this.uIris, centre.x, centre.y + centre.h * .14, sx === 1 && sy === 1 ? 0 : sx, sy);
+        } else {
+          gl.uniform4f(this.uIris, 0, 0, 0, 0);
+        }
       } else {
         gl.uniform1i(this.uUseMask, 0);
         gl.uniform2f(this.uMaskOffset, 0, 0);
@@ -792,10 +827,8 @@ export class Live2DWebGLRenderer {
     const neckRadiusX = Math.max(0.035, lm.faceRadius.rx * 1.15);
     const neckRadiusY = Math.max(0.04, lm.faceRadius.ry * 0.95);
 
-    // Subtle upper-eyelid follow when looking down (authentic VTuber / anime lobby softness)
-    const lidFollowDown = Math.max(0, -p.eyeBallY) * 0.14;
-    const effEyeLOpen = Math.max(0, p.eyeLOpen * (1 - lidFollowDown));
-    const effEyeROpen = Math.max(0, p.eyeROpen * (1 - lidFollowDown));
+    const leftAperture = eyeAperture(p.eyeLOpen, p.eyeBallY);
+    const rightAperture = eyeAperture(p.eyeROpen, p.eyeBallY);
 
     // Lively gaze tracking protected inside sclera by WebGL Clipping Mask
     let maskOffset: [number, number] = [0, 0];
@@ -837,20 +870,20 @@ export class Live2DWebGLRenderer {
       // 1) Local part expression deformations (in head-local space before warp cage)
       if (part.role === 'eye_l') {
         const ey = lm.leftEye.y + lm.leftEye.h * 0.14;
-        const openScale = 0.08 + 0.92 * effEyeLOpen;
+        const openScale = leftAperture;
         y = ey + (y - ey) * openScale;
       } else if (part.role === 'eye_r') {
         const ey = lm.rightEye.y + lm.rightEye.h * 0.14;
-        const openScale = 0.08 + 0.92 * effEyeROpen;
+        const openScale = rightAperture;
         y = ey + (y - ey) * openScale;
       } else if (part.role === 'eye_l_pupil') {
         const ey = lm.leftEye.y + lm.leftEye.h * 0.14;
-        const openScale = 0.08 + 0.92 * effEyeLOpen;
+        const openScale = leftAperture;
         x += maskOffset[0];
         y = ey + (y + maskOffset[1] - ey) * openScale;
       } else if (part.role === 'eye_r_pupil') {
         const ey = lm.rightEye.y + lm.rightEye.h * 0.14;
-        const openScale = 0.08 + 0.92 * effEyeROpen;
+        const openScale = rightAperture;
         x += maskOffset[0];
         y = ey + (y + maskOffset[1] - ey) * openScale;
       } else if (part.role === 'eye_closed') {

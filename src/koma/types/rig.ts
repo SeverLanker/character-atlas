@@ -104,7 +104,7 @@ export interface AvatarModel {
   createdAt: number;
   modelNote?: string;
   hairPerspective?: boolean;
-  turnProfile?: "asae-45-v1";
+  turnProfile?: "asae-45-v1" | "asae-45-v2";
 }
 
 export interface PhysicsState {

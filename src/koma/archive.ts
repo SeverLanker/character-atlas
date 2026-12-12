@@ -65,11 +65,20 @@ export function openKomaArchive(bytes: Uint8Array) {
     return { ...part, imageUrl: part.file } as unknown as RigPart;
   });
   // Calibration follows front-03's artwork and layer IDs, never a display name.
-  const asae = manifest.turnProfile === "asae-45-v1" && manifest.id === "asae-front-03"
+  const asae = manifest.id === "asae-front-03"
     && width === 1260 && height === 1680
     && ["face", "ears", "neck", "crown", "rear", "lock0", "lock1", "l_eye", "r_eye"].every(id => ids.has(id));
+  let turnProfile: AvatarModel["turnProfile"];
+  if (asae && manifest.turnProfile === "asae-45-v1") turnProfile = manifest.turnProfile;
+  if (asae && manifest.turnProfile === "asae-45-v2") {
+    const roles = new Map(parts.map(part => [part.id, part.role]));
+    const ready = ["l", "r"].every(side =>
+      roles.get(side + "_iris") === "eye_" + side + "_pupil" &&
+      ["eye", "lash", "clip"].every(layer => roles.get(side + "_" + layer) === "eye_" + side));
+    if (ready && roles.get("lids") === "eye_closed") turnProfile = manifest.turnProfile;
+  }
   const model: AvatarModel = {
-    turnProfile: asae ? "asae-45-v1" : undefined,
+    turnProfile,
     hairPerspective: manifest.hairPerspective === true,
     width, height, parts: parts.sort((a, b) => a.zIndex - b.zIndex), landmarks: landmarks as unknown as AvatarModel["landmarks"],
     name: String(manifest.name ?? ""), id: String(manifest.id ?? ""), sourceImageUrl: "",

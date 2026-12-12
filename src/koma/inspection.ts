@@ -21,7 +21,8 @@ export function inspectionGrid(profile?: Profile) {
 }
 
 export function inspectionPose(x: number, y: number, closed = false, talking = false, profile?: Profile): RigParams {
-  return { ...DEFAULT_RIG_PARAMS, angleX: x, angleY: y, eyeBallX: turnSettings(profile).gaze(x), eyeBallY: y / 16,
+  const { gaze, gazeY } = turnSettings(profile);
+  return { ...DEFAULT_RIG_PARAMS, angleX: x, angleY: y, eyeBallX: gaze(x), eyeBallY: gazeY(y),
     eyeLOpen: closed ? 0 : 1, eyeROpen: closed ? 0 : 1, mouthOpenY: talking ? 1 : 0,
     wind: 0, cheekBlush: 0 };
 }
@@ -35,7 +36,8 @@ export function inspectionMotion(seconds: number, profile?: Profile): RigParams 
   const a = path[i], b = path[i + 1];
   const mix = (1 - Math.cos(Math.PI * Math.min(1, t / 2 - i))) / 2;
   const pose = inspectionPose(a.x + (b.x - a.x) * mix, a.y + (b.y - a.y) * mix, false, false, profile);
-  const blink = Math.min(1, ...[3, 7, 10.5, 10.9].map(at => Math.max(0, Math.abs(t - at) - .05) / .12));
+  const beats = profile === "asae-45-v2" ? [1.92, 4.16, 7.94, 10.5, 10.9] : [3, 7, 10.5, 10.9];
+  const blink = Math.min(1, ...beats.map(at => Math.max(0, Math.abs(t - at) - .05) / .12));
   return { ...pose, eyeLOpen: blink, eyeROpen: blink, wind: DEFAULT_RIG_PARAMS.wind,
     angleZ: Math.sin(t * Math.PI / 3) * 1.6, breath: (1 - Math.cos(t * Math.PI / 2)) / 2,
     mouthOpenY: t > 11 || (t > 4 && t < 6) ? Math.sin(t * Math.PI * 2) ** 2 : 0 };

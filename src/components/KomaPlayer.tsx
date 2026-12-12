@@ -36,7 +36,7 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
       }
       setHasMouth(model.parts.some(part => part.role === "mouth_open" && part.visible));
       const params = { ...DEFAULT_RIG_PARAMS, cheekBlush: 0 };
-      const { limit, gaze } = turnSettings(model.turnProfile);
+      const { limit, gaze, gazeY } = turnSettings(model.turnProfile);
       const physics = createInitialPhysicsState();
       const startTime = performance.now();
       let previous = startTime;
@@ -52,7 +52,7 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
         params.angleY += (target.current.y * 12 - params.angleY) * ease;
         params.angleZ = Math.sin(t * 0.7) * 1.6;
         params.eyeBallX = gaze(params.angleX);
-        params.eyeBallY = params.angleY / 16;
+        params.eyeBallY = gazeY(params.angleY);
         params.eyeLOpen = params.eyeROpen = Math.min(1, Math.abs(t % 3.7 - 2.1) / 0.13);
         const talk = (now - talkStart.current) / 1600;
         params.mouthOpenY = talk >= 0 && talk < 1 ? Math.abs(Math.sin(talk * Math.PI * 5)) * Math.sin(talk * Math.PI) : 0;

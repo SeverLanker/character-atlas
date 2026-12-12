@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { asaeV2 } from "./engine/asaeV2";
+import { turnSettings } from "./defaults";
 import { asaeTurn } from "./engine/asaeTurn";
 import { calibratedZip, checkedRig, inspectionGrid, inspectionMotion, inspectionPose } from "./inspection";
 
@@ -13,6 +14,25 @@ function withProfile(id: string, turnProfile: string, omit?: string) {
   const bytes = strToU8(JSON.stringify({ ...manifest, id, turnProfile }));
   return checkedRig(zipSync({ ...original.files, "rig.model.json": bytes }, { level: 0 }));
 }
+
+it("日常跟随在两端平滑收至 30，预检保留 45，原包保留呼吸摆动", () => {
+  for (const version of ["asae-45-v1", "asae-45-v2"] as const) {
+    const { liveYaw } = turnSettings(version);
+    expect(liveYaw(0, 1)).toBe(0);
+    for (const sign of [-1, 1]) {
+      expect(liveYaw(2 * sign, 0)).toBe(30 * sign);
+      expect(liveYaw(sign, 1)).toBe(30 * sign);
+      expect(Math.abs(liveYaw(.99 * sign, 0))).toBeGreaterThan(29.99);
+      const yaw = Array.from({ length: 101 }, (_, i) => liveYaw(sign * i / 100, 0) * sign);
+      expect(yaw.every((a, i) => !i || a > yaw[i - 1])).toBe(true);
+    }
+    expect(inspectionGrid(version).limit).toBe(45);
+    expect(inspectionMotion(2, version).angleX).toBe(-45);
+    expect(inspectionMotion(4, version).angleX).toBe(45);
+  }
+  expect(turnSettings(undefined).liveYaw(1, 0)).toBe(18);
+  expect(turnSettings(undefined).liveYaw(0, Math.PI / 1.8)).toBeCloseTo(2);
+});
 
 describe("浅江常九方向校准", () => {
   const v2 = "asae-45-v2";

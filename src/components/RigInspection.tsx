@@ -184,7 +184,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
           {toggle("深色底", dark, setDark)}
           {toggle(model.turnProfile ? "俯仰时加强头发透视" : "逐层头发透视", perspective, v => { setPerspective(v); setSaved(false); setSolo(false); })}
         </div>
-        {model.turnProfile && <p>浅江常 · {model.turnProfile === "asae-45-v2" ? "V2 注视镜头" : "转头实验"} · X ±45 / Y ±12</p>}
+        {model.turnProfile && <p>浅江常 · {model.turnProfile === "asae-45-v2" ? "V2 注视镜头" : "转头实验"} · 日常 X ±30 · 预检 X ±45 / Y ±12</p>}
         <div className="rig-angle">
           <div className="rig-grid" style={{ gridTemplateColumns: `repeat(${columns}, 28px)` }} aria-label={`${columns}×5 转头方向`}>
             {poses.map(p => <button type="button" key={p.x + "/" + p.y} aria-label={`X ${p.x} Y ${p.y}`}

@@ -35,6 +35,7 @@ import "./styles/artbook/directory.css";
 import "./styles/artbook/folio.css";
 import "./styles/artbook/desk-documents.css";
 import "./styles/artbook/spaces.css";
+import "./styles/anatomy.css";
 
 applyReduceMotion(readReduceMotion());
 ReactDOM.createRoot(document.getElementById("root")!).render(

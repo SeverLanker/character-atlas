@@ -155,8 +155,17 @@ interface Skill extends Entry {
 interface Item extends Entry { image: string }
 interface Photo { id: string; image: string; caption: string }
 interface Condition extends Entry {
-  area: string; // 自由文本，人体图固定热点为头部/躯干/左臂/右臂/左腿/右腿
+  area: string; // 自由文本，保留既有部位与系统名称
   severity: "stable" | "notice" | "danger";
+  // 以下为开发版可选字段
+  partId?: PartId;
+  category?: "injury" | "pathology" | "implant" | "mark" | "trait";
+  summary?: string;
+  tags?: string[];
+  recordedAt?: string;
+  integrity?: { current: number; max: number; label?: string };
+  pinOffset?: { x: number; y: number };
+  preferredSide?: "front" | "back";
 }
 interface Display { hideEmpty: boolean; hiddenBasics: (keyof Basics)[] }
 interface CatalogEntry extends Entry {
@@ -189,8 +198,15 @@ interface BodyImages {
   back: string;  // 本机图片引用或 ""
   display?: "image" | "diagram"; // 省略按图片；diagram 为备用 SVG
   model?: "porcelain"; // 启用原创瓷质 3D；省略不启用
+  layered?: boolean; // 优先显示分层手稿，保留其余回退字段
+  template?: "female" | "male";
+  heartRateBpm?: number; // 0–300，仅用于动画
 }
 ```
+
+分层图谱沿用当前剧情版本的 `conditions` 及整组秘密覆盖。部位 ID 以 [src/anatomy.ts](src/anatomy.ts) 的 33 项注册表为准，包含 18 个外观、8 个骨骼及 7 个内脏部位。左右按角色自身划分。明确的 `partId` 在分层手稿中优先，缺省时按 `area` 匹配外观层。无定位的全身或系统记录保留在原列表。原图分区编号和资料版本 2 不变。
+
+数值条要求有限数，且 `0 ≤ current ≤ max`、`max > 0`。偏移两轴各限于 [-1, 1]。定位面仅在部位支持正背两面时生效。手稿模板、动画和部位图形均不产生额外外部资源引用。导出 Markdown 及搜索沿用当前公开或秘密档案范围。
 
 开发版可选 `frontMap`、`backMap` 为相应原图同尺寸的 PNG 资源引用，必须同时保留该面原图。透明像素不参与点选。红色通道 1–13 依次表示头部、颈部、胸部、腹部、背部、右臂、左臂、右手、左手、右腿、左腿、右脚、左脚。完整备份收集并重映射分区引用。早期版本忽略分区，无法保证再次导出的备份保留它们。
 

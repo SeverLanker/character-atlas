@@ -34,6 +34,9 @@ import { KomaPlayer } from "./KomaPlayer";
 import { Portrait } from "./Portrait";
 import { MavatarControlDeck, MavatarPlayer, type MavatarReadyInfo } from "./MavatarPlayer";
 import { DeskDocuments } from "./DeskDocuments";
+import { hasOriginalDiagram } from "../anatomy";
+import { useAtlas } from "./AtlasContext";
+import { AnatomyPlate } from "./AnatomyPlate";
 import { BodyArtwork } from "./BodyArtwork";
 import { BodyDiagram } from "./BodyDiagram";
 
@@ -165,6 +168,7 @@ export function DossierVisualStage({
   selectedBodyArea: string;
   onSelectBodyArea: (area: string) => void;
 }) {
+  const atlas = useAtlas();
   const [ambient, setAmbient] = useState<PortraitAmbientMode>(() =>
     readPortraitAmbientMode(),
   );
@@ -430,19 +434,22 @@ export function DossierVisualStage({
         {mode === "body" && (
           <div className="stage-body-plate">
             <div className="stage-body-head">
-              <span>ANATOMICAL PLATE · 点击部位筛选右侧记录</span>
-              {selectedBodyArea && selectedBodyArea !== "全部" && (
+              <span>ANATOMICAL PLATE</span>
+              {atlas && <button type="button" className="plate-mini-btn atlas-swap" onClick={() => {
+                atlas.switchPlate(); onSelectBodyArea("全部");
+              }}>{atlas.enabled ? "返回原图" : "分层图谱"}</button>}
+              {(atlas?.selected || (selectedBodyArea && selectedBodyArea !== "全部")) && (
                 <button
                   type="button"
                   className="plate-mini-btn active"
-                  onClick={() => onSelectBodyArea("全部")}
+                  onClick={() => { atlas?.select(); onSelectBodyArea("全部"); }}
                 >
-                  清除部位筛选
+                  {atlas?.record && !atlas.filter ? "解除定位" : "清除部位筛选"}
                 </button>
               )}
             </div>
             <div className="stage-body-canvas">
-              {profile.body || profile.bodyImages ? (
+              {atlas?.enabled ? <AnatomyPlate profile={profile}/> : hasOriginalDiagram(profile) ? (
                 <BodyDiagram
                   body={profile.body}
                   images={profile.bodyImages}

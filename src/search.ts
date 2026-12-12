@@ -1,3 +1,4 @@
+import { details } from "./anatomy";
 import { basicLabels, type Library, type Page, type Overrides } from "./model";
 import { characteristicLabels, isSelectedSkill } from "./coc";
 import { documentTemplates } from "./documents";
@@ -22,8 +23,9 @@ export function buildSearchIndex(library: Library, includeSecret = false): Searc
           add(profile[key as keyof Overrides], field, key === "statusNote" ? "status" : "archive", hidden);
         for (const [key, field, page] of [
           ["events", "经历", "archive"], ["relationships", "关系", "archive"], ["customFields", "自定义字段", "archive"],
-          ["skills", "能力", "skills"], ["items", "物品", "collection"], ["conditions", "状态记录", "status"],
+          ["skills", "能力", "skills"], ["items", "物品", "collection"],
         ] as const) for (const entry of profile[key] ?? []) add([entry.title, entry.text, "rank" in entry ? entry.rank : "", "area" in entry ? entry.area : ""].filter(Boolean).join(" · "), field, page, hidden);
+        for (const c of profile.conditions ?? []) add([c.title, c.text, c.area, details(c)].filter(Boolean).join(" · "), "状态记录", "status", hidden);
         for (const photo of profile.gallery ?? []) add(photo.caption, "影像说明", "collection", hidden);
         for (const attr of profile.attributes ?? []) add(`${attr.name} ${attr.value}`, "自定义属性", "skills", hidden);
         for (const skill of (profile.coc?.skills ?? []).filter(isSelectedSkill)) add([skill.name, skill.specialization, skill.notes, skill.value ?? ""].filter((v) => v !== "").join(" · "), "数值技能", "skills", hidden);

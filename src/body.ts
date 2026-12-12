@@ -13,6 +13,9 @@ export interface BodyImages {
   backMap?: string;
   display?: "image" | "diagram";
   model?: "porcelain";
+  layered?: boolean;
+  template?: "male" | "female";
+  heartRateBpm?: number;
 }
 export const bodyTypeLabels: Record<BodyType, string> = {
   adult_female: "成年女性", adult_male: "成年男性", teen_female: "少女", teen_male: "少年", child: "儿童",
@@ -41,6 +44,9 @@ function fail(message: string): never { throw new Error("体型数据无效：" 
 
 export function validateBodyImages(value: unknown): asserts value is BodyImages {
   if (!isObject(value)) fail("身体图必须为对象");
+  if (value.layered !== undefined && typeof value.layered !== "boolean") fail("分层图谱");
+  if (value.template !== undefined && value.template !== "male" && value.template !== "female") fail("图谱模板");
+  if (value.heartRateBpm !== undefined && !finite(value.heartRateBpm, 0, 300)) fail("图谱心率");
   if (value.display !== undefined && value.display !== "image" && value.display !== "diagram") fail("身体图展示方式");
   if (value.model !== undefined && value.model !== "porcelain") fail("身体图模型样式");
   for (const side of ["front", "back"] as const) {

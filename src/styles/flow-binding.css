@@ -1,0 +1,13 @@
+.image-input > div:last-of-type, .portrait-workflow { min-width: 0; max-width: 100%; }
+.flow-binding { overflow-wrap: anywhere; }
+.flow-binding p { margin: .4rem 0; }
+.flow-binding textarea { width: 100%; resize: vertical; }
+.flow-row { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; }
+.flow-row input:not([hidden]) { flex: 1 1 8rem; min-width: 0; padding: .4rem; color: var(--ink); border: 1px solid var(--line); background: var(--paper); }
+.flow-map { display: grid; grid-template-columns: repeat(3, 1fr); margin: .5rem 0; gap: 3px; }
+.flow-map span { text-align: center; background: var(--paper); border: 1px solid var(--line); padding: .3rem 0; }
+.flow-binding label { display: grid; align-items: center; grid-template-columns: 6.5em 1fr 3em; gap: 6px; }
+.flow-binding label input { width: 100%; min-width: 0; }
+.flow-binding label.flow-gaze { display: flex; margin-bottom: .5rem; }
+.flow-binding .flow-gaze input { width: auto; }
+.flow-binding [role=status]:not(:empty) { margin: .45rem 0; color: var(--accent); }

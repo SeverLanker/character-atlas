@@ -22,7 +22,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/{dossier,history,history-labels,agent-api,agent-contract,character-import,backup-codec}.ts"],
+    files: ["src/{dossier,history,history-labels,agent-api,agent-contract,character-import,backup-codec}.ts", "src/koma/engine/{live2dMath,live2dWarp,live2dTurn,live2dDeform}.ts"],
     rules: {
       "no-restricted-imports": ["error", {
         patterns: [{

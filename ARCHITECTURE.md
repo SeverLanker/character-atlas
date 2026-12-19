@@ -21,6 +21,12 @@
 - storage.ts、agent-api.ts 和 useLibraryHistory.ts 保留原有公开导出。新增核心规则直接依赖纯模块和契约。ESLint 限制这些模块直接引入 React、存储或平台适配器。
 - 桌面数据目录、SQLite 表、Tauri 命令和备份格式保持原状。外部档案根目录映射和连接文件只留在本机。
 
+## 界面与立绘渲染
+
+- `Editor.tsx`、`DocumentWallet.tsx` 与 `koma/engine/live2dRenderer.ts` 保留原路径和原有导出。实现按职责拆到子模块，调用方继续从原入口导入。
+- 档案编辑按资料页、版本、秘密身份和角色管理拆分；证件夹把证件正反面、编辑表单和聚焦查看分开。
+- 立绘渲染把网格、头部变形、顶点形变与转头路径分开。`portrait-v1` 走通用校准，浅江常 `asae-45-v1` / `asae-45-v2` 走专用路径，普通包走头部 warp cage。
+
 ## 回归检查
 
 运行 npm run lint、npm run build、npm test -- --maxWorkers=3，以及 cargo test --manifest-path src-tauri/Cargo.toml --release --lib。

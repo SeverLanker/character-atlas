@@ -157,7 +157,7 @@ interface Photo { id: string; image: string; caption: string }
 interface Condition extends Entry {
   area: string; // 自由文本，保留既有部位与系统名称
   severity: "stable" | "notice" | "danger";
-  // 以下为开发版可选字段
+  // 以下为 v0.5.15 起可选字段
   partId?: PartId;
   category?: "injury" | "pathology" | "implant" | "mark" | "trait";
   summary?: string;

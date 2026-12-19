@@ -323,8 +323,9 @@ describe("Phase 2: .mavatar 2D 网格动态立绘支持", () => {
     const { container } = render(
       <ImageInput value="" onChange={() => {}} onUpload={async () => ""} allowMavatar />,
     );
-    const inputs = container.querySelectorAll('input[type="file"]');
+    const inputs = container.querySelectorAll('.image-input > input[type="file"]');
     expect(inputs.length).toBe(2);
+    expect(screen.getByLabelText("选择预检拆件包").getAttribute("accept")).toBe(".zip,.komarig");
     expect((inputs[0] as HTMLInputElement).accept).toContain(".mavatar");
     expect((inputs[1] as HTMLInputElement).hasAttribute("webkitdirectory")).toBe(true);
     expect(screen.getByRole("button", { name: "导入 Studio 文件夹" })).toBeTruthy();

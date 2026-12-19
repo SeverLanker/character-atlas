@@ -1,4 +1,6 @@
 import { strFromU8, unzipSync } from "fflate";
+import { validKeyforms } from "./engine/turnKeyforms";
+import { readPortraitCalibration } from "./engine/portraitTurn";
 import { DEFAULT_LANDMARKS } from "./defaults";
 import type { AvatarModel, RigPart } from "./types/rig";
 
@@ -77,8 +79,16 @@ export function openKomaArchive(bytes: Uint8Array) {
       ["eye", "lash", "clip"].every(layer => roles.get(side + "_" + layer) === "eye_" + side));
     if (ready && roles.get("lids") === "eye_closed") turnProfile = manifest.turnProfile;
   }
+  const portraitCalibration = manifest.turnProfile === "portrait-v1"
+    ? readPortraitCalibration(manifest.portraitCalibration, landmarks as unknown as AvatarModel["landmarks"], parts)
+    : undefined;
+  if (portraitCalibration?.keyforms !== undefined &&
+      !validKeyforms(portraitCalibration.keyforms, width, height, parts)) {
+    delete portraitCalibration.keyforms;
+  }
+  if (portraitCalibration) turnProfile = "portrait-v1";
   const model: AvatarModel = {
-    turnProfile,
+    turnProfile, portraitCalibration,
     hairPerspective: manifest.hairPerspective === true,
     width, height, parts: parts.sort((a, b) => a.zIndex - b.zIndex), landmarks: landmarks as unknown as AvatarModel["landmarks"],
     name: String(manifest.name ?? ""), id: String(manifest.id ?? ""), sourceImageUrl: "",

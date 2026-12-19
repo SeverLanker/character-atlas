@@ -118,7 +118,7 @@ it("导出所选 Markdown 打开整库同款选项，标题显示所选数量", 
   fireEvent.click(screen.getByRole("button", { name: "多选" }));
   fireEvent.click(card("丙"));
   fireEvent.click(screen.getByRole("button", { name: /导出 Markdown/ }));
-  const dialog = screen.getByRole("dialog", { name: "导出所选 1 位角色为 Markdown" });
+  const dialog = await screen.findByRole("dialog", { name: "导出所选 1 位角色为 Markdown" });
   expect(within(dialog).getByLabelText("包含秘密身份")).toHaveProperty("checked", false);
   expect(within(dialog).getByText("关联角色链接")).toBeTruthy();
 });

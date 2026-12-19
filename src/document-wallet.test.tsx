@@ -26,7 +26,7 @@ it("在真实应用中添加同类证件、独立编辑、复制、秘密覆盖�
   );
   fireEvent.click(screen.getByRole("button", { name: "证件夹" }));
   const wallet = within(screen.getByRole("dialog", { name: "证件夹" }));
-  expect(wallet.getByText("还没有证件")).toBeTruthy();
+  expect(await wallet.findByText("还没有证件")).toBeTruthy();
   const addStudent = () => {
     fireEvent.click(wallet.getByRole("button", { name: "添加证件" }));
     fireEvent.click(

@@ -1,5 +1,5 @@
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAtlas } from "./AtlasContext";
-import { AnatomyPlate } from "./AnatomyPlate";
 import { categories, details, hasOriginalDiagram, locate, partLabel, targets } from "../anatomy";
 import { BodyDiagram } from "./BodyDiagram";
 import { BodyArtwork } from "./BodyArtwork";
@@ -18,7 +18,6 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { basicLabels, visibleBasic, isProminentAbility, type Page, type Profile, type Skill } from "../model";
 import {
   CocAttributes,
@@ -28,6 +27,7 @@ import {
 } from "./CocPanel";
 import { ReadingText } from "./ReadingView";
 import { Portrait } from "./Portrait";
+const AnatomyPlate = lazy(() => import("./AnatomyPlate").then((module) => ({ default: module.AnatomyPlate })));
 const dash = (s: string) => s || "未记录";
 function Empty({ text }: { text: string }) {
   return (
@@ -497,7 +497,7 @@ function Status({
           en="A MOMENT IN THE STORY"
         />
         <div className="body-map-wrap">
-          {atlas?.enabled ? <AnatomyPlate profile={p}/> : hasOriginalDiagram(p)
+          {atlas?.enabled ? <Suspense fallback={<p role="status">正在打开分层图谱…</p>}><AnatomyPlate profile={p}/></Suspense> : hasOriginalDiagram(p)
             ? <BodyDiagram body={p.body} images={p.bodyImages} conditions={p.conditions} active={selectedArea} onSelect={setArea} />
             : <BodyArtwork active={selectedArea} onSelect={setArea} conditions={p.conditions} />}
         </div>

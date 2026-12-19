@@ -109,7 +109,7 @@ describe("本地实际存储与编辑流程", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "证件夹" }));
     const card = screen.getByRole("dialog", { name: "证件夹" });
-    fireEvent.click(within(card).getByRole("button", { name: "外界姓名" }));
+    fireEvent.click(await within(card).findByRole("button", { name: "外界姓名" }));
     await waitFor(() =>
       expect(screen.getByRole("heading", { name: "隐藏姓名" })).toBeTruthy(),
     );

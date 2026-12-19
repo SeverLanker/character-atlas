@@ -11,7 +11,7 @@ it("无角色也能进入独立管理页并保存模板，切回书架不会停�
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: /条目库管理/ }));
   expect(screen.getByRole("heading", { name: "条目库管理" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "物品" }));
+  fireEvent.click(await screen.findByRole("button", { name: "物品" }));
   fireEvent.click(screen.getByRole("button", { name: "新建物品模板" }));
   fireEvent.change(screen.getByLabelText("模板名称"), { target: { value: "旅人罗盘" } });
   fireEvent.click(screen.getByRole("button", { name: "保存模板" }));

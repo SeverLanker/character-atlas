@@ -58,6 +58,7 @@ async function openWallet(enabled = true) {
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "打开动效角色的档案" }));
   fireEvent.click(screen.getByRole("button", { name: "证件夹" }));
+  await screen.findByRole("button", { name: "添加证件" });
   return () => within(screen.getByRole("dialog", { name: "证件夹" }));
 }
 

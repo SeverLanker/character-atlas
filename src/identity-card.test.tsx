@@ -40,7 +40,7 @@ it('书架只显示默认版本公开信息，浮动卡切换整份登记信息�
   fireEvent.click(shelfCard);
   fireEvent.click(screen.getByRole('button', { name: '证件夹' }));
   const card = within(screen.getByRole('dialog', { name: '证件夹' }));
-  fireEvent.click(card.getByRole('button', { name: '切换身份档案' }));
+  fireEvent.click(await card.findByRole('button', { name: '切换身份档案' }));
   expect(card.getByText('第七监区')).toBeTruthy();
   expect(card.getByText('身份不明')).toBeTruthy();
   expect(card.queryByText('校园宿舍')).toBeNull();

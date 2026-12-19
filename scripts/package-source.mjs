@@ -22,6 +22,11 @@ async function collect(dir) {
   }
 }
 await collect(root);
+// These two published examples are also test fixtures. Keep the general
+// ZIP exclusion so local exports and backups never enter the source bundle.
+for (const file of ["examples/komarig/asae.zip", "examples/komarig/botanist.zip"]) {
+  files["character-atlas/" + file] = new Uint8Array(await readFile(join(root, file)));
+}
 await mkdir(join(root, "deliverables"), { recursive: true });
 const path = join(root, "deliverables/character-atlas-source.zip");
 await writeFile(path, zipSync(files, { level: 6 }));

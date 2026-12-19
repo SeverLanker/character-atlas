@@ -1,4 +1,6 @@
 import { strFromU8, unzipSync } from "fflate";
+import { validKeyforms } from "./engine/turnKeyforms";
+import { readPortraitCalibration } from "./engine/portraitTurn";
 import { DEFAULT_LANDMARKS } from "./defaults";
 import type { AvatarModel, RigPart } from "./types/rig";
 
@@ -64,7 +66,30 @@ export function openKomaArchive(bytes: Uint8Array) {
     // Only the local ZIP entry is passed to the renderer.
     return { ...part, imageUrl: part.file } as unknown as RigPart;
   });
+  // Calibration follows front-03's artwork and layer IDs, never a display name.
+  const asae = manifest.id === "asae-front-03"
+    && width === 1260 && height === 1680
+    && ["face", "ears", "neck", "crown", "rear", "lock0", "lock1", "l_eye", "r_eye"].every(id => ids.has(id));
+  let turnProfile: AvatarModel["turnProfile"];
+  if (asae && manifest.turnProfile === "asae-45-v1") turnProfile = manifest.turnProfile;
+  if (asae && manifest.turnProfile === "asae-45-v2") {
+    const roles = new Map(parts.map(part => [part.id, part.role]));
+    const ready = ["l", "r"].every(side =>
+      roles.get(side + "_iris") === "eye_" + side + "_pupil" &&
+      ["eye", "lash", "clip"].every(layer => roles.get(side + "_" + layer) === "eye_" + side));
+    if (ready && roles.get("lids") === "eye_closed") turnProfile = manifest.turnProfile;
+  }
+  const portraitCalibration = manifest.turnProfile === "portrait-v1"
+    ? readPortraitCalibration(manifest.portraitCalibration, landmarks as unknown as AvatarModel["landmarks"], parts)
+    : undefined;
+  if (portraitCalibration?.keyforms !== undefined &&
+      !validKeyforms(portraitCalibration.keyforms, width, height, parts)) {
+    delete portraitCalibration.keyforms;
+  }
+  if (portraitCalibration) turnProfile = "portrait-v1";
   const model: AvatarModel = {
+    turnProfile, portraitCalibration,
+    hairPerspective: manifest.hairPerspective === true,
     width, height, parts: parts.sort((a, b) => a.zIndex - b.zIndex), landmarks: landmarks as unknown as AvatarModel["landmarks"],
     name: String(manifest.name ?? ""), id: String(manifest.id ?? ""), sourceImageUrl: "",
     createdAt: 0, createdWith: manifest.createdWith === "local-smart" ? "local-smart" : "nano-banana-3",

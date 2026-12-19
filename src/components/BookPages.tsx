@@ -1,3 +1,6 @@
+import { useAtlas } from "./AtlasContext";
+import { AnatomyPlate } from "./AnatomyPlate";
+import { categories, details, hasOriginalDiagram, locate, partLabel, targets } from "../anatomy";
 import { BodyDiagram } from "./BodyDiagram";
 import { BodyArtwork } from "./BodyArtwork";
 import { areaMatches, bodyRegionAreas } from "../body";
@@ -5,6 +8,7 @@ import { documentTemplates, orderDocuments, type CharacterDocument } from "../do
 import { Relationships } from "./Relationships";
 import type { Character } from "../model";
 import {
+  Bandage, Cog, Fingerprint, Dna, Activity,
   ArrowUpRight,
   Bookmark,
   ContactRound,
@@ -14,7 +18,7 @@ import {
   ShieldAlert,
   Sparkles,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { basicLabels, visibleBasic, isProminentAbility, type Page, type Profile, type Skill } from "../model";
 import {
   CocAttributes,
@@ -444,6 +448,7 @@ function Collection({
     </>
   );
 }
+const categoryIcons = { injury: Bandage, pathology: Activity, implant: Cog, mark: Fingerprint, trait: Dna };
 const areas = ["全部", "头部", "躯干", "左臂", "右臂", "左腿", "右腿"];
 function Status({
   p,
@@ -458,9 +463,15 @@ function Status({
   onExternalArea?: (area: string) => void;
   hideFigure?: boolean;
 }) {
+  const atlas = useAtlas();
+  const chip = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (atlas?.filter && window.innerWidth > 960) chip.current?.scrollIntoView?.({ block: "center" });
+  }, [atlas?.filter]);
   const [localArea, setLocalArea] = useState("全部");
   const area = externalArea ?? localArea;
   const setArea = (next: string) => {
+    atlas?.select();
     setLocalArea(next);
     onExternalArea?.(next);
   };
@@ -469,8 +480,8 @@ function Status({
   const selectedArea = availableAreas.includes(area) ? area : "全部";
   const search = query.trim().toLocaleLowerCase();
   const rows = p.conditions.filter(
-    (c) => areaMatches(c.area, selectedArea) &&
-      (!search || `${c.title} ${c.text} ${c.area}`.toLocaleLowerCase().includes(search)),
+    (c) => (atlas?.filter ? targets(c, atlas.filter) : areaMatches(c.area, selectedArea)) &&
+      (!search || `${c.title} ${c.text} ${c.area} ${details(c)}`.toLocaleLowerCase().includes(search)),
   );
   return (
     <>
@@ -486,13 +497,13 @@ function Status({
           en="A MOMENT IN THE STORY"
         />
         <div className="body-map-wrap">
-          {p.body || p.bodyImages
+          {atlas?.enabled ? <AnatomyPlate profile={p}/> : hasOriginalDiagram(p)
             ? <BodyDiagram body={p.body} images={p.bodyImages} conditions={p.conditions} active={selectedArea} onSelect={setArea} />
             : <BodyArtwork active={selectedArea} onSelect={setArea} conditions={p.conditions} />}
         </div>
         <div className="status-footnote">
           <HeartPulse size={16} />
-          <span>由作者记录 · 随当前剧情版本保存<br />编辑档案 → 身体图，可替换图片、选用 3D 或备用 SVG</span>
+          <span>由作者记录 · 随当前剧情版本保存<br />编辑档案 → 身体图，可选择分层手稿、图片、3D 或 SVG</span>
         </div>
         <div className="folio-bottom">
           <span>BODY STUDY / MANUAL RECORD</span>
@@ -515,11 +526,14 @@ function Status({
           <span>搜索状态记录</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="标题、系统或记录内容" />
         </label>
+        {atlas?.filter && <button ref={chip} className="atlas-chip" onClick={() => setArea("全部")}>
+          {partLabel(atlas.filter)} · {rows.length} 条 ×
+        </button>}
         <div className="area-filter">
           {availableAreas.map((a) => (
             <button
               key={a}
-              className={selectedArea === a ? "active" : ""}
+              className={!atlas?.filter && selectedArea === a ? "active" : ""}
               aria-pressed={selectedArea === a}
               onClick={() => setArea(a)}
             >
@@ -529,21 +543,32 @@ function Status({
         </div>
         <div className="condition-list">
           {rows.length ? (
-            rows.map((c) => (
-              <article key={c.id} className={"condition " + c.severity}>
+            rows.map((c) => {
+              const Icon = c.category ? categoryIcons[c.category] : c.severity === "danger" ? ShieldAlert : HeartPulse;
+              const part = locate(c);
+              const link = part && atlas && (atlas.enabled || c.partId);
+              return <article key={c.id} className={"condition " + c.severity + (link ? " linked" : "")}
+                onMouseEnter={() => { if (link) atlas.highlight(part, c); }}
+                onMouseLeave={() => { if (link) atlas.highlight(); }}
+                onClick={() => { if (link) atlas.select(part, c); }}>
                 <span className="condition-icon">
-                  {c.severity === "danger" ? (
-                    <ShieldAlert size={17} />
-                  ) : (
-                    <HeartPulse size={17} />
-                  )}
+                  <Icon size={17} />
                 </span>
                 <div>
                   <div>
                     <h3>{c.title}</h3>
-                    <small>{c.area}</small>
+                    <small>{c.area}{c.category && " · " + categories[c.category]}</small>
+                    {link && <button type="button" className="atlas-link" aria-pressed={atlas.record === c.id}
+                      onFocus={() => atlas.highlight(part, c)} onBlur={() => atlas.highlight()}>
+                      {partLabel(part)} ↗</button>}
                   </div>
+                  {c.summary && <strong className="atlas-summary">{c.summary}</strong>}
                   <p>{c.text}</p>
+                  {c.integrity && <div className="atlas-bar">
+                    <span>{c.integrity.label || "完好度"} {c.integrity.current} / {c.integrity.max}</span>
+                    <meter aria-label={c.integrity.label || "完好度"} min={0} max={c.integrity.max} value={c.integrity.current}/>
+                  </div>}
+                  {(c.recordedAt || c.tags?.length) && <small className="atlas-notes">{[c.recordedAt, ...(c.tags ?? [])].filter(Boolean).join(" · ")}</small>}
                   <span className="severity-label">
                     {c.severity === "stable"
                       ? "状态稳定"
@@ -552,11 +577,11 @@ function Status({
                         : "重点观察"}
                   </span>
                 </div>
-              </article>
-            ))
+              </article>;
+            })
           ) : (
             <Empty
-              text={search ? "没有匹配的状态记录" : selectedArea === "全部" ? "尚未记录身体状态" : "这个部位暂无记录"}
+              text={search ? "没有匹配的状态记录" : !atlas?.filter && selectedArea === "全部" ? "尚未记录身体状态" : "这个部位暂无记录"}
             />
           )}
         </div>

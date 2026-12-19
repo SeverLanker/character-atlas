@@ -1,3 +1,5 @@
+import { templateFor } from "./anatomy";
+import { AtlasProvider } from "./components/AtlasContext";
 import { syncReleasedArchiveRoots } from "./archive-machine";
 import { useAgentBridge } from "./hooks/useAgentBridge";
 import { DocumentWallet } from "./components/DocumentWallet";
@@ -158,7 +160,7 @@ export default function App() {
   const [plateMode, setPlateMode] = useState<VisualPlateMode>("portrait");
   const [pickedDocId, setPickedDocId] = useState<string | null>(null);
   const [inlineEdit, setInlineEdit] = useState(false);
-  const [selectedBodyArea, setSelectedBodyArea] = useState("全部");
+  const [bodyFilter, setBodyFilter] = useState({ scope: "", area: "全部" });
   const [newName, setNewName] = useState(""),
     [newCollection, setNewCollection] = useState(""),
     [busy, setBusy] = useState(false),
@@ -554,6 +556,9 @@ export default function App() {
   const previewIndex = previewCharacter
     ? filtered.findIndex((item) => item.id === previewCharacter.id)
     : 0;
+  const atlasScope = JSON.stringify([c?.id, v?.id, hidden, p?.bodyImages?.layered, p && templateFor(p)]);
+  const selectedBodyArea = bodyFilter.scope === atlasScope ? bodyFilter.area : "全部";
+  const setSelectedBodyArea = (area: string) => setBodyFilter({ scope: atlasScope, area });
   const activeWallet = c && v ? walletDocuments(v, hidden) : { documents: [], inherited: false };
 
   function handleSelectPage(nextPage: Page) {
@@ -895,6 +900,8 @@ export default function App() {
                 (glitch ? " identity-glitch" : "")
               }
             >
+              <AtlasProvider key={atlasScope} profile={p} onLocate={() => setPlateMode("body")}
+                onFilter={() => { setSelectedBodyArea("全部"); handleSelectPage("status"); }}>
               <DossierVisualStage
                 character={c}
                 version={v}
@@ -1188,6 +1195,7 @@ export default function App() {
                 </div>
               </section>
 
+              </AtlasProvider>
               {editing && (
                 <>
                   <div

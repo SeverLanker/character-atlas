@@ -5,6 +5,7 @@ import {
   type CocSheet,
   type CocPatch,
 } from "./coc.ts";
+import { validAnatomyFields, type AnatomyFields } from "./anatomy.ts";
 import { validateBody, validateBodyImages, type BodyProfile, type BodyImages } from "./body.ts";
 import { validateDocuments, type CharacterDocument } from "./documents.ts";
 import { isSafeRelativePath, isStableId } from "./external-archives.ts";
@@ -79,7 +80,7 @@ export interface Photo {
   image: string;
   caption: string;
 }
-export interface Condition extends Entry {
+export interface Condition extends Entry, AnatomyFields {
   area: string;
   severity: "stable" | "notice" | "danger";
 }
@@ -397,7 +398,7 @@ function validatePartialProfile(v: unknown, partial = false): void {
           check(typeof entry.image === "string", "物品图片无效");
         if (k === "conditions")
           check(
-            typeof entry.area === "string" &&
+            typeof entry.area === "string" && validAnatomyFields(entry) &&
               ["stable", "notice", "danger"].includes(String(entry.severity)),
             "状态无效",
           );

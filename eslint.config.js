@@ -21,4 +21,15 @@ export default tseslint.config(
       "no-empty": ["error", { allowEmptyCatch: true }],
     },
   },
+  {
+    files: ["src/{dossier,history,history-labels,agent-api,agent-contract,character-import,backup-codec}.ts"],
+    rules: {
+      "no-restricted-imports": ["error", {
+        patterns: [{
+          group: ["react", "react/*", "idb", "@tauri-apps/*", "**/storage", "**/useLibraryHistory", "**/components/*", "**/hooks/*"],
+          message: "核心规则通过参数接收数据与操作，界面和平台依赖留在适配层。",
+        }],
+      }],
+    },
+  },
 );

@@ -1,5 +1,5 @@
 import type { Library } from "./model";
-import type { HistoryState } from "./useLibraryHistory";
+import type { HistoryState } from "./history";
 export interface OperationInfo { label: string; source: "ui" | "agent"; at: number }
 const operations = new WeakMap<Library, OperationInfo>();
 /** Session-only metadata; never stored in a character, backup, request body or disk log. */

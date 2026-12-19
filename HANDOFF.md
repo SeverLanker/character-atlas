@@ -1,70 +1,57 @@
 # 叙册开发接手记录
 
-> 当前集成状态（2026-10-21）：PR #10 已将 v0.5.4 纳入 main，#9 随之合并；PR #11 的角色导入与 Agent 加固、#13 的连接超时修复已随 0.5.5 发布。下文为 2026-10-20 的历史交接记录，不代表最新功能或测试计数。继续开发以最新 main、CHANGELOG 和 [协作规范](CONTRIBUTING.md) 为准，不再切换到下文的旧修复分支。
+> 当前基线（2026-12-19）：`main` 已发布 **v0.5.15**，提交 `b6bf8dd4ed90a9f4791de0eb427fa587b5b2f808`。下文描述现行接手状态。2026-10 的旧交接（0.5.0 / `fix/0.5.0-handoff`）不再作为开发输入。继续开发以最新 `main`、[CHANGELOG.md](CHANGELOG.md)、[ARCHITECTURE.md](ARCHITECTURE.md) 和 [协作规范](CONTRIBUTING.md) 为准。
 
-日期：2026-10-20。已接手的发布基线：0.5.0，`main` 提交 `2fb802308b6657ac9bffe3933ad968fd45e08c1b`。
+## 当前基线
 
-## 当前工作
+- 产品版本：`package.json` / `src-tauri/Cargo.toml` / `src-tauri/tauri.conf.json` 均为 `0.5.15`。
+- 发布记录：[GitHub Release v0.5.15](https://github.com/SeverLanker/character-atlas/releases/tag/v0.5.15)，更新说明见 CHANGELOG 的「0.5.15 · 2026-12-19」。
+- 资料格式仍为 `schemaVersion` 2；新增字段按可选规则兼容旧库。桌面资料目录仍为 `%LOCALAPPDATA%/studio.characteratlas.desktop/library/`。
+- 架构、写入路径、兼容规则与回归入口见 [ARCHITECTURE.md](ARCHITECTURE.md)，本文不重复模块细节，避免与架构说明漂移。
 
-已从 GitHub 重新克隆并核对更新日志、关键实现、测试与 Windows CI。旧 0.2.0 工作目录不作为后续开发输入；当前修复分支为 `fix/0.5.0-handoff`。
+## v0.5.15 现行能力（摘要）
 
-本轮修复四项已复现问题：
+完整条目以 CHANGELOG 与 README 为准。接手时优先核对下面四项，它们是相对 2026-10 文档的主要增量：
 
-1. 保存 A 尚未结束时继续编辑 B，A 完成会在 B 的防抖等待期间提前显示「已保存」，A 失败也会覆盖 B 的保存中状态。现在只有对应当前资料且没有待写编辑的保存结果才能更新状态；未改变保存队列和当前资料内容。
-2. Markdown ZIP 中角色名 `CON.notes` / `LPT1.txt` 等会生成 Windows 保留设备文件名。现在按第一个句点前的名称检测，增加下划线前缀，索引和关系链接沿用同一份文件名映射。
-3. 只有秘密照片覆盖时，Markdown 显式包含秘密仍会漏掉照片。现在照片与基础字段显示设置的覆盖映射到基本信息章节；默认公开导出仍排除秘密照片。
-4. 大量重复长文本的完整备份会被自身压缩比限制拒绝恢复，修复流程重打包也受影响。现在只对超限条目改为不压缩保存，导出沿用恢复端容量和条目上限，保留解压限制；超限时提示分批导出。
+1. **KomaRig 转头 / 视线校准。** 角色包可提供可选的 `portrait-v1` 与 `portraitCalibration`，按锚点复用转头与视线；可附左右关键形，侧转时补件平滑渐显。缺失或不匹配时回退普通绑定。制作与预检步骤见 [LIVE2D.md](LIVE2D.md)。
+2. **差分与循环帧。** 立绘支持可切换差分（`alt_layer_`）与 12fps 循环帧（`alt_frame_`）。差分层默认隐藏；旧包保持原有播放。
+3. **分层人体图谱。** 身体状态可切换分层图谱：33 个部位、男女正背手稿，以及外观、骨骼、内脏、透视视图，并与身体状态双向定位。原图、旧分区和瓷质 3D 选择仍可回看。
+4. **模块边界架构。** 档案编辑、历史、备份编解码、Agent 契约与桌面持久化已拆分；核心规则的依赖边界由 ESLint 约束。数据格式与存储位置不变。
 
-新增 8 项回归测试；原测试 140 项和新增测试合计 148 项通过，lint、类型检查与生产构建通过。版本号保持 0.5.0，修改记录放在 CHANGELOG 的「未发布」；没有发布新安装包。
+此前已纳入主线、接手时仍需知道的能力包括：证件夹与聚焦查看、世界与外部档案、`.mavatar` 动态立绘、KomaRig 立绘制作入口、可点选人体图谱、身体图 / SVG / 瓷质 3D、资料保护与健康检查、Agent 接口与 CLI。细节分别见 README、DOCUMENTS.md、LIVE2D.md、AGENT-API.md。
 
 ## 产品与数据边界
 
-- Windows 本地私人角色设定集，无云端角色同步服务。
+- Windows 本地私人角色设定集，无云端角色同步服务。浏览器预览与桌面端运行同一套 React 应用；网页用 IndexedDB，桌面用 SQLite。
 - 结构：角色 → 完整剧情版本 → 表层资料及可选秘密覆盖。身份切换改变整份档案，保持当前栏目。
-- 身份卡用于角色书架和独立浮层；角色管理名与身份姓名独立。
-- CoC7 数值与困难 / 极难点击展开；当前 HP / MP / SAN 独立于自动上限，身体状态与能力页共用。
-- 保持 schemaVersion 2，新增字段按现有规则兼容旧库；保持 `studio.characteratlas.desktop` 与原资料路径。
-- 秘密身份为叙事显示。Markdown、检索和关系图须遵循各自显式包含秘密的规则；完整备份包含全部秘密资料。
-- 主题、关系图布局与阅读位置是本机偏好，不纳入角色库备份。
-
-## 主要模块
-
-| 入口 | 职责 |
-| --- | --- |
-| `src/App.tsx` | 应用状态、版本 / 身份选择、恢复导入及操作协调 |
-| `src/model.ts` / `src/coc.ts` | 档案结构、验证、迁移、继承及 CoC7 规则 |
-| `src/storage.ts` | IndexedDB / Tauri 存储、ZIP、图片、快照及原件保留 |
-| `src/hooks/useAutosave.ts` | 400 ms 防抖、串行保存、关键操作前 flush |
-| `src/batch.ts` / `src/hooks/useShelfSelection.ts` | 可见角色选择、批量修改及一步撤销 |
-| `src/views/ShelfView.tsx` | 书架和多选入口 |
-| `src/views/ExportMarkdownModal.tsx` / `src/export/markdown.ts` | Markdown 选项、渲染、文件名及图片导出 |
-| `src/graph.ts` / `src/views/RelationshipGraphView.tsx` | 默认公开版本关系、过滤与本机布局 |
-| `src/body.ts` / `src/components/BodyImport.tsx` / `src/components/BodyDiagram.tsx` | body-validator 参数、图片和部位联动 |
-| `src/theme.ts` / `src/styles/themes/` | 本机主题及跟随系统 |
-| `src-tauri/src/lib.rs` / `src-tauri/src/native_write.rs` | SQLite、系统对话框、路径校验、原子文件写入 |
-| `.github/workflows/windows.yml` | PR / 手动触发 Windows 检查、安装包构建和原生测试 |
+- 秘密身份是叙事显示，不是加密。Markdown、检索、关系图和 Agent 导出须遵循各自的公开范围；完整备份包含全部秘密资料。
+- 主题、关系图布局、阅读位置、证件外观等是本机偏好，不纳入角色库备份。
+- 外部档案的本机绝对路径只留在桌面映射里，不进资料库和 ZIP。
 
 ## 在电脑上继续
 
 ```sh
 git clone https://github.com/SeverLanker/character-atlas.git
 cd character-atlas
-git switch fix/0.5.0-handoff
+git switch main
+git pull origin main
 npm ci
 npm run lint
+npx tsc -b
 npm test
 npm run build
 npm run dev
 ```
 
-开发预览地址：`http://localhost:1420`。桌面开发另需 Rust MSVC、Visual Studio C++ Build Tools 和 Windows SDK，然后运行 `npm run desktop:dev`；安装包用 `npm run desktop:build` 或 Windows Actions 构建。
+开发预览地址：`http://localhost:1420`。桌面开发另需 Rust MSVC（最低 1.90）、Visual Studio C++ Build Tools 和 Windows SDK，然后运行 `npm run desktop:dev`；安装包用 `npm run desktop:build` 或 Windows Actions 构建。
 
-修复分支合并后，以 GitHub 最新 main 为基线继续。用旧目录工作前先查看 `git status`，保留本地修改并同步远端；不要把旧 0.2.0 源码整包覆盖到新版本。
+改动走任务分支和 PR，不直接推送 `main`。用旧目录工作前先查看 `git status`，保留本地修改并同步远端；不要把早期 0.2.0 或其他过期源码整包覆盖到新版本。
+
+Windows 检查、安装包构建和原生存储测试由 [`.github/workflows/windows.yml`](.github/workflows/windows.yml) 执行。正式发布只从 `main` 手动运行 **Publish release from main**，见 CONTRIBUTING.md。
 
 ## 已验证与后续验收
 
-- 本轮在 Linux / Node 24.19.0 中按锁文件安装依赖并执行测试与构建。
-- 0.5.0 发布前 Windows Actions [run 39360289571](https://github.com/SeverLanker/character-atlas/actions/runs/39360289571) 已成功构建安装包、执行原生存储测试并上传产物。PR #9 第一轮修复提交 `2ad4b4d` 的 Windows CI [run 39365010797](https://github.com/SeverLanker/character-atlas/actions/runs/39365010797) 已通过；新增备份修复的结果看 PR 最新检查。
-- 本轮未实际启动 Windows 桌面应用，也没有可用浏览器控制工具；交互检查基于模拟 DOM / IndexedDB。不能把这些测试视作视觉验收。
-- 下一次桌面验收应使用临时资料库：安装启动、连续编辑时保存状态、关闭重开、完整备份恢复、批量删除撤销、Markdown 导出解压，以及不同主题叠加秘密身份的显示。
-- 本轮未打开或迁移真实用户资料库，没有将旧演示库写入用户设备。
+- v0.5.15 已由主线发布流程生成 Windows 安装包、SHA256、源码包和 Agent CLI。发布构建通过 GitHub Actions 完成检查、安装包编译和原生测试；这不等于本机真实 Windows 桌面的安装与视觉验收。
+- 自动测试覆盖领域规则、备份、存储、界面流程和 KomaRig / 人体图谱回归。模拟 DOM / IndexedDB 与 CI 结果不能代替 WebView2 页面观感、GPU 渲染或安装后手工路径。
+- 下一次桌面验收应使用隔离资料库：安装启动、连续编辑时保存状态、关闭重开、完整备份恢复、KomaRig 立绘播放与预检、分层人体图谱、四套主题和窄窗口。未完成前，不要把上述路径写成已经手工验收通过。
+- 历史验证记录保留原日期与提交，见 [VERIFICATION.md](VERIFICATION.md) 与 [LOCAL-VERIFICATION.md](LOCAL-VERIFICATION.md)；它们不代表当前状态。

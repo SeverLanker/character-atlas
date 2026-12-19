@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { Plus, Trash2 } from "lucide-react";
-import { ImageInput } from "./ImageInput";
+import { ImageInput } from "../ImageInput";
 
 export type ListField<T> = {
   key: keyof T;

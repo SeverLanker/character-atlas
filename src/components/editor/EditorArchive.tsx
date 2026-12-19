@@ -7,7 +7,7 @@ import {
   type Version,
 } from "../../model";
 import { RelationshipEditor } from "../Relationships";
-import { ImageInput } from "./ImageInput";
+import { ImageInput } from "../ImageInput";
 import { ListEditor } from "./ListEditor";
 import { entry, textFields } from "./editorFields";
 import { EditorProse } from "./EditorProse";

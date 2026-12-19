@@ -1,6 +1,6 @@
 import { Check, Eye, Shield } from "lucide-react";
 import type { Profile, Secret, Version } from "../../model";
-import { ImageInput } from "./ImageInput";
+import { ImageInput } from "../ImageInput";
 
 export function EditorSecret({
   hidden,

@@ -8,7 +8,7 @@ import {
   type DocumentField,
   type DocumentType,
 } from "../../documents";
-import { ImageInput } from "../editor/ImageInput";
+import { ImageInput } from "../ImageInput";
 
 export function DocumentEditor({
   selected,

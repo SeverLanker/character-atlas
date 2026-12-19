@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { FolderUp, Upload } from "lucide-react";
-import { PortraitWorkflow } from "../PortraitWorkflow";
-import { Portrait } from "../Portrait";
-import { packMavatarFolderFiles } from "../../mavatar";
+import { Portrait } from "./Portrait";
+import { packMavatarFolderFiles } from "../mavatar";
+
+const PortraitWorkflow = lazy(() =>
+  import("./PortraitWorkflow").then((module) => ({ default: module.PortraitWorkflow })),
+);
 
 export function ImageInput({
   value,
@@ -111,7 +114,11 @@ export function ImageInput({
             ? "PNG / JPG / WebP / GIF / MP4 / WebM / .mavatar / KomaRig 单角色 ZIP，或导入 mesh-avatar-studio 文件夹自动打包 · 最大 12 MB"
             : "PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB"}
         </small>
-        {allowMavatar && <PortraitWorkflow portrait={value} onApply={async file => onChange(await onUpload(file))} />}
+        {allowMavatar && (
+          <Suspense fallback={<small role="status">正在准备立绘工具…</small>}>
+            <PortraitWorkflow portrait={value} onApply={async file => onChange(await onUpload(file))} />
+          </Suspense>
+        )}
         {error && <span className="field-error">{error}</span>}
       </div>
       <input

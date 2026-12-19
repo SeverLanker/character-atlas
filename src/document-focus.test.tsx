@@ -65,6 +65,7 @@ async function openWallet(
     await screen.findByRole("button", { name: "打开聚焦角色的档案" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "证件夹" }));
+  await screen.findByRole("button", { name: "聚焦查看" });
   return within(screen.getByRole("dialog", { name: "证件夹" }));
 }
 

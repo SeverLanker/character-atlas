@@ -33,7 +33,7 @@ it("设置页预览冲突，明确选择副本后追加保存，不替换原角�
   const source = structuredClone(role); source.name = "导入修订";
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "打开资料库设置" }));
-  const input = screen.getByLabelText("选择追加导入文件");
+  const input = await screen.findByLabelText("选择追加导入文件");
   fireEvent.change(input, { target: { files: [new File([strToU8(JSON.stringify({ schemaVersion: 2, characters: [source] }))], "role.json")] } });
   const select = await screen.findByRole("combobox", { name: "导入处理：导入修订" });
   expect((select as HTMLSelectElement).value).toBe("skip");

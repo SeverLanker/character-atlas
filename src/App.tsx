@@ -2,16 +2,14 @@ import { templateFor } from "./anatomy";
 import { AtlasProvider } from "./components/AtlasContext";
 import { syncReleasedArchiveRoots } from "./archive-machine";
 import { useAgentBridge } from "./hooks/useAgentBridge";
-import { DocumentWallet } from "./components/DocumentWallet";
-import { DocumentPickupOverlay } from "./components/DocumentPickupOverlay";
 import { DirectoryCoverStage, DossierVisualStage, type VisualPlateMode } from "./components/VisualStage";
-import { KomaPlayer } from "./components/KomaPlayer";
-import { MavatarLightbox } from "./components/MavatarPlayer";
 import { isMavatarAsset, portraitMediaKind } from "./portrait-media";
 import { APP_THEMES } from "./theme";
 import { reducedMotion } from "./motion";
 import { dossierCommands, walletDocuments } from "./dossier";
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useRef,
@@ -80,8 +78,6 @@ import {
 import { useLibraryHistory } from "./useLibraryHistory";
 import { catalogDraftNeedsAttention } from "./hooks/useCatalogDraft";
 import { BookPages } from "./components/BookPages";
-import { Editor } from "./components/Editor";
-import { CatalogPanel } from "./components/CatalogPanel";
 import { RecoveryPanel } from "./components/RecoveryPanel";
 import type { SearchHit } from "./search";
 import { ReadingView } from "./components/ReadingView";
@@ -89,16 +85,28 @@ import { VersionCompare } from "./components/VersionCompare";
 import { Portrait } from "./components/Portrait";
 import { Modal, type Confirm } from "./views/Modal";
 import { ShelfView } from "./views/ShelfView";
-import { ExportMarkdownModal, type MarkdownScope } from "./views/ExportMarkdownModal";
-import { RelationshipGraphView } from "./views/RelationshipGraphView";
-import { WorldOverview } from "./views/WorldOverview";
+import type { MarkdownScope } from "./views/ExportMarkdownModal";
 import type { WorldScope } from "./worlds";
-import { LibrarySettingsModal } from "./views/LibrarySettingsModal";
 import { useAppKeyboard } from "./hooks/useAppKeyboard";
 import { queueSave, useAutosave } from "./hooks/useAutosave";
 import { useAppTheme } from "./hooks/useAppTheme";
 import { useShelfSelection } from "./hooks/useShelfSelection";
 import { countAffectedRelationships, deleteCharacters, moveToCollection, setFavorite, subsetLibrary } from "./batch";
+
+const Editor = lazy(() => import("./components/Editor").then((module) => ({ default: module.Editor })));
+const DocumentWallet = lazy(() => import("./components/DocumentWallet").then((module) => ({ default: module.DocumentWallet })));
+const CatalogPanel = lazy(() => import("./components/CatalogPanel").then((module) => ({ default: module.CatalogPanel })));
+const WorldOverview = lazy(() => import("./views/WorldOverview").then((module) => ({ default: module.WorldOverview })));
+const RelationshipGraphView = lazy(() => import("./views/RelationshipGraphView").then((module) => ({ default: module.RelationshipGraphView })));
+const LibrarySettingsModal = lazy(() => import("./views/LibrarySettingsModal").then((module) => ({ default: module.LibrarySettingsModal })));
+const ExportMarkdownModal = lazy(() => import("./views/ExportMarkdownModal").then((module) => ({ default: module.ExportMarkdownModal })));
+const KomaPlayer = lazy(() => import("./components/KomaPlayer").then((module) => ({ default: module.KomaPlayer })));
+const MavatarLightbox = lazy(() => import("./components/MavatarPlayer").then((module) => ({ default: module.MavatarLightbox })));
+const DocumentPickupOverlay = lazy(() => import("./components/DocumentPickupOverlay").then((module) => ({ default: module.DocumentPickupOverlay })));
+
+function ChunkFallback({ label }: { label: string }) {
+  return <p role="status">{label}</p>;
+}
 /** 书架的筛选 / 搜索 / 排序（多选需要在 Hook 里提前拿到可见结果，所以提出为函数）。 */
 function filterCharacters(library: Library | null, filter: string, search: string, sort: string): Character[] {
   if (!library) return [];
@@ -789,35 +797,41 @@ export default function App() {
                   <button className="button small" disabled={!canRedo} onClick={redo}>重做</button>
                 </div>
               </div>
-              <CatalogPanel historyAction={lastAction} entries={library.catalog ?? []} onChange={(catalog) => setLibrary((lib) => lib ? { ...lib, catalog } : lib, true)} />
+              <Suspense fallback={<ChunkFallback label="正在打开条目库…" />}>
+                <CatalogPanel historyAction={lastAction} entries={library.catalog ?? []} onChange={(catalog) => setLibrary((lib) => lib ? { ...lib, catalog } : lib, true)} />
+              </Suspense>
             </section>
           ) : worldOpen ? (
-            <WorldOverview
-              library={library}
-              scope={worldScope}
-              onScope={setWorldScope}
-              openWorldId={openWorldId}
-              onOpenWorld={setOpenWorldId}
-              onBack={() => setOpenWorldId(null)}
-              onChange={(next, expected) => {
-                const release = history.lock();
-                try {
-                  if (expected && history.getState().current !== expected) throw new Error("资料库已变化，未覆盖新修改。表单已保留，请核对后重新保存。");
-                  setLibrary(next, true);
-                } finally { release(); }
-              }}
-              onEnterCharacter={enter}
-              canUndo={canUndo}
-              canRedo={canRedo}
-              undo={undo}
-              redo={redo}
-            />
+            <Suspense fallback={<ChunkFallback label="正在打开世界概览…" />}>
+              <WorldOverview
+                library={library}
+                scope={worldScope}
+                onScope={setWorldScope}
+                openWorldId={openWorldId}
+                onOpenWorld={setOpenWorldId}
+                onBack={() => setOpenWorldId(null)}
+                onChange={(next, expected) => {
+                  const release = history.lock();
+                  try {
+                    if (expected && history.getState().current !== expected) throw new Error("资料库已变化，未覆盖新修改。表单已保留，请核对后重新保存。");
+                    setLibrary(next, true);
+                  } finally { release(); }
+                }}
+                onEnterCharacter={enter}
+                canUndo={canUndo}
+                canRedo={canRedo}
+                undo={undo}
+                redo={redo}
+              />
+            </Suspense>
           ) : graphOpen ? (
             <section className="graph-page">
               <div className="shelf-heading">
                 <div><span className="eyebrow">CONNECTIONS</span><h1>关系图</h1><p>角色之间的关联，来自各角色默认公开版本的人际关系。</p></div>
               </div>
-              <RelationshipGraphView library={library} onOpen={enter} />
+              <Suspense fallback={<ChunkFallback label="正在打开关系图…" />}>
+                <RelationshipGraphView library={library} onOpen={enter} />
+              </Suspense>
             </section>
           ) : shelf ? (
             <div className="artbook-split-stage is-directory">
@@ -1204,6 +1218,7 @@ export default function App() {
                     onClick={() => setEditing(false)}
                   />
                   <div className="editor-drawer-shell">
+                    <Suspense fallback={<ChunkFallback label="正在打开编辑器…" />}>
                     <Editor
                       characters={library.characters}
                       character={c}
@@ -1285,6 +1300,7 @@ export default function App() {
                       onSetDefault={() => updateCharacter({ defaultVersionId: v.id }, true)}
                       onSetHidden={setHidden}
                     />
+                    </Suspense>
                   </div>
                 </>
               )}
@@ -1293,26 +1309,30 @@ export default function App() {
         </main>
       </div>
       {pickedDocId && c && v && (
-        <DocumentPickupOverlay
-          documents={activeWallet.documents}
-          activeId={pickedDocId}
-          secret={v.secret}
-          hidden={hidden}
-          glitch={!!glitch}
-          onSelect={(id) => setPickedDocId(id)}
-          onClose={() => setPickedDocId(null)}
-          onReveal={v.secret.enabled ? reveal : undefined}
-          onOpenWalletManager={() => {
-            setWalletFocus(pickedDocId);
-            setModal("identity");
-          }}
-        />
+        <Suspense fallback={<ChunkFallback label="正在打开证件…" />}>
+          <DocumentPickupOverlay
+            documents={activeWallet.documents}
+            activeId={pickedDocId}
+            secret={v.secret}
+            hidden={hidden}
+            glitch={!!glitch}
+            onSelect={(id) => setPickedDocId(id)}
+            onClose={() => setPickedDocId(null)}
+            onReveal={v.secret.enabled ? reveal : undefined}
+            onOpenWalletManager={() => {
+              setWalletFocus(pickedDocId);
+              setModal("identity");
+            }}
+          />
+        </Suspense>
       )}
       {modal === "identity" && c && v && p && (
         <Modal title="证件夹" className="document-wallet-modal" onClose={() => setModal(null)}>
-          <DocumentWallet key={`${c.id}/${v.id}/${hidden}`} {...walletDocuments(v, hidden)} initialId={walletFocus ?? undefined} profile={p} secret={v.secret} hidden={hidden}
-            context={`${c.name} · ${v.name}`} onChange={updateDocuments} onInherit={() => inherit(['documents'], true)}
-            glitch={!!glitch} onReveal={reveal} onUpload={putImage} undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo} />
+          <Suspense fallback={<ChunkFallback label="正在打开证件夹…" />}>
+            <DocumentWallet key={`${c.id}/${v.id}/${hidden}`} {...walletDocuments(v, hidden)} initialId={walletFocus ?? undefined} profile={p} secret={v.secret} hidden={hidden}
+              context={`${c.name} · ${v.name}`} onChange={updateDocuments} onInherit={() => inherit(['documents'], true)}
+              glitch={!!glitch} onReveal={reveal} onUpload={putImage} undo={undo} redo={redo} canUndo={canUndo} canRedo={canRedo} />
+          </Suspense>
         </Modal>
       )}
       {modal === "copyVersion" && v && (
@@ -1438,32 +1458,36 @@ export default function App() {
         </Modal>
       )}
       {modal === "library" && (
-        <LibrarySettingsModal
-          library={library} busy={busy} location={location}
-          saveState={saveState} saveError={saveError} backupRevision={backupRevision}
-          notify={notify} onClose={() => setModal(null)}
-          onRetrySave={() => setLibrary({ ...library })}
-          moveLibrary={moveLibrary} runExport={runExport} pickRestore={pickRestore}
-          onExportMarkdown={() => { setModal(null); setMarkdownScope({ kind: "library" }); }}
-          themePref={themePref} onThemeChange={setThemePref}
-          applyRecoveredLibrary={applyRecoveredLibrary}
-          beforeRecovery={beforeRecovery}
-          history={history}
-          onImport={async (base, payload, choices) => {
-            await flush();
-            const result = await appendLibraryImport(base, payload, choices);
-            setLibrary(result, true); setActiveId(""); setShelf(true); closePanels(); setEditing(false); setHidden(false);
-          }}
-        />
+        <Suspense fallback={<ChunkFallback label="正在打开资料库设置…" />}>
+          <LibrarySettingsModal
+            library={library} busy={busy} location={location}
+            saveState={saveState} saveError={saveError} backupRevision={backupRevision}
+            notify={notify} onClose={() => setModal(null)}
+            onRetrySave={() => setLibrary({ ...library })}
+            moveLibrary={moveLibrary} runExport={runExport} pickRestore={pickRestore}
+            onExportMarkdown={() => { setModal(null); setMarkdownScope({ kind: "library" }); }}
+            themePref={themePref} onThemeChange={setThemePref}
+            applyRecoveredLibrary={applyRecoveredLibrary}
+            beforeRecovery={beforeRecovery}
+            history={history}
+            onImport={async (base, payload, choices) => {
+              await flush();
+              const result = await appendLibraryImport(base, payload, choices);
+              setLibrary(result, true); setActiveId(""); setShelf(true); closePanels(); setEditing(false); setHidden(false);
+            }}
+          />
+        </Suspense>
       )}
       {markdownScope && (
-        <ExportMarkdownModal
-          library={library}
-          scope={markdownScope.kind === "character" ? { ...markdownScope, character: library.characters.find((x) => x.id === markdownScope.character.id) ?? markdownScope.character } : markdownScope}
-          beforeExport={() => flush().catch(() => {})}
-          onClose={() => setMarkdownScope(null)}
-          notify={notify}
-        />
+        <Suspense fallback={<ChunkFallback label="正在打开 Markdown 导出…" />}>
+          <ExportMarkdownModal
+            library={library}
+            scope={markdownScope.kind === "character" ? { ...markdownScope, character: library.characters.find((x) => x.id === markdownScope.character.id) ?? markdownScope.character } : markdownScope}
+            beforeExport={() => flush().catch(() => {})}
+            onClose={() => setMarkdownScope(null)}
+            notify={notify}
+          />
+        </Suspense>
       )}
       {preview && (
         <Modal
@@ -1472,9 +1496,15 @@ export default function App() {
           onClose={() => setPreview(null)}
         >
           {portraitMediaKind(preview.ref) === "komarig" ? (
-            <div className="preview-koma-stage"><KomaPlayer key={preview.ref} assetRef={preview.ref} living={!reducedMotion()} label={preview.caption} controls /></div>
+            <div className="preview-koma-stage">
+              <Suspense fallback={<ChunkFallback label="正在打开立绘…" />}>
+                <KomaPlayer key={preview.ref} assetRef={preview.ref} living={!reducedMotion()} label={preview.caption} controls />
+              </Suspense>
+            </div>
           ) : isMavatarAsset(preview.ref) ? (
-            <MavatarLightbox assetRef={preview.ref} label={preview.caption} />
+            <Suspense fallback={<ChunkFallback label="正在打开立绘…" />}>
+              <MavatarLightbox assetRef={preview.ref} label={preview.caption} />
+            </Suspense>
           ) : (
             <Portrait image={preview.ref} className="preview-image" />
           )}

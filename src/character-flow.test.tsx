@@ -53,7 +53,7 @@ it("默认身份卡使用表层资料，阈值点击展开，身体数值编辑�
   fireEvent.click(value);
   expect(value.getAttribute("aria-expanded")).toBe("false");
   fireEvent.click(screen.getByRole("button", { name: "编辑档案" }));
-  let editor = screen.getByRole("region", { name: "编辑角色档案" });
+  let editor = await screen.findByRole("region", { name: "编辑角色档案" });
   fireEvent.change(within(editor).getByLabelText("当前 HP"), {
     target: { value: "3" },
   });
@@ -78,7 +78,7 @@ it("默认身份卡使用表层资料，阈值点击展开，身体数值编辑�
     ).toBe(3),
   );
   fireEvent.click(screen.getByRole("button", { name: "编辑档案" }));
-  editor = screen.getByRole("region", { name: "编辑角色档案" });
+  editor = await screen.findByRole("region", { name: "编辑角色档案" });
   fireEvent.change(within(editor).getByRole("combobox", { name: "正在编辑" }), {
     target: { value: "skills" },
   });
@@ -106,7 +106,7 @@ it("删除默认版本后选取有效默认版本，撤销恢复完整版本和�
     await screen.findByRole("button", { name: "打开版本角色的档案" }),
   );
   fireEvent.click(screen.getByRole("button", { name: "编辑档案" }));
-  const editor = screen.getByRole("region", { name: "编辑角色档案" });
+  const editor = await screen.findByRole("region", { name: "编辑角色档案" });
   fireEvent.click(within(editor).getByRole("button", { name: "剧情版本" }));
   fireEvent.click(within(editor).getByRole("button", { name: "删除当前版本" }));
   const confirm = screen.getByRole("dialog", { name: "删除这个剧情版本？" });
@@ -154,6 +154,7 @@ it("详细档案照片可预览，名字双向切换秘密资料且不改变剧�
   fireEvent.click(screen.getByRole("button",{name:"关闭窗口"}));
   fireEvent.click(screen.getByRole("button",{name:"证件夹"}));
   const identity = screen.getByRole("dialog",{name:"证件夹"});
+  await within(identity).findByText("秘密真名");
   expect(identity.querySelector('.document-photo .builtin-art')?.getAttribute('style')).toContain('50%');
   expect(within(identity).getByText('秘密真名')).toBeTruthy();
   fireEvent.click(within(identity).getByRole("button",{name:"关闭窗口"}));
@@ -180,7 +181,7 @@ it("秘密身份照片可单独清空或恢复沿用，不修改公开照片", a
   render(<App/>);
   fireEvent.click(await screen.findByRole("button",{name:"打开独立照片的档案"}));
   fireEvent.click(screen.getByRole("button",{name:"编辑档案"}));
-  fireEvent.click(within(screen.getByRole("region",{name:"编辑角色档案"})).getByRole("button",{name:"秘密身份"}));
+  fireEvent.click(within(await screen.findByRole("region",{name:"编辑角色档案"})).getByRole("button",{name:"秘密身份"}));
   const section = screen.getByRole("region",{name:"秘密身份照片"});
   expect(section.querySelector('.builtin-art')?.getAttribute('style')).toContain('50%');
   fireEvent.click(within(section).getByRole("button",{name:"移除"}));

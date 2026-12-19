@@ -29,7 +29,7 @@ it("定位文件期间创建世界不会被旧资料覆盖，保留表单供重�
   await saveLibrary({ schemaVersion: 2, characters: [createCharacter("并发测试")] });
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "世界概览" }));
-  const form = screen.getByRole("form", { name: "添加外部档案" });
+  const form = await screen.findByRole("form", { name: "添加外部档案" });
   fireEvent.change(within(form).getByLabelText("档案标题"), { target: { value: "合成札记" } });
   fireEvent.change(within(form).getByLabelText("根目录名称"), { target: { value: "合成库" } });
   fireEvent.click(within(form).getByRole("button", { name: "选择本机文件" }));
@@ -62,7 +62,7 @@ it("Agent 占用写入锁时不排队提交旧库，离开页面后不再提交�
   await saveLibrary({ schemaVersion: 2, characters: [createCharacter("锁测试")] });
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "世界概览" }));
-  const form = screen.getByRole("form", { name: "添加外部档案" });
+  const form = await screen.findByRole("form", { name: "添加外部档案" });
   fireEvent.change(within(form).getByLabelText("档案标题"), { target: { value: "稍后保存" } });
   fireEvent.change(within(form).getByLabelText("根目录名称"), { target: { value: "测试库" } });
   fireEvent.click(within(form).getByRole("button", { name: "选择本机文件" }));

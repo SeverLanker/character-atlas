@@ -53,7 +53,7 @@ import {
   type DocumentField,
   type DocumentType,
 } from "../documents";
-import { ImageInput } from "./Editor";
+import { ImageInput } from "./ImageInput";
 import { Portrait } from "./Portrait";
 import { KnockoutLayers } from "./KnockoutLayers";
 import { OpticalControls } from "./OpticalControls";

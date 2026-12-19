@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import {
   ArrowRight,
   ContactRound,
@@ -30,15 +30,18 @@ import {
   type MavatarLightingPresetId,
   type PortraitAmbientMode,
 } from "../portrait-media";
-import { KomaPlayer } from "./KomaPlayer";
 import { Portrait } from "./Portrait";
-import { MavatarControlDeck, MavatarPlayer, type MavatarReadyInfo } from "./MavatarPlayer";
-import { DeskDocuments } from "./DeskDocuments";
+import type { MavatarReadyInfo } from "./MavatarPlayer";
 import { hasOriginalDiagram } from "../anatomy";
 import { useAtlas } from "./AtlasContext";
-import { AnatomyPlate } from "./AnatomyPlate";
 import { BodyArtwork } from "./BodyArtwork";
 import { BodyDiagram } from "./BodyDiagram";
+
+const KomaPlayer = lazy(() => import("./KomaPlayer").then((module) => ({ default: module.KomaPlayer })));
+const MavatarPlayer = lazy(() => import("./MavatarPlayer").then((module) => ({ default: module.MavatarPlayer })));
+const MavatarControlDeck = lazy(() => import("./MavatarPlayer").then((module) => ({ default: module.MavatarControlDeck })));
+const DeskDocuments = lazy(() => import("./DeskDocuments").then((module) => ({ default: module.DeskDocuments })));
+const AnatomyPlate = lazy(() => import("./AnatomyPlate").then((module) => ({ default: module.AnatomyPlate })));
 
 export type VisualPlateMode = "portrait" | "desk" | "body" | "gallery";
 
@@ -355,25 +358,29 @@ export function DossierVisualStage({
                 {displayName.split(/\s*\/\s*/)[0].slice(0, 6)}
               </div>
               {isKoma ? (
-                <KomaPlayer key={profile.portrait + living} assetRef={profile.portrait} living={living} label={displayName} />
+                <Suspense fallback={<p role="status">正在打开立绘…</p>}>
+                  <KomaPlayer key={profile.portrait + living} assetRef={profile.portrait} living={living} label={displayName} />
+                </Suspense>
               ) : isMavatar ? (
-                <MavatarPlayer
-                  assetRef={profile.portrait}
-                  living={living}
-                  expression={mavatarExpr}
-                  lightingPreset={mavatarLighting}
-                  activeOverlays={activeOverlays}
-                  label={`${displayName}的 2D 网格动态立绘`}
-                  disableClickReaction={Boolean(secret.enabled && secret.trigger === "portrait" && onReveal)}
-                  reactionTriggerRef={mavatarReactionRef}
-                  playMotionRef={mavatarPlayMotionRef}
-                  onActiveMotionChange={setActiveMotionId}
-                  onReady={(info) => {
-                    setMavatarOverlays(info.overlays);
-                    setMavatarMotions(info.motions);
-                    setHasMavatarReactions(info.hasReactions);
-                  }}
-                />
+                <Suspense fallback={<p role="status">正在打开立绘…</p>}>
+                  <MavatarPlayer
+                    assetRef={profile.portrait}
+                    living={living}
+                    expression={mavatarExpr}
+                    lightingPreset={mavatarLighting}
+                    activeOverlays={activeOverlays}
+                    label={`${displayName}的 2D 网格动态立绘`}
+                    disableClickReaction={Boolean(secret.enabled && secret.trigger === "portrait" && onReveal)}
+                    reactionTriggerRef={mavatarReactionRef}
+                    playMotionRef={mavatarPlayMotionRef}
+                    onActiveMotionChange={setActiveMotionId}
+                    onReady={(info) => {
+                      setMavatarOverlays(info.overlays);
+                      setMavatarMotions(info.motions);
+                      setHasMavatarReactions(info.hasReactions);
+                    }}
+                  />
+                </Suspense>
               ) : (
                 <div className="living-portrait-layer">
                   <Portrait
@@ -386,18 +393,20 @@ export function DossierVisualStage({
             </div>
 
             {isMavatar && (
-              <MavatarControlDeck
-                expression={mavatarExpr}
-                onExpressionChange={setMavatarExpr}
-                lighting={mavatarLighting}
-                onLightingChange={setMavatarLighting}
-                overlays={mavatarOverlays}
-                activeOverlays={activeOverlays}
-                onToggleOverlay={toggleOverlay}
-                motions={mavatarMotions}
-                activeMotionId={activeMotionId}
-                onPlayMotion={(id) => mavatarPlayMotionRef.current?.(id)}
-              />
+              <Suspense fallback={null}>
+                <MavatarControlDeck
+                  expression={mavatarExpr}
+                  onExpressionChange={setMavatarExpr}
+                  lighting={mavatarLighting}
+                  onLightingChange={setMavatarLighting}
+                  overlays={mavatarOverlays}
+                  activeOverlays={activeOverlays}
+                  onToggleOverlay={toggleOverlay}
+                  motions={mavatarMotions}
+                  activeMotionId={activeMotionId}
+                  onPlayMotion={(id) => mavatarPlayMotionRef.current?.(id)}
+                />
+              </Suspense>
             )}
 
             <div className="poster-colophon">
@@ -421,14 +430,16 @@ export function DossierVisualStage({
         )}
 
         {mode === "desk" && (
-          <DeskDocuments
-            documents={documents}
-            secret={secret}
-            hidden={hidden}
-            pickedId={pickedDocId}
-            onPickup={onPickupDoc}
-            onOpenManager={onOpenWalletManager}
-          />
+          <Suspense fallback={<p role="status">正在打开桌面证件…</p>}>
+            <DeskDocuments
+              documents={documents}
+              secret={secret}
+              hidden={hidden}
+              pickedId={pickedDocId}
+              onPickup={onPickupDoc}
+              onOpenManager={onOpenWalletManager}
+            />
+          </Suspense>
         )}
 
         {mode === "body" && (
@@ -449,7 +460,7 @@ export function DossierVisualStage({
               )}
             </div>
             <div className="stage-body-canvas">
-              {atlas?.enabled ? <AnatomyPlate profile={profile}/> : hasOriginalDiagram(profile) ? (
+              {atlas?.enabled ? <Suspense fallback={<p role="status">正在打开分层图谱…</p>}><AnatomyPlate profile={profile}/></Suspense> : hasOriginalDiagram(profile) ? (
                 <BodyDiagram
                   body={profile.body}
                   images={profile.bodyImages}

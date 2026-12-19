@@ -58,7 +58,7 @@ describe("V3 双舞台实体设定集交互", () => {
     fireEvent.click(pickBtn);
 
     // Frameless Pick-Up Overlay opens
-    const overlay = screen.getByRole("dialog", { name: /检视证件：身份证/ });
+    const overlay = await screen.findByRole("dialog", { name: /检视证件：身份证/ });
     expect(overlay.classList.contains("pickup-backdrop")).toBe(true);
 
     // Flip front -> back

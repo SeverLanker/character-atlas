@@ -106,7 +106,7 @@ it.each([3, 7])("真实应用整批导入 %i 条后，一次撤销、重做完�
   render(<App/>);
   await screen.findByRole("button", { name: "打开撤销测试的档案" });
   fireEvent.click(screen.getByRole("button", { name: /^条目库管理/ }));
-  fireEvent.click(screen.getByRole("button", { name: "导入 / 批量快填" }));
+  fireEvent.click(await screen.findByRole("button", { name: "导入 / 批量快填" }));
   fireEvent.change(screen.getByLabelText("粘贴格式"), { target: { value: "json" } });
   const incoming = Array.from({ length: amount }, (_, i) => ({ ...original, id: `incoming-${i}`, title: i ? `新增条目${i}` : original.title, text: `本次内容${i}` }));
   fireEvent.change(screen.getByLabelText("批量填写内容"), { target: { value: JSON.stringify(incoming) } });

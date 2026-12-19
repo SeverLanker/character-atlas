@@ -110,6 +110,7 @@ async function read() {
   render(<App/>);
   fireEvent.click(await screen.findByRole("button",{name:"打开手稿样例的档案"}));
   go(/身体状态/);
+  await waitFor(() => expect(document.querySelector(".anatomy-study, .body-artwork, .body-diagram")).toBeTruthy());
 }
 it("实页联动区分透视重叠，悬停不翻面，记录定位保留列表，秘密核心不越界", async () => {
   await saveLibrary(fixture().library);
@@ -153,6 +154,7 @@ it("真实编辑入口保存图谱样式和记录，重新打开后可临时返�
   p.conditions = [p.conditions[5]];
   await saveLibrary(library); await read();
   fireEvent.click(button("编辑档案"));
+  await screen.findByRole("region", { name: "编辑角色档案" });
   const change = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), {target:{value}});
   change(/身体图样式/, "layered");
   change("图谱模板","male");

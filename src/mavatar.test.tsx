@@ -283,7 +283,7 @@ describe("Phase 2: .mavatar 2D 网格动态立绘支持", () => {
     );
 
     expect(screen.getByText("2D 网格立绘")).toBeTruthy();
-    const smileBtn = screen.getByRole("button", { name: "微笑" });
+    const smileBtn = await screen.findByRole("button", { name: "微笑" });
     fireEvent.click(smileBtn);
     expect(smileBtn.getAttribute("aria-pressed")).toBe("true");
 
@@ -319,13 +319,13 @@ describe("Phase 2: .mavatar 2D 网格动态立绘支持", () => {
     });
   });
 
-  it("Editor ImageInput 开启 allowMavatar 时允许选择 .mavatar 文件与 Studio 项目文件夹", () => {
+  it("Editor ImageInput 开启 allowMavatar 时允许选择 .mavatar 文件与 Studio 项目文件夹", async () => {
     const { container } = render(
       <ImageInput value="" onChange={() => {}} onUpload={async () => ""} allowMavatar />,
     );
     const inputs = container.querySelectorAll('.image-input > input[type="file"]');
     expect(inputs.length).toBe(2);
-    expect(screen.getByLabelText("选择预检拆件包").getAttribute("accept")).toBe(".zip,.komarig");
+    expect((await screen.findByLabelText("选择预检拆件包")).getAttribute("accept")).toBe(".zip,.komarig");
     expect((inputs[0] as HTMLInputElement).accept).toContain(".mavatar");
     expect((inputs[1] as HTMLInputElement).hasAttribute("webkitdirectory")).toBe(true);
     expect(screen.getByRole("button", { name: "导入 Studio 文件夹" })).toBeTruthy();

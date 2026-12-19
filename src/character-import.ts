@@ -1,7 +1,7 @@
 
 import { assetRefs, migrateLibrary, type Character, type Library } from "./model";
 import { defaultImportChoice, type ImportChoice, type ImportChoices } from "./merge";
-import { parseBackup } from "./storage";
+import { parseBackup } from "./backup-codec";
 
 export const CHARACTER_JSON_MAX_BYTES = 32 * 1024 * 1024;
 export const CHARACTER_ZIP_MAX_BYTES = 48 * 1024 * 1024;

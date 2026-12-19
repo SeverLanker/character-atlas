@@ -20,7 +20,7 @@ export type PartRole =
 
 export interface RigParams {
   // Head / Face Angle (Live2D ParamAngleX/Y/Z)
-  angleX: number; // -30 .. 30
+  angleX: number; // -30 .. 30, calibrated inspection -45 .. 45
   angleY: number; // -30 .. 30
   angleZ: number; // -30 .. 30
 
@@ -92,6 +92,27 @@ export interface RigPart {
   alignmentWarning?: string;
 }
 
+// One scanline is [y, x1, left1, right1, x2, left2, right2, ...] in artwork pixels.
+export interface TurnKeyforms {
+  head: number[][];
+  neck?: number[][];
+  rear?: number[][];
+  reveals?: { id: string; side: -1 | 1; start: number; end: number }[];
+}
+
+export interface PortraitCalibration {
+  leftMask: string;
+  rightMask: string;
+  travel: number;
+  chin: number;
+  lip: number;
+  shortening: number;
+  fringe: number;
+  gaze: number;
+  ornamentSide: -1 | 0 | 1;
+  keyforms?: TurnKeyforms;
+}
+
 export interface AvatarModel {
   id: string;
   name: string;
@@ -104,6 +125,8 @@ export interface AvatarModel {
   createdAt: number;
   modelNote?: string;
   hairPerspective?: boolean;
+  turnProfile?: "asae-45-v1" | "asae-45-v2" | "portrait-v1";
+  portraitCalibration?: PortraitCalibration;
 }
 
 export interface PhysicsState {

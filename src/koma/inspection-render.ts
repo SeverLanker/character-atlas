@@ -2,7 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { decodeKomaImage } from "./archive";
 import { createInitialPhysicsState } from "./engine/physics";
 import type { Live2DWebGLRenderer } from "./engine/live2dRenderer";
-import { checkReplacement, inspectionNotes, inspectionPose, poses, type Change, type RigSource } from "./inspection";
+import { checkReplacement, inspectionNotes, inspectionPose, inspectionGrid, type Change, type RigSource } from "./inspection";
 import type { AvatarModel } from "./types/rig";
 
 async function pngBytes(canvas: HTMLCanvasElement) {
@@ -44,15 +44,16 @@ export function faceCamera(model: AvatarModel, width: number, height: number) {
 
 export async function inspectionPack(renderer: Live2DWebGLRenderer, canvas: HTMLCanvasElement, model: AvatarModel, changes: Map<string, Change>) {
   const cell = 320;
-  const ctx = surface(5 * cell, 5 * cell);
+  const { columns, poses } = inspectionGrid(model.turnProfile);
+  const ctx = surface(columns * cell, 5 * cell);
   const camera = faceCamera(model, cell, cell);
   const physics = createInitialPhysicsState();
   renderer.resize(cell, cell, 1);
   ctx.font = "16px monospace";
   // Copy each WebGL frame synchronously, before the back buffer is discarded.
   poses.forEach(({ x, y }, i) => {
-    renderer.render(model, inspectionPose(x, y), physics, camera, { showMesh: false, highlightedPartId: null });
-    const left = i % 5 * cell, top = Math.floor(i / 5) * cell;
+    renderer.render(model, inspectionPose(x, y, false, false, model.turnProfile), physics, camera, { showMesh: false, highlightedPartId: null });
+    const left = i % columns * cell, top = Math.floor(i / columns) * cell;
     ctx.fillStyle = i % 2 ? "#e3e8e5" : "#f5f5ee";
     ctx.fillRect(left, top, cell, cell);
     ctx.drawImage(canvas, left, top);
@@ -63,7 +64,7 @@ export async function inspectionPack(renderer: Live2DWebGLRenderer, canvas: HTML
   });
   const report = {
     name: model.name, width: model.width, height: model.height,
-    notes: inspectionNotes(model), poses, hairPerspective: !!model.hairPerspective,
+    notes: inspectionNotes(model), poses, turnProfile: model.turnProfile, hairPerspective: !!model.hairPerspective,
     layers: model.parts.map(({ id, name, role, visible, imageUrl, zIndex }) => {
       const delta = changes.get(imageUrl);
       return { id, name, role, visible, file: imageUrl, zIndex, replaced: !!delta?.replacement, dx: delta?.x ?? 0, dy: delta?.y ?? 0 };

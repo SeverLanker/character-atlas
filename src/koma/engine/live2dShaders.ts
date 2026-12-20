@@ -58,6 +58,7 @@ export const FRAG_SRC = `
   uniform vec2 u_maskOffset;
   uniform float u_opacity;
   uniform float u_lashTrim;
+  uniform vec3 u_lid; // top, bottom and vertical iris sample correction
   uniform vec4 u_iris; // anchored texture resampling, disabled at z=0
   ${asaeLashShader}
   uniform int u_mode; // 0 = textured part, 1 = wireframe overlay, 2 = cheek blush glow
@@ -81,6 +82,9 @@ export const FRAG_SRC = `
     vec2 source = v_uv;
     if (u_useMask == 1 && u_iris.z > 0.0) {
       source = u_iris.xy + (v_uv - u_iris.xy) * u_iris.zw;
+    }
+    if (u_useMask == 1 && u_lid.z > 0.0) {
+      source.y += u_lid.z * (1.0 - smoothstep(u_lid.x, u_lid.y, v_uv.y + u_maskOffset.y));
     }
     vec4 texColor = texture2D(u_tex, source);
     float finalAlpha = texColor.a * u_opacity * v_alpha;

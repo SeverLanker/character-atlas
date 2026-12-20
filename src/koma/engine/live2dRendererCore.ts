@@ -29,7 +29,7 @@ import { buildHeadWarpCage } from './live2dWarp';
 import { portraitCalibrationOf, resolveEyeMaskTextures, resolveLive2dTurn } from './live2dTurn';
 import { computePartDeformation } from './live2dDeform';
 import { drawCheekBlush } from './live2dBlush';
-import { eyeAperture } from './live2dMath';
+import { eyeLid } from './eyeLid';
 import type { Live2dWideTurn } from './live2dTurn';
 
 export interface CameraTransform {
@@ -55,6 +55,7 @@ export class Live2DWebGLRenderer {
   private uTex: WebGLUniformLocation | null;
   private uMaskTex: WebGLUniformLocation | null;
   private uUseMask: WebGLUniformLocation | null;
+  private uLid: WebGLUniformLocation | null;
   private uIris: WebGLUniformLocation | null;
   private uLashTrim: WebGLUniformLocation | null;
   private uMaskOffset: WebGLUniformLocation | null;
@@ -107,6 +108,7 @@ export class Live2DWebGLRenderer {
     this.uTex = gl.getUniformLocation(program, 'u_tex');
     this.uMaskTex = gl.getUniformLocation(program, 'u_maskTex');
     this.uUseMask = gl.getUniformLocation(program, 'u_useMask');
+    this.uLid = gl.getUniformLocation(program, 'u_lid');
     this.uIris = gl.getUniformLocation(program, 'u_iris');
     this.uLashTrim = gl.getUniformLocation(program, 'u_lashTrim');
     this.uMaskOffset = gl.getUniformLocation(program, 'u_maskOffset');
@@ -182,6 +184,8 @@ export class Live2DWebGLRenderer {
     const ay = params.angleY / 30.0;
     const headCage = buildHeadWarpCage(model.landmarks, ax, ay, 0.62);
 
+    const leftLid = eyeLid(model.landmarks.leftEye, params.eyeLOpen, params.eyeBallY, model.upperLidFollow, physics.lidDown);
+    const rightLid = eyeLid(model.landmarks.rightEye, params.eyeROpen, params.eyeBallY, model.upperLidFollow, physics.lidDown);
     let blushDrawn = false;
 
     for (const part of model.parts) {
@@ -199,6 +203,8 @@ export class Live2DWebGLRenderer {
       const gpu = this.partCache.get(key);
       if (!gpu || gpu.triIndices.length === 0) continue;
 
+      const lid = part.role === 'eye_l' || part.role === 'eye_l_pupil' ? leftLid
+        : part.role === 'eye_r' || part.role === 'eye_r_pupil' ? rightLid : undefined;
       const { opacity: partOpacity, maskOffset } = computePartDeformation(
         gpu,
         part,
@@ -208,7 +214,9 @@ export class Live2DWebGLRenderer {
         headCage,
         aspect,
         model.hairPerspective === true,
-        wide
+        lid,
+        wide,
+        model.irisDownTravel
       );
       if (partOpacity * reveal <= 0.004) continue;
 
@@ -231,21 +239,21 @@ export class Live2DWebGLRenderer {
         (part.role === 'eye_l_pupil' && eyeLTex !== null) ||
         (part.role === 'eye_r_pupil' && eyeRTex !== null);
 
-      if (useMask) {
+      if (useMask && lid) {
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D, part.role === 'eye_l_pupil' ? eyeLTex : eyeRTex);
         gl.uniform1i(this.uUseMask, 1);
         gl.uniform2f(this.uMaskOffset, maskOffset[0], maskOffset[1]);
-        if (calibrated) {
-          const left = part.role === 'eye_l_pupil';
-          const socket = left ? calibrated.left : calibrated.right;
-          const lid = left ? params.eyeLOpen : params.eyeROpen;
-          const aperture = eyeAperture(lid, params.eyeBallY);
+        const left = part.role === 'eye_l_pupil';
+        const socket = left ? calibrated?.left : calibrated?.right;
+        // Undo the lid warp only in the iris sample, leaving the mask attached to the white.
+        gl.uniform3f(this.uLid, lid.top, lid.bottom, lid.drop * (socket?.irisHeight ?? 1));
+        if (socket) {
           // Keep the eye white as the aperture and sample the full iris behind
           // it. Both remain on the original UVs when the front pose is open.
-          const sx = socket.irisWidth, sy = socket.irisHeight * aperture;
+          const sx = socket.irisWidth, sy = socket.irisHeight * lid.aperture;
           const centre = left ? model.landmarks.leftEye : model.landmarks.rightEye;
-          gl.uniform4f(this.uIris, centre.x, centre.y + centre.h * .14, sx === 1 && sy === 1 ? 0 : sx, sy);
+          gl.uniform4f(this.uIris, centre.x, lid.pivot, sx === 1 && sy === 1 ? 0 : sx, sy);
         } else {
           gl.uniform4f(this.uIris, 0, 0, 0, 0);
         }

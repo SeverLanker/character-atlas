@@ -124,6 +124,10 @@ export interface AvatarModel {
   createdWith: 'nano-banana-3' | 'local-smart' | 'preset';
   createdAt: number;
   modelNote?: string;
+  /** Fraction of eye landmark height at full downward gaze. Undefined preserves legacy motion. */
+  upperLidFollow?: number;
+  /** Downward iris travel as a fraction of eye height, independent of the lids. */
+  irisDownTravel?: number;
   hairPerspective?: boolean;
   turnProfile?: "asae-45-v1" | "asae-45-v2" | "portrait-v1";
   portraitCalibration?: PortraitCalibration;
@@ -139,6 +143,7 @@ export interface PhysicsState {
   accessory: { angle: number; vel: number };
   bust: { offsetY: number; velY: number; offsetX: number; velX: number };
   bounce: { offsetY: number; velY: number };
+  lidDown?: number;
   prevAngleX: number;
   prevAngleY: number;
   prevAngleZ: number;

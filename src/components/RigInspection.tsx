@@ -4,7 +4,7 @@ import { cameraGaze } from "../koma/defaults";
 import { decodeKomaImage } from "../koma/archive";
 import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
 import { Live2DWebGLRenderer } from "../koma/engine/live2dRenderer";
-import { calibratedZip, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, inspectionGrid, type Change, type RigSource } from "../koma/inspection";
+import { calibratedZip, inspectionIrisNotes, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, inspectionGrid, type Change, type RigSource } from "../koma/inspection";
 import { faceCamera, inspectionPack, moveTexture } from "../koma/inspection-render";
 import { downloadExport } from "../storage";
 import { Modal } from "../views/Modal";
@@ -87,10 +87,16 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
   const [discard, setDiscard] = useState(false);
   const [saved, setSaved] = useState(false);
   const part = model.parts[index];
+  const [irisNotes, setIrisNotes] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    inspectionIrisNotes(model, source.files, changes).then(next => { if (active) setIrisNotes(next); }).catch(() => { if (active) setIrisNotes([]); });
+    return () => { active = false; };
+  }, [model, source, changes]);
   const file = part.imageUrl;
   const delta = changes.get(file);
   const x = delta?.x ?? 0, y = delta?.y ?? 0;
-  const notes = inspectionNotes(model);
+  const notes = [...inspectionNotes(model), ...irisNotes];
   const title = (model.name || "角色").replace(/[<>:"/\\|?*]/g, "_").slice(0, 48);
 
   useEffect(() => {
@@ -234,7 +240,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
         <p>检查下颌接缝、虹膜边缘和发根。平移会裁掉越界部分，原封面与锚点保留。</p>
         <div className="rig-actions">
           <button type="button" onClick={() => run(async () => {
-            const pack = await inspectionPack(renderer!, canvas.current!, model, changes);
+            const pack = await inspectionPack(renderer!, canvas.current!, model, changes, source.files);
             if (await downloadExport(pack, title + "-预检.zip", "zip")) setStatus(`已导出 ${columns}×5 对照图和图层清单。`);
           })}>导出 {columns}×5 对照包</button>
           <button type="button" onClick={() => run(async () => {

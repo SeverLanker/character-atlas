@@ -23,7 +23,8 @@ SOFTWARE.
 */
 import { hairWarp } from './hairWarp';
 import type { AvatarLandmarks, PhysicsState, RigParams, RigPart } from '../types/rig';
-import { eyeLidY, irisGazeOffset, smoothstep } from './live2dMath';
+import { eyeY, type EyeLid } from './eyeLid';
+import { irisGazeOffset, smoothstep } from './live2dMath';
 import type { LoadedPartGPU } from './live2dMesh';
 import { evalHeadWarpCage, rotateIsotropic, type HeadWarpCage } from './live2dWarp';
 import type { Live2dWideTurn } from './live2dTurn';
@@ -40,7 +41,9 @@ export function computePartDeformation(
   headCage: HeadWarpCage,
   aspect: number,
   perspective: boolean,
-  wide?: Live2dWideTurn
+  lid: EyeLid | undefined,
+  wide?: Live2dWideTurn,
+  irisDownTravel?: number
 ): { opacity: number; maskOffset: [number, number] } {
   const base = gpu.basePos;
   const out = gpu.deformedPos;
@@ -102,9 +105,9 @@ export function computePartDeformation(
   // Lively gaze tracking protected inside sclera by WebGL Clipping Mask
   let maskOffset: [number, number] = [0, 0];
   if (part.role === 'eye_l_pupil') {
-    maskOffset = irisGazeOffset(lm.leftEye, p.eyeBallX, p.eyeBallY);
+    maskOffset = irisGazeOffset(lm.leftEye, p.eyeBallX, p.eyeBallY, irisDownTravel);
   } else if (part.role === 'eye_r_pupil') {
-    maskOffset = irisGazeOffset(lm.rightEye, p.eyeBallX, p.eyeBallY);
+    maskOffset = irisGazeOffset(lm.rightEye, p.eyeBallX, p.eyeBallY, irisDownTravel);
   }
 
   // The pupil and its mask must use exactly the same translation.
@@ -137,20 +140,9 @@ export function computePartDeformation(
     let alphaMul = lips?.alpha(uy) ?? 1.0;
 
     // 1) Local part expression deformations (in head-local space before warp cage)
-    if (part.role === 'eye_l') {
-      const ey = lm.leftEye.y + lm.leftEye.h * 0.14;
-      y = eyeLidY(y, ey, p.eyeLOpen, p.eyeBallY);
-    } else if (part.role === 'eye_r') {
-      const ey = lm.rightEye.y + lm.rightEye.h * 0.14;
-      y = eyeLidY(y, ey, p.eyeROpen, p.eyeBallY);
-    } else if (part.role === 'eye_l_pupil') {
-      const ey = lm.leftEye.y + lm.leftEye.h * 0.14;
+    if (lid) {
       x += maskOffset[0];
-      y = eyeLidY(y + maskOffset[1], ey, p.eyeLOpen, p.eyeBallY);
-    } else if (part.role === 'eye_r_pupil') {
-      const ey = lm.rightEye.y + lm.rightEye.h * 0.14;
-      x += maskOffset[0];
-      y = eyeLidY(y + maskOffset[1], ey, p.eyeROpen, p.eyeBallY);
+      y = eyeY(y + maskOffset[1], lid);
     } else if (part.role === 'eye_closed') {
       const isLeft = ux < lm.headCenter.x;
       const openVal = isLeft ? p.eyeLOpen : p.eyeROpen;

@@ -1,3 +1,4 @@
+import { followGaze } from './eyeLid';
 import type { PhysicsState, RigParams } from '../types/rig';
 
 export function createInitialPhysicsState(): PhysicsState {
@@ -28,6 +29,7 @@ export function stepPhysics(
   dt: number,
   enabled: boolean
 ): void {
+  state.lidDown = followGaze(state.lidDown, params.eyeBallY, dt);
   const clampedDt = Math.min(Math.max(dt, 0.001), 0.04);
 
   // Compute angular velocities from parameter deltas

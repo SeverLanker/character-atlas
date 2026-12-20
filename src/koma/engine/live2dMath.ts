@@ -22,30 +22,17 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 
-export const IRIS_TRAVEL_X = 0.17;
-export const IRIS_TRAVEL_Y = 0.13;
-export const IRIS_TRAVEL_Y_DOWN = 0.12;
-const DOWN_GAZE_UPPER_FOLLOW = 0.22;
-
-function blinkAperture(open: number) {
-  return 0.08 + 0.92 * Math.max(0, open);
-}
-
 // Shared by the mesh and the V2 iris sampler. Looking down lowers the upper lid.
 export function eyeAperture(open: number, gazeY: number) {
-  const follow = Math.max(0, -gazeY) * DOWN_GAZE_UPPER_FOLLOW;
-  return blinkAperture(open * (1 - follow));
+  const follow = Math.max(0, -gazeY) * 0.14;
+  return 0.08 + 0.92 * Math.max(0, open * (1 - follow));
 }
 
-// Upper lid follows downward gaze; the lower lid stays with the blink aperture.
-export function eyeLidY(y: number, pivot: number, open: number, gazeY: number) {
-  const scale = y < pivot ? eyeAperture(open, gazeY) : blinkAperture(open);
-  return pivot + (y - pivot) * scale;
-}
-
-export function irisGazeOffset(eye: { w: number; h: number }, ballX: number, ballY: number): [number, number] {
-  const travelY = ballY < 0 ? IRIS_TRAVEL_Y_DOWN : IRIS_TRAVEL_Y;
-  return [ballX * eye.w * IRIS_TRAVEL_X, ballY === 0 ? 0 : -ballY * eye.h * travelY];
+// Preserve the original lateral/upward reach and keep the mask on the same trajectory.
+export function irisGazeOffset(eye: { w: number; h: number }, ballX: number, ballY: number,
+  downTravel = .13): [number, number] {
+  const travelY = ballY < 0 ? downTravel : .13;
+  return [ballX * eye.w * .17, ballY === 0 ? 0 : -ballY * eye.h * travelY];
 }
 
 export function smoothstep(edge0: number, edge1: number, x: number): number {

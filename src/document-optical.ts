@@ -6,7 +6,8 @@
  * intensity (0.88), gentle idle float on.
  */
 import { useEffect, useSyncExternalStore } from "react";
-import type { DocumentType } from "./documents";
+import type { CharacterDocument, DocumentType } from "./documents";
+import { documentStyles, resolveDocumentStyle } from "./document-styles";
 
 export type OpticalFinish = "upgraded" | "original";
 export type HoloIntensity = "restrained" | "medium" | "lavish";
@@ -123,12 +124,28 @@ export function floatTarget(phase: number): { rx: number; ry: number; lightX: nu
 export const FLOAT_PHASE_STEP = 0.018;
 
 /** Where the portrait sits, so holographic foil is pulled back over the face. */
-export function portraitMask(type: DocumentType, options?: { back?: boolean; cover?: boolean }): PortraitMask {
+export function portraitMask(type: DocumentType, options?: { back?: boolean; cover?: boolean; style?: string }): PortraitMask {
   if (options?.back || options?.cover) return "none";
+  const style = resolveDocumentStyle(options?.style, type);
+  if (style) return documentStyles[style].portrait;
   if (type === "driver") return "right";
   if (type === "student") return "center";
   if (type === "passport") return "left";
   return "left";
+}
+
+export function documentMaterialTag(type: DocumentType, style?: string): string {
+  const resolved = resolveDocumentStyle(style, type);
+  return resolved ? documentStyles[resolved].material : materialTag[type];
+}
+
+export function documentStageGlow(type: DocumentType, style?: string): string {
+  const resolved = resolveDocumentStyle(style, type);
+  return resolved ? documentStyles[resolved].glow : stageGlow[type];
+}
+
+export function documentPortraitMask(doc: CharacterDocument, options?: { back?: boolean; cover?: boolean }): PortraitMask {
+  return portraitMask(doc.type, { ...options, style: doc.style });
 }
 
 export const materialTag: Record<DocumentType, string> = {

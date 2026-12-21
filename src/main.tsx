@@ -29,6 +29,7 @@ import "./styles/body-artwork.css";
 import "./styles/body-silhouette.css";
 import "./styles/knockout-card.css";
 import "./styles/document-optical.css";
+import "./styles/document-styles.css";
 /* V3 Split-Stage Artbook Unified Design System (replaces legacy display/document/art/atlas-redesign patches) */
 import "./styles/artbook/shell.css";
 import "./styles/artbook/directory.css";

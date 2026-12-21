@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { Plus, Settings2 } from "lucide-react";
-import { documentTemplates, orderDocuments, type CharacterDocument, type DocumentType } from "../documents";
+import { documentTemplates, orderDocuments, type CharacterDocument } from "../documents";
+import { isBooklet } from "../document-motion";
 import type { Secret } from "../model";
 import { DocumentFace } from "./DocumentWallet";
 
@@ -14,9 +15,9 @@ const SCATTER_SLOTS: Array<{ rot: string; tx: string; ty: string }> = [
 ];
 
 /** Native design width of each document type so miniature desk scaling stays 100% crisp with zero text wrapping. */
-function nativeDocWidth(type: DocumentType): number {
-  if (type === "student" || type === "work") return 420;
-  if (type === "passport" || type === "police") return 540;
+function nativeDocWidth(doc: CharacterDocument): number {
+  if (doc.type === "student" || doc.type === "work") return 420;
+  if (isBooklet(doc) || doc.type === "passport" || doc.type === "police") return 540;
   return 580;
 }
 
@@ -33,7 +34,7 @@ function ScaledDeskCard({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const nativeW = nativeDocWidth(doc.type);
+  const nativeW = nativeDocWidth(doc);
   const [box, setBox] = useState<{ scale: number; height: number }>({
     scale: 0.4,
     height: doc.type === "student" || doc.type === "work" ? 210 : 152,

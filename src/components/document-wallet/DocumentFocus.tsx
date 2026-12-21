@@ -2,7 +2,7 @@ import { type CSSProperties, type PointerEvent, type RefObject } from "react";
 import {
   type BookletPage,
 } from "../../document-motion";
-import { stageGlow } from "../../document-optical";
+import { documentStageGlow } from "../../document-optical";
 import {
   BookOpen,
   FlipHorizontal2,
@@ -67,7 +67,7 @@ export function DocumentFocus({
       aria-label="聚焦查看证件"
       aria-modal="true"
       tabIndex={-1}
-      style={{ "--stage-glow": stageGlow[selected.type] } as CSSProperties}
+      style={{ "--stage-glow": documentStageGlow(selected.type, selected.style) } as CSSProperties}
       onKeyDown={(e) => {
         // Esc exits focus only; stopPropagation keeps Modal from closing the whole wallet.
         if (e.key === "Escape") {

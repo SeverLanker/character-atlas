@@ -1,0 +1,564 @@
+/*
+ * Per-document visual styles. Applied only when CharacterDocument.style resolves
+ * to a known id. Default type faces stay on document-designs.css unchanged.
+ * All emblems, guilloche and seals are original CSS/SVG — no real government marks.
+ */
+
+.document-face[class*="doc-style-"] {
+  display: flex;
+  flex-direction: column;
+}
+.document-face.is-booklet-cover[class*="doc-style-"] {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+.document-face.is-booklet-cover .doc-spine {
+  display: grid;
+  grid-row: 1 / span 2;
+}
+.document-face.is-booklet-cover .doc-cover-plate { grid-column: 2; }
+.document-face.is-booklet-cover .document-baseline { grid-column: 2; }
+.document-face[class*="doc-style-"] .document-masthead,
+.document-face[class*="doc-style-"] .document-body,
+.document-face[class*="doc-style-"] .document-footer,
+.document-face[class*="doc-style-"] .doc-mrz,
+.document-face[class*="doc-style-"] .document-baseline,
+.document-face[class*="doc-style-"] .document-notes,
+.document-face[class*="doc-style-"] .doc-status-band,
+.document-face[class*="doc-style-"] .doc-booklet-body,
+.document-face[class*="doc-style-"] .doc-page-sign {
+  grid-area: auto;
+}
+.doc-style-emblem {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  color: var(--d-accent);
+}
+.doc-cover-plate {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: 36px 28px 24px;
+  text-align: center;
+  color: var(--d-ink);
+}
+.doc-cover-plate .doc-style-emblem { width: 64px; height: 64px; }
+.doc-cover-plate small {
+  font: 700 11px/1 var(--d-data);
+  letter-spacing: 4px;
+}
+.doc-cover-plate h2 {
+  margin: 0;
+  font: 700 32px/1.15 var(--d-title);
+  letter-spacing: 8px;
+}
+.doc-cover-plate p { margin: 0; opacity: 0.85; }
+.doc-cover-photo {
+  width: 72px;
+  height: 92px;
+  margin-top: 8px;
+}
+.doc-cover-foil {
+  margin-top: 12px;
+  font: 700 11px/1 var(--d-data);
+  letter-spacing: 3px;
+  opacity: 0.8;
+}
+.doc-page-sign { margin: 0 22px 12px; }
+.doc-page-sign small {
+  display: block;
+  font-size: 10px;
+  color: var(--d-muted);
+  margin-bottom: 4px;
+}
+.doc-style-emblem + div { min-width: 0; }
+
+.document-face[class*="doc-style-"] .document-fields.is-abbr-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.document-face[class*="doc-style-"] .doc-photo-sign {
+  display: block;
+  margin-top: 6px;
+  font-size: 16px;
+  color: var(--d-accent);
+}
+.doc-revenue-stamp,
+.doc-ink-stamp {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  font: 700 11px/1 var(--d-title);
+  letter-spacing: 2px;
+}
+.doc-revenue-stamp {
+  top: 58px;
+  right: 18px;
+  padding: 10px 8px;
+  border: 2px solid #b23a3a;
+  color: #b23a3a;
+  transform: rotate(8deg);
+  background: color-mix(in srgb, #b23a3a 8%, transparent);
+}
+.doc-ink-stamp {
+  right: 28px;
+  bottom: 48px;
+  padding: 8px 10px;
+  border: 2px solid color-mix(in srgb, #6b3fa0 80%, black);
+  color: #6b3fa0;
+  transform: rotate(-12deg);
+  opacity: 0.85;
+}
+.doc-photo-corners {
+  position: absolute;
+  inset: -4px;
+  pointer-events: none;
+  background:
+    linear-gradient(#5a4632, #5a4632) left top / 12px 2px no-repeat,
+    linear-gradient(#5a4632, #5a4632) left top / 2px 12px no-repeat,
+    linear-gradient(#5a4632, #5a4632) right top / 12px 2px no-repeat,
+    linear-gradient(#5a4632, #5a4632) right top / 2px 12px no-repeat,
+    linear-gradient(#5a4632, #5a4632) left bottom / 12px 2px no-repeat,
+    linear-gradient(#5a4632, #5a4632) left bottom / 2px 12px no-repeat,
+    linear-gradient(#5a4632, #5a4632) right bottom / 12px 2px no-repeat,
+    linear-gradient(#5a4632, #5a4632) right bottom / 2px 12px no-repeat;
+}
+.doc-back-qr {
+  width: 72px;
+  height: 72px;
+  margin: 12px 22px 0 auto;
+  background:
+    repeating-linear-gradient(#1a1a1a 0 4px, transparent 4px 8px),
+    repeating-linear-gradient(90deg, #1a1a1a 0 4px, transparent 4px 8px);
+  opacity: 0.55;
+}
+.doc-status-band {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 22px;
+  padding: 8px 12px;
+  background: #2b5f9a;
+  color: #f4f8fc;
+  font-size: 12px;
+}
+.doc-back-mrz.is-td1 code {
+  letter-spacing: 1.4px;
+  font-size: 11px;
+}
+
+/* EU polycarbonate ID: pale yellow-green, fine waves, photo lower-left, TD1 on the back. */
+.doc-style-eu-polycarbonate {
+  --d-paper: #f3f6e4;
+  --d-paper-2: #e4ebc8;
+  --d-ink: #2a3324;
+  --d-muted: #5d6a52;
+  --d-accent: #4d6a38;
+  --d-accent-2: #c4b06a;
+  --d-width: 640px;
+  --d-radius: 14px;
+}
+.doc-style-eu-polycarbonate .doc-pattern {
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 7px,
+      color-mix(in srgb, var(--d-accent) 12%, transparent) 7px 8px
+    ),
+    repeating-radial-gradient(
+      circle at 80% 20%,
+      transparent 0 10px,
+      color-mix(in srgb, var(--d-accent-2) 18%, transparent) 10px 11px
+    );
+}
+.doc-style-eu-polycarbonate .document-body {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+.doc-style-eu-polycarbonate .document-photo {
+  width: 128px;
+  height: 160px;
+  border-radius: 4px;
+}
+.doc-style-eu-polycarbonate .document-masthead h2 {
+  letter-spacing: 3px;
+  font-size: 18px;
+}
+
+/* Nordic ID: open grid, one strong accent, large photo. */
+.doc-style-nordic-id {
+  --d-paper: #f7f4f2;
+  --d-paper-2: #efe8e4;
+  --d-ink: #2b2422;
+  --d-muted: #6d615c;
+  --d-accent: #b4232c;
+  --d-accent-2: #d4a017;
+  --d-radius: 12px;
+}
+.doc-style-nordic-id .doc-pattern {
+  background:
+    linear-gradient(90deg, var(--d-accent) 0 10px, transparent 10px),
+    linear-gradient(180deg, transparent 70%, color-mix(in srgb, var(--d-accent-2) 35%, transparent));
+}
+.doc-style-nordic-id .document-masthead {
+  border-bottom-width: 3px;
+  border-color: var(--d-accent);
+}
+.doc-style-nordic-id .document-photo {
+  width: 132px;
+  height: 168px;
+}
+
+/* East Asian resident / My Number inspired: pastel floral ground, civic grid. */
+.doc-style-east-asia-resident {
+  --d-paper: #fbf6f4;
+  --d-paper-2: #f3e6ee;
+  --d-ink: #3a2c34;
+  --d-muted: #7a6570;
+  --d-accent: #b45d78;
+  --d-accent-2: #7aa0c4;
+  --d-radius: 10px;
+}
+.doc-style-east-asia-resident .doc-pattern {
+  background:
+    radial-gradient(circle at 12% 18%, #f3c6d455 0 18px, transparent 19px),
+    radial-gradient(circle at 88% 72%, #c9ddf055 0 22px, transparent 23px),
+    radial-gradient(circle at 70% 16%, #f6e2b855 0 14px, transparent 15px),
+    repeating-linear-gradient(135deg, transparent 0 16px, #ffffff55 16px 17px);
+}
+.doc-style-east-asia-resident .document-fields {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* East Asian residence card: pale green lattice, blue title band, photo on the right. */
+.doc-style-east-asia-residence {
+  --d-paper: #eef6ea;
+  --d-paper-2: #dcead6;
+  --d-ink: #243328;
+  --d-muted: #5b6d60;
+  --d-accent: #2b5f9a;
+  --d-accent-2: #c23b3b;
+  --d-radius: 8px;
+}
+.doc-style-east-asia-residence .doc-pattern {
+  background:
+    repeating-linear-gradient(60deg, transparent 0 14px, #2b5f9a14 14px 15px),
+    repeating-linear-gradient(-60deg, transparent 0 14px, #2b5f9a10 14px 15px),
+    radial-gradient(ellipse at 50% 120%, #7aa0c433, transparent 55%);
+}
+.doc-style-east-asia-residence .document-body {
+  grid-template-columns: minmax(0, 1fr) 118px;
+}
+.doc-style-east-asia-residence .doc-photo-frame { order: 2; }
+.doc-style-east-asia-residence .document-footer {
+  background: #2b5f9a;
+  color: #f4f8fc;
+  margin: 0;
+  padding: 10px 22px;
+}
+.doc-style-east-asia-residence .document-footer small,
+.doc-style-east-asia-residence .document-footer strong { color: #f4f8fc; }
+
+/* North American driver licence: banner, left photo, abbreviation grid, ghost portrait. */
+.doc-style-na-driver {
+  --d-paper: #f4f7fb;
+  --d-paper-2: #e4ebf4;
+  --d-ink: #1d2a3a;
+  --d-muted: #5b6b7c;
+  --d-accent: #1f4f8a;
+  --d-accent-2: #c9a227;
+  --d-title: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --d-radius: 10px;
+}
+.doc-style-na-driver .document-masthead {
+  margin: 0;
+  padding: 12px 20px;
+  background: linear-gradient(90deg, #1f4f8a, #2f6cb0);
+  color: #f4f8fc;
+  border: 0;
+}
+.doc-style-na-driver .document-masthead small,
+.doc-style-na-driver .document-masthead h2,
+.doc-style-na-driver .doc-style-emblem { color: #f4f8fc; }
+.doc-style-na-driver .document-masthead h2 {
+  font-weight: 800;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+.doc-style-na-driver .document-body,
+.doc-style-jp-driver .document-body {
+  grid-template-columns: 118px minmax(0, 1fr);
+}
+.doc-style-na-driver .doc-photo-frame,
+.doc-style-jp-driver .doc-photo-frame { order: 0; }
+.doc-style-na-driver .doc-pattern {
+  background:
+    radial-gradient(circle at 86% 42%, #1f4f8a18 0 46px, transparent 47px),
+    repeating-linear-gradient(-28deg, transparent 0 11px, #1f4f8a10 11px 12px);
+}
+.doc-style-na-driver .document-footer strong {
+  color: #b4232c;
+  letter-spacing: 2px;
+}
+
+/* Japanese driving licence: pale card, condition band, table fields, large expiry. */
+.doc-style-jp-driver {
+  --d-paper: #f7f8f2;
+  --d-paper-2: #e7eedc;
+  --d-ink: #243024;
+  --d-muted: #5d6b58;
+  --d-accent: #2f7a4a;
+  --d-accent-2: #d4a017;
+  --d-radius: 8px;
+}
+.doc-style-jp-driver .document-masthead {
+  background: linear-gradient(90deg, #dcecc8, #f3f6e4);
+  margin: 0;
+  padding: 12px 20px;
+  border-bottom: 6px solid var(--d-accent);
+}
+.doc-style-jp-driver .document-fields {
+  border: 1px solid var(--d-line);
+  padding: 8px;
+  background: #ffffff88;
+}
+.doc-style-jp-driver .document-footer strong {
+  font-size: 20px;
+  letter-spacing: 2px;
+}
+
+/* Modern e-passport cover / data page. */
+.doc-style-modern-epassport {
+  --d-paper: #eef1f8;
+  --d-paper-2: #d9e0ef;
+  --d-ink: #1b2440;
+  --d-muted: #5a6484;
+  --d-accent: #24356e;
+  --d-accent-2: #8b2948;
+  --d-width: 660px;
+  --d-radius: 4px;
+}
+.document-face.doc-style-modern-epassport.is-booklet-cover {
+  --d-paper: #6e1f38;
+  --d-paper-2: #4e1528;
+  --d-ink: #f3e2b0;
+  --d-muted: #e2c98a;
+  --d-accent: #e2c98a;
+  background: radial-gradient(circle at 50% 38%, #8a2a48, #5a1830 62%, #3e1022);
+  color: #f3e2b0;
+  min-height: 380px;
+}
+.doc-style-modern-epassport .doc-pattern {
+  background: repeating-radial-gradient(
+    ellipse 130% 50% at 50% 120%,
+    transparent 0 6px,
+    var(--d-pattern) 6.5px 7px,
+    transparent 7.5px 12px
+  );
+}
+.doc-style-modern-epassport.document-booklet-page .doc-pattern {
+  background:
+    radial-gradient(circle at 78% 30%, #24356e14 0 80px, transparent 81px),
+    repeating-linear-gradient(0deg, transparent 0 8px, #24356e10 8px 9px);
+}
+
+/* Vintage 1900–1940 passport: aged paper, form lines, photo corners. */
+.doc-style-vintage-passport {
+  --d-paper: #f3ead4;
+  --d-paper-2: #e6d7b4;
+  --d-ink: #3a2c1c;
+  --d-muted: #6d5a40;
+  --d-accent: #6a4a28;
+  --d-accent-2: #8a3030;
+  --d-title: "Palatino Linotype", Palatino, "Songti SC", serif;
+  --d-width: 660px;
+  --d-radius: 2px;
+}
+.document-face.doc-style-vintage-passport.is-booklet-cover {
+  --d-paper: #2a241c;
+  --d-paper-2: #1b1712;
+  --d-ink: #e6d3a0;
+  --d-accent: #d4b46a;
+  background: linear-gradient(160deg, #3a3228, #1d1914);
+  min-height: 380px;
+}
+.doc-style-vintage-passport .doc-pattern {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 22px, #6a4a2814 22px 23px),
+    radial-gradient(circle at 20% 80%, #00000010, transparent 40%);
+}
+.doc-style-vintage-passport .document-photo {
+  filter: sepia(0.35) contrast(0.95);
+  border-radius: 0;
+}
+
+/* Cold War booklet: deep green/navy cloth, ruled inner page. */
+.doc-style-cold-war-booklet {
+  --d-paper: #eef1ea;
+  --d-paper-2: #dce3d4;
+  --d-ink: #1e2a22;
+  --d-muted: #546056;
+  --d-accent: #1f4a38;
+  --d-accent-2: #8a3030;
+  --d-width: 640px;
+}
+.document-face.doc-style-cold-war-booklet.is-booklet-cover {
+  --d-paper: #1c3a2c;
+  --d-paper-2: #12261d;
+  --d-ink: #e7d7a4;
+  --d-accent: #d7c48a;
+  background: linear-gradient(180deg, #24503c, #14281e);
+  min-height: 380px;
+}
+.doc-style-cold-war-booklet .doc-pattern {
+  background: repeating-linear-gradient(0deg, transparent 0 20px, #1f4a3818 20px 21px);
+}
+
+/* Nansen / stateless travel document: grey-brown paper, red-bordered stamp. */
+.doc-style-nansen {
+  --d-paper: #e8e0d2;
+  --d-paper-2: #d5cbb8;
+  --d-ink: #3a3228;
+  --d-muted: #6a5e50;
+  --d-accent: #8a3030;
+  --d-accent-2: #5a4a78;
+  --d-title: "Palatino Linotype", Palatino, "Songti SC", serif;
+  --d-width: 660px;
+  --d-radius: 2px;
+}
+.document-face.doc-style-nansen.is-booklet-cover {
+  --d-paper: #cfc3ae;
+  --d-paper-2: #b7aa94;
+  --d-ink: #3a3228;
+  min-height: 380px;
+}
+.doc-style-nansen .doc-pattern {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 28px, #00000008 28px 29px),
+    linear-gradient(#00000008, transparent 40%);
+}
+.doc-style-nansen .document-masthead {
+  border: 2px solid #8a3030;
+  margin: 14px 18px 0;
+  padding: 10px 12px;
+}
+
+/* International organisation laissez-passer: pale blue cloth, silver foil title. */
+.doc-style-un-laissez-passer {
+  --d-paper: #d7e6f2;
+  --d-paper-2: #c3d7e8;
+  --d-ink: #1c3348;
+  --d-muted: #4d6780;
+  --d-accent: #2a5278;
+  --d-accent-2: #c5d0da;
+  --d-width: 640px;
+}
+.document-face.doc-style-un-laissez-passer.is-booklet-cover {
+  --d-paper: #7eafd0;
+  --d-paper-2: #5f93b8;
+  --d-ink: #eef4f8;
+  --d-accent: #f2f6f8;
+  background: linear-gradient(160deg, #8eb9d6, #5e93b6 55%, #4a7fa3);
+  min-height: 380px;
+}
+.doc-style-un-laissez-passer .doc-pattern {
+  background:
+    radial-gradient(circle at 50% 42%, #ffffff33 0 70px, transparent 71px),
+    repeating-radial-gradient(circle at 50% 42%, transparent 0 18px, #ffffff22 18px 19px);
+}
+
+/* Booklet identity card. */
+.doc-style-booklet-id {
+  --d-paper: #f4f0e6;
+  --d-paper-2: #e6dfd0;
+  --d-ink: #2c2a24;
+  --d-muted: #656055;
+  --d-accent: #4a4538;
+  --d-accent-2: #8a7040;
+  --d-width: 620px;
+  --d-radius: 4px;
+}
+.document-face.doc-style-booklet-id.is-booklet-cover {
+  --d-paper: #3a3428;
+  --d-paper-2: #262218;
+  --d-ink: #eadcb4;
+  --d-accent: #d4bc7a;
+  background: linear-gradient(180deg, #4a4334, #2a261c);
+  min-height: 380px;
+}
+.doc-style-booklet-id .doc-pattern {
+  background: repeating-linear-gradient(0deg, transparent 0 18px, #4a453814 18px 19px);
+}
+
+/* Secret themes still override palette variables; keep styled faces readable. */
+.wallet-secret .document-face[class*="doc-style-"] {
+  filter: none;
+}
+[data-theme="night"] .document-face[class*="doc-style-"]:not(.is-booklet-cover) {
+  box-shadow: 0 18px 40px #0008, 0 0 0 1px #ffffff14;
+}
+
+/* Optical upgraded mode paints every passport cover burgundy. Styled covers keep their own cloth. */
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-modern-epassport.is-booklet-cover,
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-vintage-passport.is-booklet-cover,
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-cold-war-booklet.is-booklet-cover,
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-nansen.is-booklet-cover,
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-un-laissez-passer.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-passport[class*="doc-style-"].is-booklet-cover,
+html:not([data-doc-optical="original"]) .pickup-stage .document-passport[class*="doc-style-"].is-booklet-cover {
+  background-image: none;
+}
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-modern-epassport.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-passport.doc-style-modern-epassport.is-booklet-cover {
+  --d-paper: #6e1f38; --d-paper-2: #4e1528; --d-ink: #f3e2b0; --d-accent: #e2c98a;
+  background: radial-gradient(circle at 50% 38%, #8a2a48, #5a1830 62%, #3e1022);
+}
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-vintage-passport.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-passport.doc-style-vintage-passport.is-booklet-cover {
+  --d-paper: #2a241c; --d-paper-2: #1b1712; --d-ink: #e6d3a0; --d-accent: #d4b46a;
+  background: linear-gradient(160deg, #3a3228, #1d1914);
+}
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-cold-war-booklet.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-passport.doc-style-cold-war-booklet.is-booklet-cover,
+html:not([data-doc-optical="original"]) .document-identity.doc-style-cold-war-booklet.is-booklet-cover {
+  --d-paper: #1c3a2c; --d-paper-2: #12261d; --d-ink: #e7d7a4; --d-accent: #d7c48a;
+  background: linear-gradient(180deg, #24503c, #14281e);
+}
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-nansen.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-passport.doc-style-nansen.is-booklet-cover {
+  --d-paper: #cfc3ae; --d-paper-2: #b7aa94; --d-ink: #3a3228; --d-accent: #8a3030;
+  background: linear-gradient(160deg, #d8cdb8, #b7aa94);
+}
+html:not([data-doc-optical="original"]) .document-wallet .document-passport.doc-style-un-laissez-passer.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-passport.doc-style-un-laissez-passer.is-booklet-cover {
+  --d-paper: #7eafd0; --d-paper-2: #5f93b8; --d-ink: #f4f8fb; --d-accent: #f2f6f8;
+  background: linear-gradient(160deg, #8eb9d6, #5e93b6 55%, #4a7fa3);
+}
+html:not([data-doc-optical="original"]) .document-wallet .document-identity.doc-style-booklet-id.is-booklet-cover,
+html:not([data-doc-optical="original"]) .wallet-focus .document-identity.doc-style-booklet-id.is-booklet-cover {
+  --d-paper: #3a3428; --d-paper-2: #262218; --d-ink: #eadcb4; --d-accent: #d4bc7a;
+  background: linear-gradient(180deg, #4a4334, #2a261c);
+}
+
+.document-more-fields {
+  margin: 16px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 12px 12px;
+  background: var(--c-sunken-tint, #e9eddf55);
+}
+.document-more-fields > summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.document-more-fields[open] > summary { margin-bottom: 10px; }
+
+@media (max-width: 500px) {
+  .document-face[class*="doc-style-"] .document-fields.is-abbr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

@@ -10,32 +10,36 @@ const controls: [keyof Fit, string, number, number][] = [
   ["lockLength", "侧发长度 %", 65, 125], ["lockWidth", "侧发宽度 %", 60, 145],
 ];
 
-export function FlowBinding({ preview }: { preview: (bytes: Uint8Array) => void }) {
+export function FlowBinding({ preview, busy }: {
+  preview: (load: (check: () => void) => Promise<Uint8Array>) => Promise<void>;
+  busy: boolean;
+}) {
   const input = useRef<HTMLInputElement>(null);
   const text = useRef<HTMLTextAreaElement>(null);
   const [name, setName] = useState("");
   const [gaze, setGaze] = useState(true);
   const [fit, setFit] = useState(fitDefaults);
   const [image, setImage] = useState<File>();
-  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
 
   async function generate(file: File, settings: Fit) {
-    setBusy(true);
+    if (busy) return;
     setStatus("正在提取部件并绑定…");
     try {
-      const sheet = await readSheet(file);
-      const data = await bindSheet(sheet, name, settings, gaze);
-      preview(data);
+      await preview(async check => {
+        const sheet = await readSheet(file);
+        check();
+        return bindSheet(sheet, name, settings, gaze);
+      });
       setImage(file);
+      setFit(settings);
       setStatus("已生成初绑。可调整下方参数重新绑定，或在预检中另存角色包。");
     } catch (error) { setStatus(error instanceof Error ? error.message : String(error)); }
-    finally { setBusy(false); }
   }
 
   return <div className="flow-binding">
     <strong>Flow 九宫格自动初绑</strong>
-    <p>在 <a href="https://flow.google.com/" target="_blank" rel="noreferrer">Google Flow</a> 附上正面半身定稿，选 Nano Banana 3、1:1、2K、单张。确认点数后生成，下载透明 PNG。</p>
+    <p>在 <a href="https://flow.google.com/" target="_blank" rel="noreferrer">Google Flow</a> 附上正面半身定稿，选 Nano Banana 3、1:1、2K、单张。确认点数后生成，下载透明 PNG。Flow 重绘可能改变脸型和眼色。</p>
     <details><summary>拆件提示词与排版</summary>
       <textarea readOnly aria-label="Flow 拆件提示词" ref={text} value={flowPrompt} rows={5} />
       <div className="flow-row">
@@ -57,14 +61,10 @@ export function FlowBinding({ preview }: { preview: (bytes: Uint8Array) => void 
     <div className="flow-row">
       <input aria-label="初绑名称" placeholder="初绑名称（可选）" value={name} maxLength={48} disabled={busy} onChange={e => setName(e.target.value)} />
       <button type="button" className="button small" disabled={busy} onClick={() => input.current?.click()}>选择九宫格 PNG 初绑</button>
-      <input type="file" hidden ref={input} aria-label="Flow 九宫格 PNG" accept="image/png" onChange={e => {
+      <input type="file" hidden ref={input} aria-label="Flow 九宫格 PNG" accept="image/png" disabled={busy} onChange={e => {
         const file = e.target.files?.[0];
         e.target.value = "";
-        if (file) {
-          setImage(undefined);
-          setFit(fitDefaults);
-          void generate(file, fitDefaults);
-        }
+        if (file) void generate(file, fitDefaults);
       }} />
     </div>
     <div role="status">{status}</div>

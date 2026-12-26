@@ -1,4 +1,5 @@
 import { strFromU8, strToU8, zipSync } from "fflate";
+import { validEyeSetting } from "./engine/eyeLid";
 import { openKomaArchive } from "./archive";
 import { cameraGaze, DEFAULT_RIG_PARAMS, turnSettings } from "./defaults";
 import { decodePngRgba } from "./png";
@@ -55,7 +56,7 @@ export function inspectionNotes({ parts, landmarks }: AvatarModel) {
   }
   if (!has("eye_l_pupil") && !has("eye_r_pupil")) notes.push("没有独立虹膜，视线无法单独移动。");
   if (landmarks.leftEye.x >= landmarks.rightEye.x) notes.push("请按画面左右复核双眼锚点。");
-  if (parts.some(p => !p.visible && /^alt_(frame|layer)_/.test(p.id))) notes.push("仅检查默认造型，隐藏差分仍保留在包中。");
+  if (parts.some(p => !p.visible && /^alt_(frame|layer)_/.test(p.id))) notes.push("对照图使用默认造型，隐藏差分仍保留在角色包中。");
   if (parts.some(p => p.alignmentWarning)) notes.push("工坊标记了对齐风险，请复查图层。");
   return notes;
 }
@@ -166,12 +167,28 @@ export function checkReplacement(original: Uint8Array, next: Uint8Array) {
   }
 }
 
-// Change only the explicit switch. Keep extension fields, landmarks, cover and untouched textures.
-export function calibratedZip(source: RigSource, changes: Map<string, Change>, perspective = source.model.hairPerspective) {
+export type EyeSettings = Pick<AvatarModel, "upperLidFollow" | "irisDownTravel">;
+
+// Patch the original manifest, not the renderer's normalized model. In particular,
+// absent upperLidFollow uses the legacy squeeze, whereas zero disables that squeeze.
+export function calibratedZip(source: RigSource, changes: Map<string, Change>,
+  perspective = source.model.hairPerspective, eyes: EyeSettings = source.model) {
   const files = { ...source.files };
-  if (perspective !== source.model.hairPerspective) {
+  const keys = (["upperLidFollow", "irisDownTravel"] as const).filter(key => Object.hasOwn(eyes, key));
+  if (perspective !== source.model.hairPerspective || keys.some(key => eyes[key] !== source.model[key])) {
     const manifest = JSON.parse(strFromU8(files["rig.model.json"]));
-    manifest.hairPerspective = perspective;
+    if (perspective !== source.model.hairPerspective) manifest.hairPerspective = perspective;
+    for (const key of keys) {
+      const value = eyes[key];
+      if (value === source.model[key]) continue;
+      if (value === undefined) delete manifest[key];
+      else {
+        if (!validEyeSetting(key, value)) {
+          throw new Error("眼部参数超出可用范围。");
+        }
+        manifest[key] = value;
+      }
+    }
     files["rig.model.json"] = strToU8(JSON.stringify(manifest));
   }
   for (const [path, change] of changes) files[path] = change.bytes;

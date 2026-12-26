@@ -30,6 +30,22 @@ it("公开与隐藏编辑按执行时的版本合并，继承可撤销", () => {
   expect(effectiveProfile(previous, true).portrait).toBe("b.komarig");
 });
 
+it("排队的秘密照片更新保留编辑期间更改的字段，恢复继承只清除照片", () => {
+  const { library, commands, read, send } = fixture();
+  const character = library.characters[0], version = character.versions[0];
+  const queue: Update[] = [];
+  const deferred = dossierCommands(update => queue.push(update), character.id, version.id, false);
+  deferred.patchSecret({ overrides: { portrait: "new.komarig" } });
+  commands(false).patchProfile({ portrait: "public.komarig" });
+  commands(true).patchProfile({ summary: "新简介", basics: { name: "保留" } });
+  send(queue[0]);
+  const current = () => read().current!.characters[0].versions[0];
+  expect(current().secret.overrides).toEqual({ summary: "新简介", basics: { name: "保留" }, portrait: "new.komarig" });
+  commands(false).inherit(["portrait"]);
+  expect(current().secret.overrides).toEqual({ summary: "新简介", basics: { name: "保留" } });
+  expect(effectiveProfile(current(), true).portrait).toBe("public.komarig");
+});
+
 it("排队期间目标版本被替换时不写入其他版本，不产生撤销记录", () => {
   const { commands, send, read } = fixture();
   const stale = commands(true);
@@ -39,6 +55,20 @@ it("排队期间目标版本被替换时不写入其他版本，不产生撤销�
   const before = read();
   stale.patchProfile({ portrait: "removed.png" });
   expect(read()).toBe(before);
+});
+
+it("异步提交立绘若已失去原角色或版本则报错，不把无操作当作保存成功", () => {
+  const { library, read, send } = fixture();
+  const character = library.characters[0], version = character.versions[0];
+  const stale = dossierCommands(send, character.id, version.id, false, version);
+  const other = createCharacter("其他角色");
+  for (const characters of [[{ ...character, versions: other.versions }], [other]]) {
+    send({ ...library, characters });
+    const before = read();
+    expect(() => stale.patchProfile({ portrait: "new.komarig" })).toThrow("已移除");
+    expect(() => stale.patchSecret({ overrides: { portrait: "new.komarig" } })).toThrow("已移除");
+    expect(read()).toBe(before);
+  }
 });
 
 it("界面备份与 Agent 角色导入复用同一解析规则", async () => {

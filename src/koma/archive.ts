@@ -1,4 +1,5 @@
 import { strFromU8, unzipSync } from "fflate";
+import { validEyeSetting } from "./engine/eyeLid";
 import { validKeyforms } from "./engine/turnKeyforms";
 import { readPortraitCalibration } from "./engine/portraitTurn";
 import { DEFAULT_LANDMARKS } from "./defaults";
@@ -89,10 +90,8 @@ export function openKomaArchive(bytes: Uint8Array) {
   if (portraitCalibration) turnProfile = "portrait-v1";
   const model: AvatarModel = {
     turnProfile, portraitCalibration,
-    upperLidFollow: typeof manifest.upperLidFollow === "number" &&
-      manifest.upperLidFollow >= 0 && manifest.upperLidFollow <= .35 ? manifest.upperLidFollow : undefined,
-    irisDownTravel: finite(manifest.irisDownTravel) &&
-      manifest.irisDownTravel >= 0 && manifest.irisDownTravel <= .5 ? manifest.irisDownTravel : undefined,
+    upperLidFollow: validEyeSetting("upperLidFollow", manifest.upperLidFollow) ? manifest.upperLidFollow : undefined,
+    irisDownTravel: validEyeSetting("irisDownTravel", manifest.irisDownTravel) ? manifest.irisDownTravel : undefined,
     hairPerspective: manifest.hairPerspective === true,
     width, height, parts: parts.sort((a, b) => a.zIndex - b.zIndex), landmarks: landmarks as unknown as AvatarModel["landmarks"],
     name: String(manifest.name ?? ""), id: String(manifest.id ?? ""), sourceImageUrl: "",

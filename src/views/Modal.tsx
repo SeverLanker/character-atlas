@@ -13,12 +13,14 @@ export function Modal({
   onClose,
   className = "",
   bare = false,
+  headerDetail,
 }: {
   title: string;
   children: ReactNode;
   onClose: () => void;
   className?: string;
   bare?: boolean;
+  headerDetail?: ReactNode;
 }) {
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -53,9 +55,18 @@ export function Modal({
         }
       }
     }
+    // A control can disappear or become disabled during an async operation.
+    // In that case focus falls back to body, outside the dialog's own listener.
+    function recoverTab(event: KeyboardEvent) {
+      if (event.key !== "Tab" || !root || root.contains(event.target as Node)) return;
+      const dialogs = document.querySelectorAll<HTMLElement>('.modal[role="dialog"][aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] === root) key(event);
+    }
     root?.addEventListener("keydown", key);
+    document.addEventListener("keydown", recoverTab, true);
     return () => {
       root?.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", recoverTab, true);
       previous?.focus();
     };
   }, [bare]);
@@ -80,6 +91,7 @@ export function Modal({
             <small>CHARACTER ATLAS</small>
             <h2>{title}</h2>
           </div>
+          {headerDetail}
           <button
             className="icon-button"
             aria-label="关闭窗口"

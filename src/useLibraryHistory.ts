@@ -10,7 +10,12 @@ export function useLibraryHistory() {
     if (locked.current) { queued.current.push(action); return; }
     publish(historyReducer(live.current, action));
   }, [publish]);
-  const set = useCallback((update: Update, checkpoint = false) => send({ type: "set", update, time: Date.now(), checkpoint }), [send]);
+  const set = useCallback((update: Update, checkpoint = false, whenLocked: "queue" | "reject" = "queue") => {
+    if (locked.current && whenLocked === "reject") {
+      throw new Error("资料正在更新，尚未应用立绘。请在更新完成后重试。");
+    }
+    send({ type: "set", update, time: Date.now(), checkpoint });
+  }, [send]);
   const undo = useCallback(() => send({ type: "undo" }), [send]);
   const redo = useCallback(() => send({ type: "redo" }), [send]);
   const getState = useCallback(() => live.current, []);

@@ -37,6 +37,8 @@ export function EditorArchive({
       <section className="edit-section">
         <h3>角色照片</h3>
         <ImageInput
+          key={JSON.stringify([characterId, version.id, hidden])}
+          inherited={hidden && version.secret.overrides.portrait === undefined}
           value={profile.portrait}
           onChange={(portrait) => patch({ portrait })}
           onUpload={onUpload}

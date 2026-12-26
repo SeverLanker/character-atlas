@@ -152,6 +152,7 @@ export function DossierVisualStage({
   onOpenWalletManager,
   onReveal,
   onPreview,
+  komaPreview,
   selectedBodyArea,
   onSelectBodyArea,
 }: {
@@ -168,6 +169,7 @@ export function DossierVisualStage({
   onOpenWalletManager: () => void;
   onReveal?: () => void;
   onPreview: (ref: string, caption: string) => void;
+  komaPreview?: HTMLDivElement | null;
   selectedBodyArea: string;
   onSelectBodyArea: (area: string) => void;
 }) {
@@ -359,7 +361,8 @@ export function DossierVisualStage({
               </div>
               {isKoma ? (
                 <Suspense fallback={<p role="status">正在打开立绘…</p>}>
-                  <KomaPlayer key={profile.portrait + living} assetRef={profile.portrait} living={living} label={displayName} />
+                  <KomaPlayer key={profile.portrait} assetRef={profile.portrait} living={ambient === "living"}
+                    label={displayName} previewHost={komaPreview} />
                 </Suspense>
               ) : isMavatar ? (
                 <Suspense fallback={<p role="status">正在打开立绘…</p>}>

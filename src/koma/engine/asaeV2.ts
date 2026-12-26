@@ -76,9 +76,7 @@ export function asaeV2(angle: number, pitch: number) {
   const left = socket(369, key(0), key(2), key(4), -1, a, b);
   const right = socket(543, key(1), key(3), key(5), 1, a, b);
   const nose = key(6), lip = key(7), chin = key(8), fringe = key(9);
-  // Both mouth cels also contain nose ink. At large yaw keep the nose
-  // from the closed cel stationary while the speaking cel scales below it.
-  const pin = smooth(Math.abs(angle) / 15);
+  const sidePin = smooth(Math.abs(angle) / 15);
   const lips = (y: number) => smooth((y - 548) / 21);
   const open = Math.abs(a), front = a === 0 && b === 0;
   // Both closed eyelids share a single mesh. Interpolate across the blank
@@ -105,10 +103,17 @@ export function asaeV2(angle: number, pitch: number) {
     left, right,
     verticalTravel: 1 - .42 * open,
     mouth(id: string, opening: number, opacity: number) {
-      if (!pin || (id !== "lip0" && id !== "lip1")) return;
+      if (id !== "lip0" && id !== "lip1") return;
+      // Both cels contain nose ink. The compressed speaking cel pulls its copy
+      // down even at zero yaw. Only release it near full opening in front view.
+      const pin = 1 - (1 - sidePin) * smooth((opening - .8) / .2);
+      if (!pin) return;
       const mix = smooth((opening - .08) / .07);
+      // Match the lower lip marks by mid-fade. Leave the nose and both endpoints intact.
+      const fit = smooth((opening - .06) / .055) * (1 - smooth((opening - .15) / .09));
       return {
         closedMotion: 1 - pin,
+        smileFit(v: number) { return fit * lips(v * 1200); },
         alpha(v: number) {
           const speech = mix * smooth((v * 1200 - 555) / 9);
           return opacity + pin * ((id === "lip0" ? 1 - speech : speech) - opacity);

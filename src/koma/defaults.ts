@@ -19,6 +19,10 @@ export function cameraGaze(profile: AvatarModel["turnProfile"]) {
   return profile === "asae-45-v2" || profile === "portrait-v1";
 }
 
+export function hasIndependentGaze(model: AvatarModel) {
+  return model.parts.some(p => p.visible && p.opacity > .005 && (p.role === "eye_l_pupil" || p.role === "eye_r_pupil"));
+}
+
 // Use the same gaze curve in live playback, preset poses and exports.
 export function turnSettings(profile: AvatarModel["turnProfile"]) {
   if (cameraGaze(profile)) return cameraTurn;

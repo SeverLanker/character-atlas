@@ -3,6 +3,7 @@ import type { Profile, Secret, Version } from "../../model";
 import { ImageInput } from "../ImageInput";
 
 export function EditorSecret({
+  characterId,
   hidden,
   version,
   onSecret,
@@ -11,6 +12,7 @@ export function EditorSecret({
   onInherit,
   onEnterContent,
 }: {
+  characterId: string;
   hidden: boolean;
   version: Version;
   onSecret: (s: Partial<Secret>) => void;
@@ -71,7 +73,14 @@ export function EditorSecret({
           <section className="edit-section" aria-label="秘密身份照片">
             <h3>秘密身份照片</h3>
             <p className="editor-help">切换身份时，详细档案使用这张照片。未单独设置时沿用公开照片；移除后秘密身份不显示照片。已保存证件的照片在证件夹中独立修改。</p>
-            <ImageInput value={version.secret.overrides.portrait ?? version.profile.portrait} onChange={(portrait) => onSecret({ overrides: { ...version.secret.overrides, portrait } })} onUpload={onUpload} allowMavatar/>
+            <ImageInput
+              key={JSON.stringify([characterId, version.id, hidden])}
+              inherited={version.secret.overrides.portrait === undefined}
+              value={version.secret.overrides.portrait ?? version.profile.portrait}
+              onChange={portrait => onSecret({ overrides: { portrait } })}
+              onUpload={onUpload}
+              allowMavatar
+            />
             {version.secret.overrides.portrait !== undefined && <button className="text-button" onClick={() => onInherit(['portrait'])}>照片恢复沿用公开档案</button>}
           </section>
           <section className="edit-section">

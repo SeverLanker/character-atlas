@@ -1,6 +1,12 @@
 import type { AvatarLandmarks } from '../types/rig';
 import { eyeAperture, smoothstep } from './live2dMath';
 
+export const eyeSettingLimit = { upperLidFollow: .35, irisDownTravel: .5 } as const;
+
+export function validEyeSetting(key: keyof typeof eyeSettingLimit, value: unknown): value is number {
+  return typeof value === "number" && value >= 0 && value <= eyeSettingLimit[key];
+}
+
 export function downGaze(y: number) {
   return Math.min(1, Math.max(0, -y));
 }

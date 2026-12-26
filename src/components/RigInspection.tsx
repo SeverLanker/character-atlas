@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { Eye, Layers, Moon, Redo2, ScanFace, Undo2 } from "lucide-react";
+import { zipSync } from "fflate";
 import { cameraGaze } from "../koma/defaults";
 import { decodeKomaImage } from "../koma/archive";
-import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
-import { Live2DWebGLRenderer } from "../koma/engine/live2dRenderer";
 import { calibratedZip, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, inspectionGrid, type Change, type RigSource } from "../koma/inspection";
-import { faceCamera, inspectionPack, moveTexture } from "../koma/inspection-render";
+import { inspectionPack, moveTexture } from "../koma/inspection-render";
+import { withExpression, type Expression, type Gaze } from "../koma/rehearsal";
+import { editHistory, originalEdit, recallEdit, recordEdit, sameEdit, sameEyes, type Tuning } from "../koma/rig-edits";
 import { downloadExport } from "../storage";
 import { Modal } from "../views/Modal";
+import { EyeTools, PoseTools, Transport } from "./rig-inspection/Controls";
+import { LayerPreview, LayerTools } from "./rig-inspection/LayerTools";
+import { useRehearsal, useStage, type View } from "./rig-inspection/stage";
 import "../styles/rig-inspection.css";
 
 type Props = {
@@ -17,123 +22,61 @@ type Props = {
   onApply: (file: File) => Promise<void>;
 };
 
-function useStage(source: RigSource) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [renderer, setRenderer] = useState<Live2DWebGLRenderer>();
-  const [failure, setFailure] = useState("");
-  useEffect(() => {
-    const el = canvas.current!;
-    let active = true;
-    let stage: Live2DWebGLRenderer | undefined;
-    const lost = () => setFailure("WebGL 上下文已丢失，请关闭后重新预检。");
-    el.addEventListener("webglcontextlost", lost);
-    async function start() {
-      // Let a cancelled mount exit before allocating a WebGL context.
-      await Promise.resolve();
-      if (!active) return;
-      stage = new Live2DWebGLRenderer(el);
-      if (source.files["source.png"]) await decodeKomaImage(source.files["source.png"], "source.png");
-      for (const part of source.model.parts) {
-        if (!active) return;
-        const img = await decodeKomaImage(source.files[part.imageUrl], part.imageUrl);
-        if (!active) return;
-        stage.addPart(part, img);
-      }
-      setRenderer(stage);
-    }
-    start().catch(error => { if (active) setFailure("预检失败，请检查 PNG 和 WebGL 支持。" + String(error)); });
-    return () => {
-      active = false;
-      el.removeEventListener("webglcontextlost", lost);
-      stage?.dispose();
-    };
-  }, [source]);
-  return { canvas, renderer, failure };
-}
-
-const directions = [["左移", "←", -1, 0], ["上移", "↑", 0, -1], ["下移", "↓", 0, 1], ["右移", "→", 1, 0]] as const;
-
-function Texture({ bytes }: { bytes: Uint8Array }) {
-  const image = useRef<HTMLImageElement>(null);
-  useEffect(() => {
-    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
-    image.current!.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [bytes]);
-  return <img ref={image} alt="所选图层原位预览" />;
-}
+const tools = [["pose", "定姿与表情", ScanFace], ["eyes", "眼部校准", Eye], ["layers", "图层返修", Layers]] as const;
+const views = [["full", "全图"], ["face", "脸部特写"], ["eyes", "眼部特写"]] as const;
+const neutral = { open: 1, mouth: 0 };
 
 export function RigInspection({ source, original, onClose, onApply }: Props) {
-  const [perspective, setPerspective] = useState(!!source.model.hairPerspective);
-  const model = useMemo(() => ({ ...source.model, hairPerspective: perspective }), [source, perspective]);
-  const styleChanged = perspective !== !!source.model.hairPerspective;
-  const { renderer, canvas, failure } = useStage(source);
-  const [changes, setChanges] = useState(new Map<string, Change>());
+  const initial = useMemo(() => originalEdit(source.model), [source]);
+  const [history, setHistory] = useState(() => editHistory(initial));
+  const [saved, setSaved] = useState(initial);
+  const { present } = history;
+  const { tuning, changes } = present;
+  const model = useMemo(() => ({ ...source.model, ...tuning }), [source, tuning]);
+  const changed = !sameEdit(initial, present);
+  const dirty = changed && !sameEdit(saved, present);
+  const [compare, setCompare] = useState(false);
+  const comparing = compare && !sameEyes(tuning, initial.tuning);
+  const preview = useMemo(() => comparing ? {
+    ...model, upperLidFollow: source.model.upperLidFollow, irisDownTravel: source.model.irisDownTravel,
+  } : model, [model, source, comparing]);
+  const stage = useStage(source, changes);
+  const { renderer, canvas, failure } = stage;
   const [index, setIndex] = useState(0);
-  const { poses, center, columns, limit } = inspectionGrid(model.turnProfile);
-  const [pose, setPose] = useState(center);
-  const [motion, setMotion] = useState(false);
-  const [gaze, setGaze] = useState(0);
+  const { center, columns } = inspectionGrid(model.turnProfile);
+  const [pose, setPose] = useState<Gaze>(center);
+  const [expression, setExpression] = useState<Expression>(neutral);
   const [gazeOnly, setGazeOnly] = useState(false);
-  const [zoom, setZoom] = useState(false);
+  const [tool, setTool] = useState<typeof tools[number][0]>("pose");
+  const [view, setView] = useState<View>("full");
   const [dark, setDark] = useState(false);
   const [mesh, setMesh] = useState(false);
   const [solo, setSolo] = useState(false);
-  const replacementInput = useRef<HTMLInputElement>(null);
-  const [closed, setClosed] = useState(false);
-  const [talking, setTalking] = useState(false);
+  const [alternate, setAlternate] = useState(false);
   const [busy, setBusy] = useState(false);
+  const lock = useRef(false);
+  const gesture = useRef(0);
   const [status, setStatus] = useState("");
   const [discard, setDiscard] = useState(false);
-  const [saved, setSaved] = useState(false);
   const part = model.parts[index];
   const file = part.imageUrl;
   const delta = changes.get(file);
-  const x = delta?.x ?? 0, y = delta?.y ?? 0;
   const notes = inspectionNotes(model);
   const title = (model.name || "角色").replace(/[<>:"/\\|?*]/g, "_").slice(0, 48);
-
-  useEffect(() => {
-    if (!renderer || failure || solo) return;
-    const el = canvas.current!;
-    const physics = createInitialPhysicsState();
-    // The current RAF timestamp can precede performance.now() in this effect.
-    // Start the animation clock on its first frame so physics uses the same clock.
-    let start: number | undefined;
-    let previous: number | undefined;
-    let frame = 0;
-    const draw = (now: number) => {
-      start ??= now;
-      const params = motion ? inspectionMotion((now - start) / 1000, model.turnProfile)
-        : inspectionPose(pose.x, pose.y, closed, talking, model.turnProfile);
-      if (gazeOnly && !motion) {
-        params.angleX = params.angleY = 0;
-        params.eyeBallX = pose.x / limit;
-        params.eyeBallY = pose.y / 12;
-      } else if (!motion && cameraGaze(model.turnProfile)) {
-        params.eyeBallX = gaze;
-      }
-      if (motion) stepPhysics(physics, params, (now - (previous ?? now)) / 1000, true);
-      previous = now;
-      renderer.resize(el.clientWidth, el.clientHeight, Math.min(devicePixelRatio, 2));
-      const camera = zoom ? faceCamera(model, el.width, el.height) : { zoom: 1, panX: 0, panY: 0 };
-      renderer.render(model, params, physics, camera, { showMesh: false, highlightedPartId: mesh ? part.id : null });
-      if (motion) frame = requestAnimationFrame(draw);
-    };
-    const observer = new ResizeObserver(() => { if (!motion) draw(performance.now()); });
-    observer.observe(el);
-    if (motion) frame = requestAnimationFrame(draw);
-    else draw(performance.now());
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [canvas, renderer, failure, model, mesh, part, changes, pose, closed, talking, motion, zoom, busy, solo, gazeOnly, gaze, limit]);
+  const manual = useMemo(() => withExpression(inspectionPose(gazeOnly ? 0 : pose.x, gazeOnly ? 0 : pose.y,
+    false, false, model.turnProfile), expression), [gazeOnly, pose, model.turnProfile, expression]);
+  const player = useRehearsal({
+    stage, model: preview, manual, sampleTurn: inspectionMotion, view,
+    highlight: mesh ? part.id : null, suspended: solo || busy || discard, alternate,
+  });
+  const disabled = busy || !renderer || !!failure || discard;
 
   function close() {
-    if (busy) return;
-    if ((changes.size || styleChanged) && !saved) setDiscard(true);
+    if (lock.current) return;
+    if (discard) setDiscard(false);
+    else if (dirty) setDiscard(true);
     else onClose();
   }
-  // Disabling the fieldset during a PNG encode can move focus onto the document.
-  // Keep Escape and history shortcuts from reaching the underlying dossier.
   useEffect(() => {
     function guard(event: KeyboardEvent) {
       if (event.key === "Escape") {
@@ -141,119 +84,206 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
         close();
       } else if ((event.ctrlKey || event.metaKey) && /^[zy]$/i.test(event.key)) {
         event.stopPropagation();
+        if (event.target instanceof HTMLInputElement && event.target.type === "search") return;
+        event.preventDefault();
+        if (!disabled) recall(event.shiftKey || event.key.toLowerCase() === "y");
       }
     }
     document.addEventListener("keydown", guard, true);
     return () => document.removeEventListener("keydown", guard, true);
   });
   async function run(action: () => Promise<void>) {
+    if (lock.current) return;
+    lock.current = true;
     setBusy(true);
     setStatus("");
     try { await action(); }
     catch (error) { setStatus(error instanceof Error ? error.message : String(error)); }
-    finally { setBusy(false); }
+    finally { lock.current = false; setBusy(false); }
+  }
+  function tune(patch: Partial<Tuning>, group?: number) {
+    setCompare(false);
+    setStatus("");
+    setHistory(h => recordEdit(h, { ...h.present, tuning: { ...h.present.tuning, ...patch } }, group));
+  }
+  function upload(path: string, image: HTMLImageElement) {
+    for (const layer of model.parts) if (layer.imageUrl === path) renderer!.addPart(layer, image);
   }
   async function move(dx: number, dy: number, replacement?: Uint8Array<ArrayBuffer>) {
-    if (!renderer) return;
     const { image, change } = await moveTexture(source, file, dx, dy, replacement);
-    for (const layer of model.parts) if (layer.imageUrl === file) renderer.addPart(layer, image);
-    const next = new Map(changes);
+    upload(file, image);
+    const next = new Map<string, Change>(changes);
     if (change) next.set(file, change);
     else next.delete(file);
-    setChanges(next);
-    setSaved(false);
+    setHistory(recordEdit(history, { tuning, changes: next }));
+  }
+  function recall(redo: boolean) {
+    const next = recallEdit(history, redo);
+    if (next === history) return;
+    setStatus("");
+    setCompare(false);
+    // One texture transaction can affect several parts sharing the same PNG.
+    const layer = model.parts.find(p => next.present.changes.get(p.imageUrl) !== changes.get(p.imageUrl));
+    if (!layer) return setHistory(next);
+    void run(async () => {
+      const path = layer.imageUrl;
+      const bytes = next.present.changes.get(path)?.bytes ?? source.files[path];
+      upload(path, await decodeKomaImage(bytes, path));
+      setIndex(model.parts.indexOf(layer));
+      setHistory(next);
+    });
   }
   function build() {
-    return changes.size || styleChanged ? calibratedZip(source, changes, perspective) : original;
+    return changed ? calibratedZip(source, changes, tuning.hairPerspective, tuning) : original;
   }
-  const toggle = (label: string, value: boolean, set: (v: boolean) => void) =>
-    <button type="button" aria-pressed={value} onClick={() => set(!value)}>{label}</button>;
+  function reveal() { setSolo(false); }
+  function showManual(reset = false) {
+    reveal();
+    player.stop(reset);
+  }
+  function capturePose() {
+    const p = player.capture();
+    setPose({ x: p.angleX, y: p.angleY });
+    setGazeOnly(false);
+    setExpression({ gaze: { x: p.eyeBallX, y: p.eyeBallY }, open: p.eyeLOpen, mouth: p.mouthOpenY });
+    setStatus("已转为定姿，可微调视线和表情。重新选转头角度或回正可清除定格的惯性。");
+  }
+  function chooseTool(next: typeof tool) {
+    setTool(next);
+    setCompare(false);
+    if (next !== "layers") {
+      reveal();
+      setMesh(false);
+    }
+    if (next === "eyes") setView("eyes");
+    if (next === "pose" && view === "eyes") setView("face");
+  }
+  const poseProps = {
+    model, manual, expression, active: !solo && player.mode === "pose",
+    onExpression(patch: Partial<Expression>) {
+      showManual();
+      setExpression(value => ({ ...value, ...patch }));
+    },
+    onHead(next: Gaze) {
+      showManual(true);
+      setGazeOnly(false);
+      setPose(next);
+    },
+  };
+  const mode = model.turnProfile === "portrait-v1" ? "角色校准 · 注视镜头" :
+    cameraGaze(model.turnProfile) ? "浅江常 · V2 注视镜头" : model.turnProfile ? "浅江常 · 转头实验" : "标准绑定";
+  const message = failure || (!renderer ? "正在载入拆件…" : busy ? "处理中…" : status);
 
-  return createPortal(<Modal title="立绘预检与校准" className="rig-check" onClose={close}>
+  const detail = <span className="rig-message" role="status">{message}{failure && <button type="button" onClick={stage.retry}>重新载入</button>}</span>;
+  return createPortal(<Modal title="立绘预检与校准" className="rig-check" onClose={close} headerDetail={detail}>
     <div className="rig-layout">
-      <div className="rig-stage">
-        <div className={"rig-frame" + (dark ? " dark" : "")}>
-          <canvas ref={canvas} hidden={solo} aria-label="拆件实时预览" />
-          {solo && <Texture bytes={delta?.bytes ?? source.files[file]} />}
-        </div>
-        <div className="rig-caption">{model.name || "未命名"} · {model.width} × {model.height} · {model.parts.length} 层</div>
-      </div>
-      <fieldset disabled={busy || !renderer || !!failure || discard}>
-        <div className="rig-actions">
-          {toggle("连续试播", !solo && motion, v => { setSolo(false); setMotion(v); })}
-          {toggle("脸部特写", !solo && zoom, v => { setSolo(false); setZoom(v); })}
-          {toggle("深色底", dark, setDark)}
-          {toggle(model.turnProfile ? "俯仰时加强头发透视" : "逐层头发透视", perspective, v => { setPerspective(v); setSaved(false); setSolo(false); })}
-        </div>
-        {model.turnProfile && <p>{model.turnProfile === "portrait-v1" ? "角色校准 · 注视镜头" : cameraGaze(model.turnProfile) ? "浅江常 · V2 注视镜头" : "浅江常 · 转头实验"} · 日常 X ±30 · 预检 X ±45 / Y ±12</p>}
-        <div className="rig-angle">
-          <div className="rig-grid" style={{ gridTemplateColumns: `repeat(${columns}, 28px)` }} aria-label={`${columns}×5 转头方向`}>
-            {poses.map(p => <button type="button" key={p.x + "/" + p.y} aria-label={`X ${p.x} Y ${p.y}`}
-              aria-pressed={!solo && !motion && pose === p} onClick={() => { setSolo(false); setMotion(false); setPose(p); }}>{p === center ? "正" : "·"}</button>)}
+      <fieldset className="rig-stage" disabled={disabled}>
+        <div className="rig-heading">
+          <div className="rig-row">
+            {views.map(([id, name]) => <button type="button" key={id} aria-pressed={!solo && id === view}
+              onClick={() => { reveal(); setView(view === id ? "full" : id); }}>{name}</button>)}
           </div>
-          <div>
-            <strong>{solo ? "单层原图" : motion ? "12 秒循环" : `X ${pose.x}  ·  Y ${pose.y}`}</strong>
-            <p>{solo ? "查看未变形的纹理。点任一格回到合成画面。" : motion ? "四角转头、回正、眨眼与口型。点任一格定姿。" : gazeOnly ? "头部固定，点四角检查虹膜是否缺边。导出仍为转头对照。" : "点格子检查转头。上仰下俯，中心回正。"}</p>
-            <div className="rig-actions">
-              {toggle("仅转眼", gazeOnly && !motion && !solo, v => { setGazeOnly(v); setZoom(true); setMotion(false); setSolo(false); })}
-              {toggle("闭眼", !solo && !motion && closed, v => { setSolo(false); setMotion(false); setClosed(v); })}
-              {toggle("张嘴", !solo && !motion && talking, v => { setSolo(false); setMotion(false); setTalking(v); })}
-            </div>
-          </div>
+          <button type="button" aria-pressed={dark} onClick={() => setDark(!dark)}><Moon />深色底</button>
         </div>
-        {cameraGaze(model.turnProfile) && !motion && !solo && !gazeOnly && <div className="rig-actions">
-          <label>独立视线
-            <input type="range" min="-1" max="1" step=".01" value={gaze} onChange={e => setGaze(Number(e.target.value))} />
-          </label>
-          <button type="button" onClick={() => setGaze(0)}>看镜头</button>
-          <p>仅供预览，导出默认看镜头。</p>
-        </div>}
-        <label>校准图层 · 每次移动 1 px
-          <select value={index} onChange={e => setIndex(Number(e.target.value))}>
-            {model.parts.map((p, i) => <option key={p.id} value={i}>{changes.has(p.imageUrl) ? "＊" : ""}{p.visible ? "" : "隐藏 · "}{String(p.name || p.id)} · {p.role}</option>)}
-          </select>
-        </label>
-        <div className="rig-actions">
-          {toggle("单层", solo, setSolo)}
-          {toggle("网格", !solo && mesh, v => { setSolo(false); setMesh(v); })}
-          {directions.map(([name, icon, dx, dy]) => <button type="button" aria-label={name} key={name}
-            onClick={() => run(() => move(x + dx, y + dy, delta?.replacement))}>{icon}</button>)}
-          <button type="button" onClick={() => replacementInput.current?.click()}>换 PNG</button>
-          <input hidden ref={replacementInput} aria-label="替换所选图层" type="file" accept="image/png" onChange={e => {
-            const png = e.target.files?.[0];
-            e.target.value = "";
-            if (png) void run(async () => {
+        <div className={"rig-frame" + (dark ? " dark" : "") + (solo ? " solo" : "")}>
+          <canvas key={stage.attempt} ref={canvas} hidden={solo} aria-label="拆件实时预览" />
+          {solo && <LayerPreview original={source.files[file]} delta={delta} file={file} />}
+          {(comparing || solo || player.mode === "paused") && <span className="rig-badge">
+            {solo ? "单层预览" : comparing ? "原包眼部参数" : "已暂停"}
+          </span>}
+          {player.mode === "paused" && !solo && <button type="button" className="rig-capture"
+            title="保留这一帧的姿态、表情和惯性，继续手动调整" onClick={capturePose}>转为定姿</button>}
+          {player.variantName && !solo && <button type="button" className="rig-variant"
+            aria-pressed={alternate} title="仅供预览，循环帧随时间轴播放"
+            onClick={() => setAlternate(!alternate)}>{alternate ? "恢复常态" : player.variantName}</button>}
+        </div>
+        <div className="rig-caption">
+          <strong title={model.name}>{model.name || "未命名"}</strong>
+          {player.mode === "pose" || solo
+            ? <span key="size">{model.width} × {model.height} · {model.parts.length} 层</span>
+            : <span key="frame" ref={player.readout} />}
+        </div>
+        <Transport player={player} reveal={reveal} />
+      </fieldset>
+      <fieldset className="rig-tools" disabled={disabled}>
+        <div className="rig-tabs" role="group" aria-label="校准工具">
+          {tools.map(([key, name, Icon]) => <button key={key} type="button" aria-pressed={tool === key}
+            onClick={() => chooseTool(key)}><Icon />{name}</button>)}
+        </div>
+        <div className="rig-scroll" key={tool}>
+          {tool === "pose" && <PoseTools {...poseProps} gazeOnly={gazeOnly}
+            onGazeOnly={enabled => {
+              showManual(true);
+              setGazeOnly(enabled);
+              if (enabled) setView("face");
+            }}
+            reset={() => {
+              showManual(true);
+              setPose(center);
+              setExpression(neutral);
+              setGazeOnly(false);
+            }} />}
+          {tool === "eyes" && <EyeTools {...poseProps} original={initial.tuning} tune={tune}
+            gesture={() => ++gesture.current} compare={comparing} onCompare={() => setCompare(!comparing)} />}
+          {tool === "layers" && <LayerTools parts={model.parts} index={index} select={setIndex}
+            changes={changes} solo={solo} onSolo={() => {
+              if (!solo && player.mode === "playing") player.play();
+              setSolo(!solo);
+            }}
+            mesh={mesh} onMesh={() => { reveal(); setMesh(solo || !mesh); }}
+            move={(dx, dy, replacement) => run(() => move(dx, dy, replacement))}
+            replace={png => run(async () => {
               if (png.size > portraitLimit) throw new Error("图层不能超过 12 MB。");
               await move(0, 0, new Uint8Array(await png.arrayBuffer()));
-            });
-          }} />
-          <button type="button" title="恢复本层原图和位置" disabled={!delta} onClick={() => run(() => move(0, 0))}>复位</button>
-        </div>
-        <p>偏移 ({x}, {y}) · {file} {delta?.replacement && " · 已替换"}{model.parts.filter(p => p.imageUrl === file).length > 1 && " · 同图层联动"}</p>
-        {notes.map(note => <p key={note}>{note}</p>)}
-        <p>检查下颌接缝、虹膜边缘和发根。平移会裁掉越界部分，原封面与锚点保留。</p>
-        <div className="rig-actions">
-          <button type="button" onClick={() => run(async () => {
-            const pack = await inspectionPack(renderer!, canvas.current!, model, changes);
-            if (await downloadExport(pack, title + "-预检.zip", "zip")) setStatus(`已导出 ${columns}×5 对照图和图层清单。`);
-          })}>导出 {columns}×5 对照包</button>
-          <button type="button" onClick={() => run(async () => {
-            if (await downloadExport(build(), title + "-KomaRig.zip", "zip")) {
-              setSaved(true);
-              setStatus("已导出单角色 ZIP。");
-            }
-          })}>另存角色包</button>
-          <button type="button" className="rig-use" onClick={() => run(async () => {
-            await onApply(new File([new Uint8Array(build())], "portrait.komarig"));
-            onClose();
-          })}>用作立绘</button>
+            })}
+            download={() => run(async () => {
+              const bytes = delta?.bytes ?? source.files[file];
+              const zip = zipSync({ [file]: bytes }, { level: 0 });
+              if (await downloadExport(zip, title + "-" + file.slice(6, -4) + ".zip", "zip")) setStatus("已导出 " + file);
+            })} />}
+          <div className="rig-section rig-binding">
+            <strong>{mode}</strong>
+            <button type="button" aria-pressed={tuning.hairPerspective}
+              onClick={() => { reveal(); tune({ hairPerspective: !tuning.hairPerspective }); }}>
+              {model.turnProfile ? "俯仰时加强头发透视" : "逐层头发透视"}
+            </button>
+          </div>
+          {notes.length > 0 && <div className="rig-notes">
+            {notes.map(note => <p key={note}>{note}</p>)}
+          </div>}
         </div>
       </fieldset>
     </div>
-    {discard && <div className="rig-actions">放弃尚未另存的调整？
-      <button type="button" onClick={() => setDiscard(false)}>继续校准</button>
-      <button type="button" onClick={onClose}>放弃调整</button>
+    {discard ? <div className="rig-discard">
+      <strong>放弃尚未另存的调整？</strong>
+      <div className="rig-row">
+        <button type="button" autoFocus onClick={() => setDiscard(false)}>继续校准</button>
+        <button type="button" onClick={onClose}>放弃调整</button>
+      </div>
+    </div> : <div className="rig-footer">
+      <fieldset className="rig-row" disabled={disabled}>
+        <button type="button" title="撤销本次校准的调整 (Ctrl+Z)" disabled={!history.past.length}
+          onClick={() => recall(false)}><Undo2 />撤销</button>
+        <button type="button" title="重做调整 (Ctrl+Y)" disabled={!history.future.length}
+          onClick={() => recall(true)}><Redo2 />重做</button>
+        <span className="rig-state" data-dirty={dirty}>{dirty ? "调整未另存" : changed ? "已另存" : "原始绑定"}</span>
+      </fieldset>
+      <fieldset className="rig-actions" disabled={disabled}>
+        <button type="button" onClick={() => run(async () => {
+            const pack = await inspectionPack(renderer!, canvas.current!, model, changes);
+            if (await downloadExport(pack, title + "-预检.zip", "zip")) setStatus(`已导出 ${columns}×5 转头、24 格眼部特写和图层清单。`);
+          })}>导出 {columns}×5 对照包</button>
+        <button type="button" onClick={() => run(async () => {
+          if (await downloadExport(build(), title + "-KomaRig.zip", "zip")) {
+            setSaved(present);
+            setStatus("已导出单角色 ZIP。");
+          }
+        })}>另存角色包</button>
+        <button type="button" className="rig-use" onClick={() => run(async () => {
+          await onApply(new File([new Uint8Array(build())], "portrait.komarig"));
+          onClose();
+        })}>用作立绘</button>
+      </fieldset>
     </div>}
-    <div role="status">{failure || (!renderer ? "正在载入拆件…" : busy ? "处理中…" : status)}</div>
   </Modal>, document.body);
 }

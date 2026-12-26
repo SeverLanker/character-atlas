@@ -204,6 +204,7 @@ export default function App() {
     clearTimeout(toastTimer.current);
     toastTimer.current = setTimeout(() => setToast(""), 4200);
   }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
   const seenLibrary = useRef<Library | null>(null);
   useEffect(() => {
     const previous = seenLibrary.current;

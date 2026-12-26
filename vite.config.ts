@@ -23,5 +23,5 @@ export default defineConfig({
     target: "es2022",
     rollupOptions: { output: { manualChunks: vendorChunk } },
   },
-  test: { environment: "node", include: ["src/**/*.test.{ts,tsx}"] },
+  test: { environment: "node", include: ["src/**/*.test.{ts,tsx}"], setupFiles: ["./src/test-dom-setup.ts"] },
 });

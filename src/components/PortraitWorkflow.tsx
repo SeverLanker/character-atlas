@@ -1,13 +1,16 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import workflow from "../workflows/portrait-sdxl.json";
 import { downloadExport, readAsset } from "../storage";
 import { checkedRig, portraitLimit, type RigSource } from "../koma/inspection";
-import { RigInspection } from "./RigInspection";
 import { FlowBinding } from "./FlowBinding";
 
 const prompt = "按我的角色设定绘制一张供 Live2D 拆件的精细半身原画。角色正面平视，双眼自然睁开、闭口，头顶与肩部留白，手臂避开面部。保持左右眼、眉、前后发和衣领的轮廓清楚，保留发丝、眼睛和服装细节。单角色、均匀光照、纯色或透明背景，画面无文字。";
 
-export type RigDraft = { source: RigSource; original: Uint8Array };
+export type RigDraft = {
+  source: RigSource;
+  original: Uint8Array;
+  Inspector: typeof import("./RigInspection").RigInspection;
+};
 type Props = {
   portrait: string;
   disabled: boolean;
@@ -20,13 +23,30 @@ type Props = {
 export function PortraitWorkflow({ portrait, disabled, rig, onPrepare, onApply, onClose }: Props) {
   const [message, setMessage] = useState("");
   const input = useRef<HTMLInputElement>(null);
+  const workflowRoot = useRef<HTMLDetailsElement>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
   const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (rig || disabled || !returnTo.current) return;
+    const trigger = returnTo.current;
+    returnTo.current = null;
+    // The file button loses focus while it is disabled, before the modal
+    // mounts. Restore it after closing, unless focus has already moved on.
+    if (document.activeElement === document.body) trigger.focus({ preventScroll: true });
+  }, [rig, disabled]);
   function preview(load: (check: () => void) => Promise<Uint8Array>) {
+    const opener = document.activeElement;
+    returnTo.current = opener instanceof HTMLElement && workflowRoot.current?.contains(opener)
+      ? opener : workflowRoot.current?.querySelector("summary") ?? null;
     setMessage("");
     return onPrepare(async check => {
       const original = await load(check);
       check();
-      return { original, source: checkedRig(original) };
+      const source = checkedRig(original);
+      // Ordinary dossier edits do not need the WebGL workbench. Keep the
+      // module request inside the same cancellable transaction as the ZIP.
+      const { RigInspection } = await import("./RigInspection");
+      return { original, source, Inspector: RigInspection };
     });
   }
   async function inspect(file?: File) {
@@ -38,7 +58,7 @@ export function PortraitWorkflow({ portrait, disabled, rig, onPrepare, onApply, 
     } catch (error) { setMessage(error instanceof Error ? error.message : String(error)); }
     finally { setLoading(false); }
   }
-  return <details className="portrait-workflow">
+  return <details ref={workflowRoot} className="portrait-workflow">
     <summary>制作 Live2D 立绘</summary>
     <p>已有角色包可直接预检，沿用原脸、五官和锚点。可调整上睑跟随和虹膜下移，暂停试播回看动作，再另存角色包。</p>
     <div className="image-input-actions">
@@ -72,6 +92,6 @@ export function PortraitWorkflow({ portrait, disabled, rig, onPrepare, onApply, 
       </li>
       <li><strong>导入叙册</strong>。在预检中点「用作立绘」，或用「选择图片」直接导入角色 ZIP。保存后可在画幅台开启灵动。</li>
     </ol>
-    {rig && <RigInspection source={rig.source} original={rig.original} onClose={onClose} onApply={onApply} />}
+    {rig && <rig.Inspector source={rig.source} original={rig.original} onClose={onClose} onApply={onApply} />}
   </details>;
 }

@@ -28,7 +28,12 @@ vi.mock("./components/RigInspection", () => ({
 }));
 
 const failure = vi.fn();
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.mocked(bindSheet).mockReset();
+  vi.mocked(readAsset).mockReset();
+  vi.clearAllMocks();
+});
 function delayed<T>() {
   let resolve!: (value: T) => void;
   const promise = new Promise<T>(done => { resolve = done; });
@@ -42,6 +47,19 @@ async function workflow() {
   fireEvent.click(await screen.findByText("制作 Live2D 立绘"));
   return screen.getByLabelText("选择预检拆件包");
 }
+
+it("关闭预检后键盘焦点回到原按钮，下一次 Tab 不会跳到书架", async () => {
+  vi.mocked(readAsset).mockResolvedValueOnce(Uint8Array.of(4));
+  render(<ImageInput value="current.komarig" onChange={vi.fn()} onUpload={vi.fn()} allowMavatar />);
+  await workflow();
+  const opener = screen.getByRole("button", { name: "预检当前立绘" });
+  opener.focus();
+  fireEvent.click(opener);
+  const close = await screen.findByRole("button", { name: "关闭预检" });
+  close.focus();
+  fireEvent.click(close);
+  expect(document.activeElement === opener).toBe(true);
+});
 
 it("照片上传期间禁止重复导入和移除，关闭编辑器后不写回", async () => {
   const upload = delayed<string>();

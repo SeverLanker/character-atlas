@@ -80,6 +80,9 @@ function Playback({ assetRef, label, controls, onStopTrial }: PlaybackProps) {
   const seconds = useRef(0);
   const talkStart = useRef(-Infinity);
   function center() { target.current = { x: 0, y: 0 }; }
+  function releasePoint(event: PointerEvent<HTMLCanvasElement>) {
+    if (event.pointerType !== "touch" || event.isPrimary) center();
+  }
   useLayoutEffect(() => {
     center();
     if (!controls) setOnlyEyes(false);
@@ -188,7 +191,7 @@ function Playback({ assetRef, label, controls, onStopTrial }: PlaybackProps) {
       onPointerMove={point}
       onPointerDown={event => { if (controls) point(event); }}
       onPointerUp={event => { if (event.pointerType === "touch" && event.isPrimary) center(); }}
-      onPointerCancel={center} onPointerLeave={center} onBlur={center}
+      onPointerCancel={releasePoint} onPointerLeave={releasePoint} onBlur={center}
       onKeyDown={event => {
         if (!controls || event.altKey || event.metaKey || event.ctrlKey) return;
         const delta = directions[event.key];

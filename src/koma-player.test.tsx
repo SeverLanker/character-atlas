@@ -237,6 +237,12 @@ it("放大时仅转眼支持键盘、触摸与回正，退出时恢复原规则�
   settle();
   expect(pose().eyeBallX).toBeCloseTo(-1);
   expect(pose().eyeBallY).toBeCloseTo(.7);
+  for (const event of [fireEvent.pointerLeave, fireEvent.pointerCancel]) {
+    event(canvas, { pointerType: "touch", isPrimary: false });
+    settle();
+    expect(pose().eyeBallX).toBeCloseTo(-1);
+    expect(pose().eyeBallY).toBeCloseTo(.7);
+  }
   fireEvent.pointerUp(canvas, { pointerType: "touch", isPrimary: true });
   settle();
   expect(pose().eyeBallX).toBeCloseTo(0);

@@ -79,9 +79,12 @@ export function computePartDeformation(
 
   let layerOpacity = part.opacity;
   const closed = part.role === 'mouth';
+  let speech = 0;
   let lips;
   if (closed || part.role === 'mouth_open') {
-    const opacity = closed ? 1.0 - smoothstep(0.05, 0.15, p.mouthOpenY) : smoothstep(0.1, 0.24, p.mouthOpenY);
+    // Crossfade both cels on the same interval so the lip line cannot fade out between them.
+    speech = smoothstep(0.08, 0.15, p.mouthOpenY);
+    const opacity = closed ? 1 - speech : speech;
     lips = wide && 'mouth' in wide ? wide.mouth(part.id, p.mouthOpenY, opacity) : undefined;
     if (!lips) layerOpacity *= opacity;
   } else if (part.role === 'eye_l_pupil') {
@@ -159,10 +162,16 @@ export function computePartDeformation(
       const my = lm.mouth.y;
       const openT = smoothstep(0.1, 1.0, p.mouthOpenY);
       const scaleY = 0.48 + 0.68 * openT;
-      const scaleX = 0.92 + 0.14 * openT;
+      const scaleX = 1 - 0.08 * speech + 0.14 * openT;
       x = lm.mouth.x + (x - lm.mouth.x) * scaleX;
       y = my + (y - my) * scaleY;
     } else if (part.role === 'mouth') {
+      if (lips) {
+        // Draw the smile corners inward without thinning the upper stroke.
+        const fit = lips.smileFit(uy);
+        x += (lm.mouth.x - x) * 0.09 * fit;
+        y += (0.08 * Math.abs(x - lm.mouth.x) - 0.40 * Math.max(0, y - lm.mouth.y)) * fit;
+      }
       y += p.mouthOpenY * 0.002 * headScale * (lips?.closedMotion ?? 1);
     }
 

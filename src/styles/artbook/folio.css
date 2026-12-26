@@ -797,3 +797,6 @@ html[data-reduce-motion="true"] .dossier-portrait-frame.is-living .living-portra
 .koma-tools > small { background: #121c19db; color: #f3ece0; border-radius: var(--radius-sm); padding: 5px 9px; }
 .koma-tools .koma-talk { margin-inline-start: auto; }
 .preview-koma-stage { width: 100%; height: min(75vh, 850px); }
+.preview-koma-stage canvas { touch-action: none; }
+.preview-koma-stage canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.preview-koma-stage .koma-tools button[aria-pressed="true"] { background: var(--accent); color: var(--c-accent-contrast, var(--paper)); }

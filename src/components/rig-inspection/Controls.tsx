@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
-import { cameraGaze } from "../../koma/defaults";
+import { cameraGaze, hasIndependentGaze } from "../../koma/defaults";
 import { eyeSettingLimit } from "../../koma/engine/eyeLid";
 import { inspectionGrid, type EyeSettings } from "../../koma/inspection";
 import { dailyYaw, eyeChecks, rehearsalFrames, type Expression, type Gaze } from "../../koma/rehearsal";
@@ -140,7 +140,7 @@ export function EyeTools({ model, manual, active, onExpression, onHead, original
   const yaw = dailyYaw(model.turnProfile);
   const { upperLidFollow: lid, irisDownTravel: travel } = model;
   const changed = !sameEyes(original, model);
-  const independent = model.parts.some(p => p.visible && p.opacity > .005 && (p.role === "eye_l_pupil" || p.role === "eye_r_pupil"));
+  const independent = hasIndependentGaze(model);
   return <>
     <div className="rig-heading">
       <h3>眼部定姿</h3>

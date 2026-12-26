@@ -12,41 +12,70 @@ export function walletDocuments(ver: Version, hidden: boolean): { documents: Cha
   return { documents: inherited && ver.profile.documents !== undefined ? secretDocumentView(base, ver.profile, secretProfile) : base, inherited };
 }
 
-/** Capture only the target IDs. Queued edits must read the current library on replay. */
+type EditOptions = { checkpoint?: boolean; portrait?: "public" | "secret" };
+type UpdateVersion = (version: Version) => Version;
+
+/** Queued edits read the current library on replay. Async imports must commit
+ * against the displayed portrait immediately or keep the draft for retry. */
 export function dossierCommands(
-  setLibrary: (update: Update, checkpoint?: boolean) => void,
+  setLibrary: (update: Update, checkpoint?: boolean, whenLocked?: "queue" | "reject") => void,
   characterId: string | undefined,
   versionId: string | undefined,
   hidden: boolean,
+  displayed?: Version,
 ) {
-  function editCharacter(edit: (item: Character) => Character, checkpoint: boolean) {
+  function missingTarget(portrait: EditOptions["portrait"]) {
+    if (portrait && displayed) throw new Error("原角色或版本已移除，尚未应用立绘。请先另存角色包。");
+  }
+
+  function editCharacter(edit: (item: Character) => Character, { checkpoint, portrait }: EditOptions) {
     if (!characterId) return;
     setLibrary(lib => {
-      if (!lib) return lib;
-      const index = lib.characters.findIndex(item => item.id === characterId);
-      if (index < 0) return lib;
+      const index = lib?.characters.findIndex(item => item.id === characterId) ?? -1;
+      if (!lib || index < 0) {
+        missingTarget(portrait);
+        return lib;
+      }
       const current = lib.characters[index];
       const next = edit(current);
       if (next === current) return lib;
       const characters = lib.characters.slice();
       characters[index] = { ...next, updatedAt: now() };
       return { ...lib, characters };
-    }, checkpoint);
+    }, !!portrait || checkpoint, portrait ? "reject" : "queue");
   }
 
   function updateCharacter(patch: Partial<Character>, checkpoint = false) {
-    editCharacter(item => ({ ...item, ...patch }), checkpoint);
+    editCharacter(item => ({ ...item, ...patch }), { checkpoint });
   }
 
-  function updateVersion(updater: (version: Version) => Version, checkpoint = false) {
+  function editVersion(updater: UpdateVersion, options: EditOptions) {
     if (!versionId) return;
     editCharacter(item => {
       const index = item.versions.findIndex(version => version.id === versionId);
-      if (index < 0) return item;
+      if (index < 0) {
+        missingTarget(options.portrait);
+        return item;
+      }
       const versions = item.versions.slice();
+      if (options.portrait) checkPortrait(versions[index], options.portrait === "secret");
       versions[index] = { ...updater(versions[index]), updatedAt: now() };
       return { ...item, versions };
-    }, checkpoint);
+    }, options);
+  }
+
+  function updateVersion(updater: UpdateVersion, checkpoint = false) {
+    editVersion(updater, { checkpoint });
+  }
+
+  function checkPortrait(ver: Version, secret: boolean) {
+    if (!displayed) return;
+    const changed = secret
+      ? ver.secret.enabled !== displayed.secret.enabled ||
+        ver.secret.overrides.portrait !== displayed.secret.overrides.portrait ||
+        (ver.secret.overrides.portrait === undefined && ver.profile.portrait !== displayed.profile.portrait)
+      : ver.profile.portrait !== displayed.profile.portrait;
+    if (changed) throw new Error("当前照片已变化，未覆盖新内容。请重新打开后再试。");
   }
 
   function updateDocuments(update: (docs: CharacterDocument[]) => CharacterDocument[], checkpoint = false) {
@@ -59,7 +88,7 @@ export function dossierCommands(
     }, checkpoint);
   }
   function patchProfile(patch: Overrides) {
-    updateVersion((ver) => {
+    editVersion((ver) => {
       if (hidden) {
         const previous = ver.secret.overrides;
         let coc: CocPatch | undefined = previous.coc;
@@ -98,7 +127,7 @@ export function dossierCommands(
           coc: mergeCoc(ver.profile.coc ?? blankCoc(), patch.coc),
         },
       };
-    });
+    }, { portrait: patch.portrait ? (hidden ? "secret" : "public") : undefined });
   }
   function inherit(keys: (keyof Profile)[], checkpoint = false) {
     updateVersion((ver) => {
@@ -121,7 +150,15 @@ export function dossierCommands(
     });
   }
   function patchSecret(patch: Partial<Secret>) {
-    updateVersion((ver) => ({ ...ver, secret: { ...ver.secret, ...patch } }));
+    // Merge only the requested fields with the current overrides.
+    // Removing overrides remains the job of inherit() above.
+    editVersion(ver => ({
+      ...ver,
+      secret: {
+        ...ver.secret, ...patch,
+        overrides: patch.overrides ? { ...ver.secret.overrides, ...patch.overrides } : ver.secret.overrides,
+      },
+    }), { portrait: patch.overrides?.portrait ? "secret" : undefined });
   }
   return { updateCharacter, updateVersion, updateDocuments, patchProfile, inherit, basicInherit, patchSecret };
 }

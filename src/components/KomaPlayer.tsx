@@ -1,58 +1,121 @@
-import { variantTrack } from "../koma/variant";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { PortraitWork } from "./portrait-activity";
+import { createPortal } from "react-dom";
 import { openKomaArchive, decodeKomaImage } from "../koma/archive";
 import { DEFAULT_RIG_PARAMS, turnSettings } from "../koma/defaults";
 import { createInitialPhysicsState, stepPhysics } from "../koma/engine/physics";
 import { Live2DWebGLRenderer } from "../koma/engine/live2dRenderer";
+import { variantTrack } from "../koma/variant";
+import { reducedMotion, subscribeReducedMotion } from "../motion";
 import { readAsset } from "../storage";
 import { Portrait } from "./Portrait";
 
-export function KomaPlayer({ assetRef, living, label, controls = false }: { assetRef: string; living: boolean; label?: string; controls?: boolean }) {
-  const variant = useRef(false);
-  const [option, setOption] = useState("");
+type Props = {
+  assetRef: string;
+  living: boolean;
+  label?: string;
+  controls?: boolean;
+  previewHost?: HTMLDivElement | null;
+};
+
+export function KomaPlayer({ assetRef, living, label, controls, previewHost }: Props) {
+  const reduced = useSyncExternalStore(subscribeReducedMotion, reducedMotion);
+  const expanded = !!controls || !!previewHost;
+  const [trial, setTrial] = useState(false);
+  const inline = useRef<HTMLDivElement>(null);
+  const [mount] = useState(() => document.createElement("div"));
+
+  // Move the portal container between two empty hosts. React keeps ownership
+  // of all its children, including the same canvas and animation session.
+  useLayoutEffect(() => {
+    mount.className = "koma-mount";
+    (previewHost ?? inline.current!).appendChild(mount);
+    return () => mount.remove();
+  }, [mount, previewHost]);
+  useEffect(() => {
+    if (!expanded || reduced || living) setTrial(false);
+  }, [expanded, reduced, living]);
+
+  return <>
+    <div className="koma-mount" ref={inline} hidden={!!previewHost} />
+    {previewHost && <Portrait image={assetRef} label={label} className="koma-cover" />}
+    {createPortal(
+      <div className="koma-mount" onClick={expanded ? e => e.stopPropagation() : undefined}>
+        {!reduced && (living || (expanded && trial)) ? (
+          <Playback key={assetRef} assetRef={assetRef} label={label} controls={expanded}
+            onStopTrial={trial ? () => setTrial(false) : undefined} />
+        ) : (
+          <div className="koma-player" data-koma-status="preview">
+            <Portrait image={assetRef} label={label} />
+            {(expanded || (living && reduced)) && <div className="koma-tools">
+              <small role="status">{reduced ? "已减弱动效" : "画幅台已设为静态"}</small>
+              {!reduced && <button type="button" className="button small" onClick={() => setTrial(true)}>仅本次试播</button>}
+            </div>}
+          </div>
+        )}
+      </div>, mount)}
+  </>;
+}
+
+type PlaybackState = { status: "preview" | "fallback" } | {
+  status: "ready"; option?: string; mouth: boolean; draw: (seconds: number) => void; fail: () => void;
+};
+type PlaybackProps = Pick<Props, "assetRef" | "label" | "controls"> & { onStopTrial?: () => void };
+
+function Playback({ assetRef, label, controls, onStopTrial }: PlaybackProps) {
+  const { activity } = useContext(PortraitWork);
+  const [state, setState] = useState<PlaybackState>({ status: "preview" });
+  const failed = state.status === "fallback";
   const [alternate, setAlternate] = useState(false);
+  const variant = useRef(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const target = useRef({ x: 0, y: 0 });
+  const seconds = useRef(0);
   const talkStart = useRef(-Infinity);
-  const [hasMouth, setHasMouth] = useState(false);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  useEffect(() => { target.current = { x: 0, y: 0 }; }, [controls]);
+
   useEffect(() => {
     const el = canvas.current;
-    if (!living || !el) return;
+    if (failed || !el) return;
     let active = true;
-    let frame = 0;
     let renderer: Live2DWebGLRenderer | undefined;
-    function lost(event: Event) {
-      event.preventDefault();
-      cancelAnimationFrame(frame);
-      setFailed(true);
+    const stop = () => {
+      if (!active) return;
+      active = false;
+      el.removeEventListener("webglcontextlost", fail);
+      renderer?.dispose();
+    };
+    function fail() {
+      if (!active) return;
+      stop();
+      setState({ status: "fallback" });
     }
-    el.addEventListener("webglcontextlost", lost);
-    async function start() {
-      const { model, files } = openKomaArchive(await readAsset(assetRef));
-      if (!active || !el) return;
-      renderer = new Live2DWebGLRenderer(el);
+    el.addEventListener("webglcontextlost", fail);
+    const start = async () => {
+      // A discarded StrictMode mount need not read or unpack the asset.
+      await Promise.resolve();
+      if (!active) return;
+      const bytes = await readAsset(assetRef);
+      if (!active) return;
+      const { model, files } = openKomaArchive(bytes);
+      const stage = new Live2DWebGLRenderer(el);
+      renderer = stage;
       for (const part of model.parts) {
         const img = await decodeKomaImage(files[part.imageUrl], part.imageUrl);
         if (!active) return;
-        renderer.addPart(part, img);
+        stage.addPart(part, img);
       }
       const track = variantTrack(model.parts);
-      variant.current = false;
-      setAlternate(false);
-      setOption(track?.label ?? "");
-      setHasMouth(model.parts.some(part => part.role === "mouth_open" && part.visible));
       const params = { ...DEFAULT_RIG_PARAMS, cheekBlush: 0 };
       const { liveYaw, gaze, gazeY } = turnSettings(model.turnProfile);
       const physics = createInitialPhysicsState();
-      const startTime = performance.now();
-      let previous = startTime;
-      const draw = (now: number) => {
-        if (!active || !renderer) return;
-        const t = (now - startTime) / 1000;
-        const dt = Math.min((now - previous) / 1000, 0.05);
-        previous = now;
+      seconds.current = 0;
+      talkStart.current = -Infinity;
+      const draw = (elapsed: number) => {
+        if (!active) return;
+        seconds.current += elapsed;
+        const t = seconds.current;
+        const dt = Math.min(elapsed, 0.05);
         const ease = 1 - Math.exp(-dt * 8);
         const aim = liveYaw(target.current.x, t);
         params.angleX += (aim - params.angleX) * ease;
@@ -61,41 +124,89 @@ export function KomaPlayer({ assetRef, living, label, controls = false }: { asse
         params.eyeBallX = gaze(params.angleX);
         params.eyeBallY = gazeY(params.angleY);
         params.eyeLOpen = params.eyeROpen = Math.min(1, Math.abs(t % 3.7 - 2.1) / 0.13);
-        const talk = (now - talkStart.current) / 1600;
+        const talk = (t - talkStart.current) / 1.6;
         params.mouthOpenY = talk >= 0 && talk < 1 ? Math.abs(Math.sin(talk * Math.PI * 5)) * Math.sin(talk * Math.PI) : 0;
         params.breath = (Math.sin(t * 1.6) + 1) / 2;
         track?.update(variant.current, t);
-        stepPhysics(physics, params, dt, true);
-        renderer.resize(el.clientWidth, el.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
-        renderer.render(model, params, physics, { panX: 0, panY: 0, zoom: 1 }, { showMesh: false, highlightedPartId: null });
-        frame = requestAnimationFrame(draw);
+        if (dt > 0) stepPhysics(physics, params, dt, true);
+        stage.resize(el.clientWidth, el.clientHeight, Math.min(window.devicePixelRatio || 1, 2));
+        stage.render(model, params, physics, { panX: 0, panY: 0, zoom: 1 }, { showMesh: false, highlightedPartId: null });
       };
-      draw(startTime);
-      setReady(true);
-    }
-    start().catch(() => { if (active) setFailed(true); });
-    return () => {
-      active = false;
-      cancelAnimationFrame(frame);
-      el.removeEventListener("webglcontextlost", lost);
-      renderer?.dispose();
+      draw(0);
+      if (!active) return;
+      setState({ status: "ready", draw, fail, option: track?.label, mouth: model.parts.some(p => p.role === "mouth_open" && p.visible) });
     };
-  }, [assetRef, living]);
-  return <div className="koma-player" data-koma-status={failed ? "fallback" : ready && living ? "ready" : "preview"}>
-    {(!living || !ready || failed) && <Portrait image={assetRef} label={label} />}
-    {living && !failed && <canvas ref={canvas} aria-label={label || "KomaRig 动态立绘"}
+    start().catch(fail);
+    return stop;
+  }, [assetRef, failed]);
+
+  // An inspection dialog covers the stage but does not change its intersection.
+  // Suspend scheduling only, keeping loaded textures, time and selected variant.
+  const covered = activity === "inspecting";
+  useEffect(() => {
+    if (state.status !== "ready" || covered || !canvas.current) return;
+    return visibleFrames(canvas.current, state.draw, state.fail);
+  }, [state, covered]);
+
+  return <div className="koma-player" data-koma-status={state.status}>
+    {state.status !== "ready" && <Portrait image={assetRef} label={label} />}
+    {!failed && <canvas ref={canvas} aria-label={label || "KomaRig 动态立绘"}
       onPointerMove={event => {
         if (event.pointerType === "touch") return;
         const rect = event.currentTarget.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         target.current = { x: 2 * (event.clientX - rect.left) / rect.width - 1, y: 1 - 2 * (event.clientY - rect.top) / rect.height };
       }}
       onPointerLeave={() => { target.current = { x: 0, y: 0 }; }} />}
-    {option && ready && living && !failed && <button type="button" className="button small" style={{position:"absolute", left:12, bottom:12, zIndex:3, pointerEvents:"auto"}} aria-pressed={alternate} onClick={event => {
-      event.stopPropagation();
-      variant.current = !variant.current;
-      setAlternate(variant.current);
-    }}>{alternate ? "恢复常态" : option}</button>}
-    {controls && ready && living && !failed && hasMouth && <button type="button" className="button small koma-talk" onClick={() => { talkStart.current = performance.now(); }}>试播口型</button>}
-    {failed && <small className="mavatar-fallback-badge">已显示静态原画</small>}
+    <div className="koma-tools" onClick={e => e.stopPropagation()}>
+      {state.status === "ready" && state.option && <button type="button" className="button small" aria-pressed={alternate} onClick={() => {
+        variant.current = !variant.current;
+        setAlternate(variant.current);
+      }}>{alternate ? "恢复常态" : state.option}</button>}
+      {controls && state.status === "ready" && state.mouth && <button type="button" className="button small koma-talk"
+        onClick={() => { talkStart.current = seconds.current; }}>试播口型</button>}
+      {failed && <>
+        <small role="status">动态立绘暂不可用</small>
+        <button type="button" className="button small" onClick={() => setState({ status: "preview" })}>重试播放</button>
+      </>}
+      {onStopTrial && <button type="button" className="button small" onClick={onStopTrial}>结束试播</button>}
+    </div>
   </div>;
+}
+
+// Drive every moving part from one visible-time clock, including mouth and
+// alternate frames. Never integrate a background tab's elapsed wall time.
+function visibleFrames(element: HTMLCanvasElement, draw: (seconds: number) => void, fail: () => void) {
+  let previous: number | undefined;
+  let frame: number | undefined;
+  let visible = true;
+  let stopped = false;
+  function tick(now: number) {
+    frame = undefined;
+    if (stopped || document.hidden || !visible) return;
+    const elapsed = Math.max(0, now - (previous ?? now)) / 1000;
+    previous = now;
+    try { draw(elapsed); }
+    catch { fail(); return; }
+    sync();
+  }
+  function sync() {
+    if (stopped || document.hidden || !visible) {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      frame = previous = undefined;
+    } else if (frame === undefined) frame = requestAnimationFrame(tick);
+  }
+  const observer = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting;
+    sync();
+  });
+  observer?.observe(element);
+  document.addEventListener("visibilitychange", sync);
+  sync();
+  return () => {
+    stopped = true;
+    document.removeEventListener("visibilitychange", sync);
+    observer?.disconnect();
+    sync();
+  };
 }

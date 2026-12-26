@@ -42,6 +42,7 @@ export function useAppKeyboard({
       ) {
         if (e.key.toLowerCase() === "z" || e.key.toLowerCase() === "y") {
           e.preventDefault();
+          if (preview) return;
           if (e.shiftKey || e.key.toLowerCase() === "y") redo();
           else undo();
           return;

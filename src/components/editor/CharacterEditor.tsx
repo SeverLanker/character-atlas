@@ -1,6 +1,7 @@
 import type { HistoryAction } from "../../useLibraryHistory";
 import { CatalogPicker } from "../LibraryPicker";
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
+import { PortraitWork } from "../portrait-activity";
 import {
   Check,
   Redo2,
@@ -62,6 +63,8 @@ export interface EditorProps {
 }
 
 export function Editor(props: EditorProps) {
+  const { activity } = useContext(PortraitWork);
+  const importing = activity === "importing";
   const drawer = useRef<HTMLElement>(null);
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -119,7 +122,8 @@ export function Editor(props: EditorProps) {
           <button
             className="icon-button"
             onClick={props.onClose}
-            aria-label="关闭编辑"
+            title={importing ? "取消本次导入并关闭编辑" : "关闭编辑"}
+            aria-label={importing ? "取消本次导入并关闭编辑" : "关闭编辑"}
           >
             <X size={21} />
           </button>
@@ -242,6 +246,7 @@ export function Editor(props: EditorProps) {
           )}
           {tab === "secret" && (
             <EditorSecret
+              characterId={c.id}
               hidden={hidden}
               version={v}
               onSecret={props.onSecret}
@@ -260,9 +265,9 @@ export function Editor(props: EditorProps) {
           )}
         </div>
         <footer className="drawer-footer">
-          <span>
+          <span role="status">
             <Check size={13} />
-            更改自动保存
+            {importing ? "导入中，离开会取消" : "更改自动保存"}
           </span>
           <button
             className="icon-button"
@@ -280,7 +285,7 @@ export function Editor(props: EditorProps) {
           >
             <Redo2 size={16} />
           </button>
-          <button className="button primary small" onClick={props.onClose}>
+          <button className="button primary small" disabled={activity !== "idle"} onClick={props.onClose}>
             完成编辑
           </button>
         </footer>

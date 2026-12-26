@@ -1,9 +1,10 @@
 import { templateFor } from "./anatomy";
 import { AtlasProvider } from "./components/AtlasContext";
+import { PortraitWork, type PortraitActivity } from "./components/portrait-activity";
 import { syncReleasedArchiveRoots } from "./archive-machine";
 import { useAgentBridge } from "./hooks/useAgentBridge";
 import { DirectoryCoverStage, DossierVisualStage, type VisualPlateMode } from "./components/VisualStage";
-import { isMavatarAsset, portraitMediaKind } from "./portrait-media";
+import { isMavatarAsset, portraitMediaKind, readPortraitAmbientMode } from "./portrait-media";
 import { APP_THEMES } from "./theme";
 import { reducedMotion } from "./motion";
 import { dossierCommands, walletDocuments } from "./dossier";
@@ -165,6 +166,8 @@ export default function App() {
   const [searchHit, setSearchHit] = useState<SearchHit | null>(null);
   const [walletFocus, setWalletFocus] = useState<string | null>(null);
   const [previewCharId, setPreviewCharId] = useState("");
+  const [komaPreview, setKomaPreview] = useState<HTMLDivElement | null>(null);
+  const [portraitActivity, setPortraitActivity] = useState<PortraitActivity>("idle");
   const [plateMode, setPlateMode] = useState<VisualPlateMode>("portrait");
   const [pickedDocId, setPickedDocId] = useState<string | null>(null);
   const [inlineEdit, setInlineEdit] = useState(false);
@@ -284,7 +287,7 @@ export default function App() {
       ].id,
     );
   }
-  useAppKeyboard({ editing, modal, confirm, preview, shelf, busy: busy || agentBusy, undo, redo, setConfirm, setPreview, setModal, setEditing, setPage, selecting: selection.selecting, exitSelecting: selection.exit });
+  useAppKeyboard({ editing, modal, confirm, preview, shelf, busy: busy || agentBusy || portraitActivity === "importing", undo, redo, setConfirm, setPreview, setModal, setEditing, setPage, selecting: selection.selecting, exitSelecting: selection.exit });
   useEffect(() => {
     if (!library || !activeId) return;
     const active = library.characters.find((item) => item.id === activeId);
@@ -314,7 +317,7 @@ export default function App() {
     setEditing(false);
   }
   const { updateCharacter, updateVersion, updateDocuments, patchProfile, inherit, basicInherit, patchSecret } =
-    dossierCommands(setLibrary, c?.id, v?.id, hidden);
+    dossierCommands(setLibrary, c?.id, v?.id, hidden, v);
   function selectVersion(id: string) {
     setVersionId(id);
     setHidden(false);
@@ -568,6 +571,8 @@ export default function App() {
   const selectedBodyArea = bodyFilter.scope === atlasScope ? bodyFilter.area : "全部";
   const setSelectedBodyArea = (area: string) => setBodyFilter({ scope: atlasScope, area });
   const activeWallet = c && v ? walletDocuments(v, hidden) : { documents: [], inherited: false };
+  const reuseKoma = !shelf && !catalogOpen && !worldOpen && !graphOpen &&
+    plateMode === "portrait" && !!preview && preview.ref === p?.portrait && portraitMediaKind(preview.ref) === "komarig";
 
   function handleSelectPage(nextPage: Page) {
     setPage(nextPage);
@@ -787,6 +792,7 @@ export default function App() {
             </button>
           </div>
         </header>
+        <PortraitWork.Provider value={{ activity: portraitActivity, report: setPortraitActivity }}>
         <main className={shelf ? "shelf-main" : "dossier-main"}>
           {catalogOpen ? (
             <section className="catalog-management">
@@ -930,6 +936,7 @@ export default function App() {
                 onOpenWalletManager={() => setModal("identity")}
                 onReveal={v.secret.enabled ? reveal : undefined}
                 onPreview={(ref, caption) => setPreview({ ref, caption })}
+                komaPreview={reuseKoma ? komaPreview : null}
                 selectedBodyArea={selectedBodyArea}
                 onSelectBodyArea={(area) => {
                   setSelectedBodyArea(area);
@@ -1215,7 +1222,7 @@ export default function App() {
                   <div
                     className="editor-drawer-scrim"
                     aria-hidden="true"
-                    onClick={() => setEditing(false)}
+                    onClick={() => { if (portraitActivity === "idle") setEditing(false); }}
                   />
                   <div className="editor-drawer-shell">
                     <Suspense fallback={<ChunkFallback label="正在打开编辑器…" />}>
@@ -1307,6 +1314,7 @@ export default function App() {
             </div>
           ) : null}
         </main>
+        </PortraitWork.Provider>
       </div>
       {pickedDocId && c && v && (
         <Suspense fallback={<ChunkFallback label="正在打开证件…" />}>
@@ -1495,10 +1503,12 @@ export default function App() {
           className="preview-modal"
           onClose={() => setPreview(null)}
         >
-          {portraitMediaKind(preview.ref) === "komarig" ? (
+          {reuseKoma ? (
+            <div className="preview-koma-stage" ref={setKomaPreview} />
+          ) : portraitMediaKind(preview.ref) === "komarig" ? (
             <div className="preview-koma-stage">
               <Suspense fallback={<ChunkFallback label="正在打开立绘…" />}>
-                <KomaPlayer key={preview.ref} assetRef={preview.ref} living={!reducedMotion()} label={preview.caption} controls />
+                <KomaPlayer key={preview.ref} assetRef={preview.ref} living={readPortraitAmbientMode() === "living"} label={preview.caption} controls />
               </Suspense>
             </div>
           ) : isMavatarAsset(preview.ref) ? (

@@ -1,7 +1,8 @@
 import { strFromU8, strToU8, zipSync } from "fflate";
 import { openKomaArchive } from "./archive";
 import { cameraGaze, DEFAULT_RIG_PARAMS, turnSettings } from "./defaults";
-import type { AvatarModel, RigParams } from "./types/rig";
+import { decodePngRgba } from "./png";
+import type { AvatarModel, RigParams, RigPart } from "./types/rig";
 
 export const portraitLimit = 12 * 1024 * 1024;
 export const poses = Array.from({ length: 25 }, (_, i) => ({
@@ -56,6 +57,95 @@ export function inspectionNotes({ parts, landmarks }: AvatarModel) {
   if (landmarks.leftEye.x >= landmarks.rightEye.x) notes.push("请按画面左右复核双眼锚点。");
   if (parts.some(p => !p.visible && /^alt_(frame|layer)_/.test(p.id))) notes.push("仅检查默认造型，隐藏差分仍保留在包中。");
   if (parts.some(p => p.alignmentWarning)) notes.push("工坊标记了对齐风险，请复查图层。");
+  return notes;
+}
+
+const irisHeadroom = 12;
+const paleLuma = 72;
+const darkLuma = 40;
+
+function luma(data: Uint8ClampedArray, index: number) {
+  return 0.2126 * data[index] + 0.7152 * data[index + 1] + 0.0722 * data[index + 2];
+}
+
+export type RgbaImage = { width: number; height: number; data: Uint8ClampedArray };
+
+// Hidden iris rows above the sclera become visible when looking down.
+export function irisMarginNotes(label: string, iris: RgbaImage, sclera: RgbaImage, clip: RgbaImage = sclera) {
+  if (iris.width !== sclera.width || iris.height !== sclera.height || clip.width !== sclera.width || clip.height !== sclera.height) {
+    return [label + "虹膜与眼白尺寸不一致，下视时可能露边。"];
+  }
+  const { width, height } = iris;
+  const heads: number[] = [];
+  let pale = 0;
+  for (let x = 0; x < width; x++) {
+    let scleraTop = -1;
+    for (let y = 0; y < height; y++) {
+      if (sclera.data[(y * width + x) * 4 + 3] >= 128) {
+        scleraTop = y;
+        break;
+      }
+    }
+    if (scleraTop < 0) continue;
+    let covers = false;
+    for (let y = scleraTop; y < Math.min(height, scleraTop + 18); y++) {
+      if (iris.data[(y * width + x) * 4 + 3] >= 80) {
+        covers = true;
+        break;
+      }
+    }
+    if (!covers) continue;
+    let dark = 0;
+    for (let y = scleraTop - 1; y >= 0; y--) {
+      const i = (y * width + x) * 4;
+      if (iris.data[i + 3] < 128 || luma(iris.data, i) > darkLuma) break;
+      dark++;
+    }
+    heads.push(dark);
+    for (let y = 0; y < scleraTop; y++) {
+      const i = (y * width + x) * 4;
+      if (clip.data[i + 3] >= 13 || iris.data[i + 3] < 32) continue;
+      if (luma(iris.data, i) >= paleLuma) pale++;
+    }
+  }
+  const notes: string[] = [];
+  if (!heads.length) return notes;
+  heads.sort((a, b) => a - b);
+  const median = heads[Math.floor(heads.length / 2)];
+  if (median < irisHeadroom || heads[0] < 8) {
+    notes.push(label + "虹膜上沿暗部余量不足，下视时可能露出眼白或浅边。请在眼睑后方补足不透明暗色虹膜。");
+  }
+  if (pale >= 8) {
+    notes.push(label + "虹膜上沿隐藏区有偏亮像素，下视时可能出现白边。请改成与上部虹膜一致的暗色。");
+  }
+  return notes;
+}
+
+function eyeLayers(parts: RigPart[], side: "l" | "r") {
+  const pupil = parts.find(part => part.role === `eye_${side}_pupil`);
+  const whites = parts.filter(part => part.role === `eye_${side}`);
+  const sclera = whites.find(part => part.visible) ?? whites[0];
+  const clip = whites.find(part => !part.visible) ?? sclera;
+  return pupil && sclera && clip ? { pupil, sclera, clip } : undefined;
+}
+
+export async function inspectionIrisNotes(model: AvatarModel, files: Record<string, Uint8Array>, changes?: Map<string, Change>) {
+  const notes: string[] = [];
+  for (const [side, label] of [["l", "画左"], ["r", "画右"]] as const) {
+    const layers = eyeLayers(model.parts, side);
+    if (!layers) continue;
+    const bytes = (part: RigPart) => changes?.get(part.imageUrl)?.bytes ?? files[part.imageUrl];
+    try {
+      const [iris, sclera, clip] = await Promise.all([
+        decodePngRgba(bytes(layers.pupil)),
+        decodePngRgba(bytes(layers.sclera)),
+        decodePngRgba(bytes(layers.clip)),
+      ]);
+      notes.push(...irisMarginNotes(label, iris, sclera, clip));
+    } catch {
+      notes.push(label + "虹膜或眼白无法解码，请检查 PNG。");
+    }
+  }
   return notes;
 }
 

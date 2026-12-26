@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { eyeAperture, smoothstep } from "./engine/live2dMath";
+import { eyeAperture, irisGazeOffset, smoothstep } from "./engine/live2dMath";
 import { buildHeadWarpCage, evalHeadWarpCage, rotateIsotropic } from "./engine/live2dWarp";
 import { portraitCalibrationOf, resolveLive2dTurn } from "./engine/live2dTurn";
 import type { AvatarLandmarks, AvatarModel, RigParams } from "./types/rig";
@@ -50,6 +50,18 @@ describe("立绘渲染拆分后的纯逻辑", () => {
     expect(eyeAperture(1, 0)).toBeCloseTo(1);
     expect(eyeAperture(0, 0)).toBeCloseTo(0.08);
     expect(eyeAperture(1, -1)).toBeLessThan(eyeAperture(1, 0));
+    expect(eyeAperture(1, 1)).toBeCloseTo(1);
+  });
+
+  it("虹膜行程保持平视、上视与横向原值，下视默认沿用 0.13 并可按角色缩短", () => {
+    const eye = { w: 0.08, h: 0.04 };
+    expect(irisGazeOffset(eye, 0, 0)).toEqual([0, 0]);
+    expect(irisGazeOffset(eye, 1, 0)[0]).toBeCloseTo(0.08 * 0.17);
+    expect(irisGazeOffset(eye, 0, 1)[1]).toBeCloseTo(-0.04 * 0.13);
+    expect(irisGazeOffset(eye, 0, -1)[1]).toBeCloseTo(0.04 * 0.13);
+    expect(irisGazeOffset(eye, 0, -0.75)[1]).toBeCloseTo(0.75 * 0.04 * 0.13);
+    expect(irisGazeOffset(eye, 0, -1, 0.12)[1]).toBeCloseTo(0.04 * 0.12);
+    expect(irisGazeOffset(eye, 1, -1, 0.12)[0]).toBeCloseTo(0.08 * 0.17);
   });
 
   it("零角度头部笼与各向同性旋转保持静止", () => {

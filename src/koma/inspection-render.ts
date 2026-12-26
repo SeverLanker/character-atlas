@@ -2,7 +2,7 @@ import { strToU8, zipSync } from "fflate";
 import { decodeKomaImage } from "./archive";
 import { createInitialPhysicsState } from "./engine/physics";
 import type { Live2DWebGLRenderer } from "./engine/live2dRenderer";
-import { checkReplacement, inspectionNotes, inspectionPose, inspectionGrid, type Change, type RigSource } from "./inspection";
+import { checkReplacement, inspectionIrisNotes, inspectionNotes, inspectionPose, inspectionGrid, type Change, type RigSource } from "./inspection";
 import type { AvatarModel } from "./types/rig";
 
 async function pngBytes(canvas: HTMLCanvasElement) {
@@ -42,7 +42,7 @@ export function faceCamera(model: AvatarModel, width: number, height: number) {
   return { zoom, panX: (.5 - headCenter.x) * mw * scale * zoom / width, panY: (.5 - headCenter.y) * mh * scale * zoom / height };
 }
 
-export async function inspectionPack(renderer: Live2DWebGLRenderer, canvas: HTMLCanvasElement, model: AvatarModel, changes: Map<string, Change>) {
+export async function inspectionPack(renderer: Live2DWebGLRenderer, canvas: HTMLCanvasElement, model: AvatarModel, changes: Map<string, Change>, files: Record<string, Uint8Array> = {}) {
   const cell = 320;
   const { columns, poses } = inspectionGrid(model.turnProfile);
   const ctx = surface(columns * cell, 5 * cell);
@@ -64,7 +64,7 @@ export async function inspectionPack(renderer: Live2DWebGLRenderer, canvas: HTML
   });
   const report = {
     name: model.name, width: model.width, height: model.height,
-    notes: inspectionNotes(model), poses, turnProfile: model.turnProfile, hairPerspective: !!model.hairPerspective,
+    notes: [...inspectionNotes(model), ...await inspectionIrisNotes(model, files, changes)], poses, turnProfile: model.turnProfile, hairPerspective: !!model.hairPerspective,
     layers: model.parts.map(({ id, name, role, visible, imageUrl, zIndex }) => {
       const delta = changes.get(imageUrl);
       return { id, name, role, visible, file: imageUrl, zIndex, replaced: !!delta?.replacement, dx: delta?.x ?? 0, dy: delta?.y ?? 0 };

@@ -13,11 +13,13 @@
  */
 
 import {
+  documentExtendedFields,
   documentLabel,
   type CharacterDocument,
   type DocumentField,
   type DocumentType,
 } from "./documents";
+import { documentStyles, isBookletDocument, resolveDocumentStyle } from "./document-styles";
 
 /** One damped-spring integration step (semi-implicit Euler, stable at 60 Hz). */
 export function springStep(
@@ -91,6 +93,11 @@ export function isBookletType(type: DocumentType): boolean {
   return type === "passport" || type === "police";
 }
 
+/** Style-aware booklet check: 册式身份证 and historical travel documents open as booklets. */
+export function isBooklet(doc: CharacterDocument): boolean {
+  return isBookletDocument(doc);
+}
+
 export interface BookletPageRow {
   label: string;
   value: string;
@@ -113,7 +120,7 @@ export interface BookletPage {
  * empty fields never take up a page.
  */
 export function bookletPages(doc: CharacterDocument): BookletPage[] {
-  if (!isBookletType(doc.type)) return [];
+  if (!isBooklet(doc)) return [];
   const rows = (keys: readonly DocumentField[]): BookletPageRow[] =>
     keys
       .filter((key) => doc.fields[key]?.trim())
@@ -121,37 +128,71 @@ export function bookletPages(doc: CharacterDocument): BookletPage[] {
         label: documentLabel(doc.type, key),
         value: doc.fields[key]!,
       }));
-  const issue = rows(["issuer", "issued", "expires", "notes"]);
+  const extra = documentExtendedFields[doc.type];
+  const issue = rows(["issuer", "issued", "expires", "issuePlace", "notes"]);
+  const style = resolveDocumentStyle(doc.style, doc.type);
+  const passportLike = doc.type === "passport" || style === "nansen" || style === "un-laissez-passer" || style === "cold-war-booklet";
   const pages: BookletPage[] = [
-    doc.type === "passport"
+    passportLike
       ? {
           title: "个人资料页",
           photo: true,
           rows: rows([
             "holder",
+            "surname",
+            "givenNames",
             "romanName",
             "gender",
             "birthday",
             "nationality",
             "birthplace",
             "number",
+            "documentCode",
+            "issuingCountry",
+            "personalNumber",
           ]),
-          mrz: true,
+          mrz: style ? documentStyles[style].mrz === "td3" : doc.type === "passport",
         }
-      : {
-          title: "内页",
-          photo: true,
-          rows: rows([
-            "holder",
-            "organization",
-            "department",
-            "rank",
-            "position",
-            "number",
-          ]),
-          mrz: false,
-        },
+      : doc.type === "identity" || style === "booklet-id"
+        ? {
+            title: "资料页",
+            photo: true,
+            rows: rows([
+              "holder",
+              "surname",
+              "givenNames",
+              "gender",
+              "birthday",
+              "nationality",
+              "ethnicity",
+              "address",
+              "number",
+              "personalNumber",
+            ]),
+            mrz: false,
+          }
+        : {
+            title: "内页",
+            photo: true,
+            rows: rows([
+              "holder",
+              "organization",
+              "department",
+              "rank",
+              "position",
+              "number",
+            ]),
+            mrz: false,
+          },
   ];
+  const bio = rows(["occupation", "companions", "description", "height", "eyeColor", "hairColor", "signature"]);
+  if (bio.length > 0 && (style === "vintage-passport" || style === "nansen" || style === "cold-war-booklet")) {
+    pages.push({ title: "体貌 / 记载页", photo: false, rows: bio, mrz: false });
+  }
+  const register = rows(["fatherName", "motherName", "maritalStatus", ...extra.filter((key) => !["surname", "givenNames", "personalNumber", "ethnicity"].includes(key))]);
+  if (register.length > 0 && (style === "booklet-id" || doc.type === "identity")) {
+    pages.push({ title: "登记页", photo: false, rows: register, mrz: false });
+  }
   if (issue.length > 0) {
     pages.push({ title: "签发页", photo: false, rows: issue, mrz: false });
   }

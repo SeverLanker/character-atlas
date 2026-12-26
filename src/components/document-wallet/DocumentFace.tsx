@@ -3,9 +3,19 @@ import {
 } from "../../document-motion";
 import {
   decorativeMachineLines,
-  portraitMask,
+  documentPortraitMask,
   useDocumentOptical,
 } from "../../document-optical";
+import { isBooklet } from "../../document-motion";
+import {
+  documentStyleClass,
+  resolveDocumentStyle,
+} from "../../document-styles";
+import {
+  StyledBookletPageView,
+  StyledDocumentFace,
+  StyledDocumentFaceBack,
+} from "./DocumentStyledFace";
 import { TypeReveal } from "../TypeReveal";
 import {
   BadgeCheck,
@@ -19,8 +29,10 @@ import {
 } from "lucide-react";
 import type { Secret } from "../../model";
 import {
+  documentExtendedFields,
   documentFieldLabels,
   documentLabel,
+  documentSignature,
   documentTemplates,
   barcodeBars,
   mrzLines,
@@ -76,31 +88,48 @@ export function DocumentFace({
   /** Render the crisp physical card face without the knockout video banner (used on desk miniatures & classic pickup). */
   disableKnockout?: boolean;
 }) {
+  const docStyle = useDocStyle();
+  const optical = useDocumentOptical();
+  if (resolveDocumentStyle(doc.style, doc.type)) {
+    return (
+      <StyledDocumentFace
+        document={doc}
+        secret={secret}
+        onReveal={onReveal}
+        primary={primary}
+        hidden={hidden}
+        stamp={stamp}
+        onStamped={onStamped}
+        disableKnockout={disableKnockout}
+      />
+    );
+  }
   const template = documentTemplates[doc.type],
     Icon = icons[doc.type];
-  const fields = (template.fields as readonly DocumentField[]).filter(
+  const fields = (
+    [...template.fields, ...documentExtendedFields[doc.type]] as DocumentField[]
+  ).filter(
     (key) => key !== "holder" && key !== "number" && doc.fields[key]?.trim(),
   );
+  const booklet = isBooklet(doc);
   const trigger = secret?.enabled ? secret.trigger : undefined;
   const title = doc.title || template.name;
   const clinical = hidden && secret?.theme === "clinical";
-  const docStyle = useDocStyle();
-  const optical = useDocumentOptical();
-  const knockout = !disableKnockout && docStyle !== "classic" && doc.type !== "passport" && doc.type !== "police";
+  const knockout = !disableKnockout && docStyle !== "classic" && !booklet;
   const showGhost = optical.finish === "upgraded" && !knockout && (doc.type === "identity" || doc.type === "driver") && Boolean(doc.portrait);
   const showLanyard = optical.finish === "upgraded" && (doc.type === "student" || doc.type === "work");
   const typedText = (key: string, text: string, on: boolean) =>
     on ? <TypeReveal id={`${doc.id}:${key}:${hidden ? "s" : "p"}`} text={text} /> : text;
   return (
     <article
-      className={`document-face document-${doc.type}${primary ? " is-primary" : ""}${knockout ? " doc-ko" : ""}`}
+      className={`document-face document-${doc.type}${documentStyleClass(resolveDocumentStyle(doc.style, doc.type))}${primary ? " is-primary" : ""}${knockout ? " doc-ko" : ""}`}
       aria-label={`${title}预览${primary ? "（主证件）" : ""}`}
     >
       {knockout && <KnockoutLayers style={docStyle} word={doc.fields.holder || title} />}
       <span className="doc-pattern" aria-hidden="true" />
       <span className="doc-micro" aria-hidden="true">{microtext.repeat(6)}</span>
       {showLanyard && <span className="doc-lanyard" aria-hidden="true" />}
-      {(doc.type === "passport" || doc.type === "police") && <span className="doc-spine" aria-hidden="true"><span>{doc.type === "passport" ? "PASSPORT · 护照" : "WARRANT CARD"}</span></span>}
+      {booklet && <span className="doc-spine" aria-hidden="true"><span>{doc.type === "passport" ? "PASSPORT · 护照" : "WARRANT CARD"}</span></span>}
       <header className="document-masthead">
         <Icon size={27} strokeWidth={1.4} aria-hidden="true" />
         <div>
@@ -187,7 +216,7 @@ export function DocumentFace({
           <Portrait image={doc.portrait} className="doc-ghost-photo" />
         </span>
       )}
-      <OpticalLayers mask={portraitMask(doc.type, { cover: doc.type === "passport" || doc.type === "police" })} />
+      <OpticalLayers mask={documentPortraitMask(doc, { cover: booklet })} />
     </article>
   );
 }
@@ -203,9 +232,14 @@ export function DocumentFaceBack({
 }: {
   document: CharacterDocument;
 }) {
+  if (resolveDocumentStyle(doc.style, doc.type)) {
+    return <StyledDocumentFaceBack document={doc} />;
+  }
   const template = documentTemplates[doc.type];
   const Icon = icons[doc.type];
-  const extra = (template.fields as readonly DocumentField[]).filter(
+  const extra = (
+    [...template.fields, ...documentExtendedFields[doc.type]] as DocumentField[]
+  ).filter(
     (key) =>
       key !== "holder" && key !== "number" && doc.fields[key]?.trim(),
   );
@@ -245,7 +279,7 @@ export function DocumentFaceBack({
       <div className="doc-back-sign">
         <small>持证人签章</small>
         <div className="signature-strip">
-          <span className="signature-script">{doc.fields.holder?.trim() || "未署名"}</span>
+          <span className="signature-script">{documentSignature(doc)}</span>
           <span>{doc.fields.number || ""}</span>
         </div>
       </div>
@@ -272,6 +306,9 @@ export function BookletPageView({
   document: CharacterDocument;
   page: BookletPage;
 }) {
+  if (resolveDocumentStyle(doc.style, doc.type)) {
+    return <StyledBookletPageView document={doc} page={page} />;
+  }
   const template = documentTemplates[doc.type];
   const Icon = icons[doc.type];
   return (
@@ -315,7 +352,7 @@ export function BookletPageView({
         <span>CHARACTER ATLAS · FICTIONAL</span>
         <span>{template.en}</span>
       </div>
-      <OpticalLayers mask={page.photo ? portraitMask(doc.type) : "none"} />
+      <OpticalLayers mask={page.photo ? documentPortraitMask(doc) : "none"} />
     </article>
   );
 }

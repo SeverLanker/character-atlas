@@ -9,8 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { documentTemplates, type CharacterDocument } from "../documents";
-import { bookletPages, isBookletType, isFocusGuardTarget } from "../document-motion";
-import { stageGlow, useDocumentOptical } from "../document-optical";
+import { bookletPages, isBooklet, isFocusGuardTarget } from "../document-motion";
+import { documentStageGlow, useDocumentOptical } from "../document-optical";
 import type { Secret } from "../model";
 import { useCardTilt } from "../use-card-tilt";
 import { BookletPageView, DocumentFace, DocumentFaceBack } from "./DocumentWallet";
@@ -54,7 +54,7 @@ export function DocumentPickupOverlay({
   const [bookletOpen, setBookletOpen] = useState(false);
   const [knockoutFx, setKnockoutFx] = useState(false);
 
-  const booklet = doc ? isBookletType(doc.type) : false;
+  const booklet = doc ? isBooklet(doc) : false;
   const pages = doc && booklet ? bookletPages(doc) : [];
   const optical = useDocumentOptical();
   const tilt = useCardTilt(optical);
@@ -118,7 +118,7 @@ export function DocumentPickupOverlay({
     >
       <div
         className={`pickup-stage${glitch ? " identity-glitch" : ""}`}
-        style={{ "--stage-glow": stageGlow[doc.type] } as CSSProperties}
+        style={{ "--stage-glow": documentStageGlow(doc.type, doc.style) } as CSSProperties}
       >
         <div
           ref={tilt.focusRef}

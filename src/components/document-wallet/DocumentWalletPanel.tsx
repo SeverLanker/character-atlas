@@ -3,12 +3,12 @@ import { reducedMotion } from "../../motion";
 import {
   bookletPages,
   canEnterFocus,
-  isBookletType,
+  isBooklet,
   isFocusGuardTarget,
 } from "../../document-motion";
 import {
-  materialTag,
-  stageGlow,
+  documentMaterialTag,
+  documentStageGlow,
   useDocumentOptical,
 } from "../../document-optical";
 import { useCardTilt } from "../../use-card-tilt";
@@ -135,7 +135,7 @@ export function DocumentWallet({
   }
   const selected = docs.find((doc) => doc.id === selectedId) ?? docs[0];
   /** Booklet types open around a spine; the rest keep the 180° flip. */
-  const booklet = selected ? isBookletType(selected.type) : false;
+  const booklet = selected ? isBooklet(selected) : false;
   const pages = selected ? bookletPages(selected) : [];
   const bookletPageIndex = Math.min(bookletPage, Math.max(pages.length - 1, 0));
   function add(type: DocumentType) {
@@ -154,9 +154,12 @@ export function DocumentWallet({
   function patch(patch: Partial<CharacterDocument>) {
     if (!selected) return;
     onChange((current) =>
-      current.map((doc) =>
-        doc.id === selected.id ? { ...doc, ...patch } : doc,
-      ),
+      current.map((doc) => {
+        if (doc.id !== selected.id) return doc;
+        const next = { ...doc, ...patch };
+        if (!next.style) delete next.style;
+        return next;
+      }),
     );
   }
   function field(key: DocumentField, value: string) {
@@ -311,11 +314,11 @@ export function DocumentWallet({
             <div
               ref={walletRef}
               className={`wallet-stage wallet-stage-${selected.type}`}
-              style={{ "--stage-glow": stageGlow[selected.type] } as CSSProperties}
+              style={{ "--stage-glow": documentStageGlow(selected.type, selected.style) } as CSSProperties}
               onPointerMove={pointerMove}
               onPointerLeave={pointerLeave}
             >
-              <span className="wallet-stage-badge">{materialTag[selected.type]}</span>
+              <span className="wallet-stage-badge">{documentMaterialTag(selected.type, selected.style)}</span>
               <div
                 className={`wallet-stack${docs.length > 1 ? " has-stack" : ""}${selected === primary ? " shows-primary" : ""}`}
                 data-behind={Math.min(docs.length - 1, 2)}

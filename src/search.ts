@@ -1,7 +1,8 @@
 import { details } from "./anatomy";
 import { basicLabels, type Library, type Page, type Overrides } from "./model";
 import { characteristicLabels, isSelectedSkill } from "./coc";
-import { documentTemplates } from "./documents";
+import { documentFieldKeys, documentTemplates } from "./documents";
+import { documentStyles, resolveDocumentStyle } from "./document-styles";
 
 export interface SearchDocument { characterId: string; name: string; versionId: string; versionName: string; page: Page; hidden: boolean; field: string; text: string; /** Document id for 证件 hits. */ ref?: string }
 export interface SearchHit extends SearchDocument { snippet: string }
@@ -14,7 +15,10 @@ export function buildSearchIndex(library: Library, includeSecret = false): Searc
         if (typeof text === "string" && text.trim()) docs.push({ characterId: character.id, name: character.name, versionId: version.id, versionName: version.name, page, hidden, field, text, ...(ref ? { ref } : {}) });
       }
       function profileDocs(profile: Overrides, hidden: boolean) {
-        for (const doc of profile.documents ?? []) add([doc.title, documentTemplates[doc.type].name, ...documentTemplates[doc.type].fields.map(key => doc.fields[key]), doc.fields.notes].filter(Boolean).join(' · '), '证件', 'archive', hidden, doc.id);
+        for (const doc of profile.documents ?? []) {
+          const style = resolveDocumentStyle(doc.style, doc.type);
+          add([doc.title, documentTemplates[doc.type].name, style ? documentStyles[style].name : "", ...documentFieldKeys(doc.type).map(key => doc.fields[key])].filter(Boolean).join(' · '), '证件', 'archive', hidden, doc.id);
+        }
         for (const relation of profile.relationships ?? []) {
           if (relation.targetCharacterId) add(names.get(relation.targetCharacterId), '关联角色', 'archive', hidden);
         }

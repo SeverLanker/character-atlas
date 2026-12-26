@@ -234,6 +234,23 @@ interface BodyProfile {
 - 秘密档案可在 `overrides.body` 中整体覆盖体型（不按字段合并）；省略则沿用表层。
 - 身体状态页的热区与 `Condition.area` 对应：头部、颈部、胸部、腹部、背部（仅背面）、左臂、右臂、左手、右手、左腿、右腿、左脚、右脚。为兼容旧资料，「躯干」记录会显示在胸部 / 腹部 / 背部上，「左臂」记录也会显示在左手上，依此类推；在筛选里选「躯干」时也会列出胸部、腹部等细分部位的记录。完整映射见 `src/body.ts` 的 `regionAliases`。
 
+## 证件 documents（可选，schemaVersion 仍为 2）
+
+`profile.documents` 与 `secret.overrides.documents` 为证件数组。每张证件：
+
+```ts
+interface CharacterDocument {
+  id: string;
+  type: "identity" | "driver" | "passport" | "student" | "work" | "police" | "other";
+  title: string;
+  portrait: string;
+  fields: Partial<Record<DocumentField, string>>;
+  style?: string; // 可选外观；未知值按类型默认样式显示
+}
+```
+
+`fields` 的键必须是已知标签。除原有姓名、编号等字段外，还可选填写 `signature`、`issuingCountry`、`documentCode`、`personalNumber`、`surname`、`givenNames`、`bloodType`、`height`、`eyeColor`、`hairColor`、`ethnicity`、`serialNumber`、`issuePlace`、`endorsements`、`restrictions`、`residenceStatus`、`workPermission`、`periodOfStay` 等。空字段不展示。旧资料没有这些键或 `style`，无需迁移。0.5.16 及更早版本遇到新字段键会校验失败。
+
 ## 秘密档案 Secret
 
 ```ts

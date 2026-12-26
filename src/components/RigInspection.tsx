@@ -4,7 +4,7 @@ import { Eye, Layers, Moon, Redo2, ScanFace, Undo2 } from "lucide-react";
 import { zipSync } from "fflate";
 import { cameraGaze } from "../koma/defaults";
 import { decodeKomaImage } from "../koma/archive";
-import { calibratedZip, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, inspectionGrid, type Change, type RigSource } from "../koma/inspection";
+import { calibratedZip, inspectionIrisNotes, inspectionMotion, inspectionNotes, inspectionPose, portraitLimit, inspectionGrid, type Change, type RigSource } from "../koma/inspection";
 import { inspectionPack, moveTexture } from "../koma/inspection-render";
 import { withExpression, type Expression, type Gaze } from "../koma/rehearsal";
 import { editHistory, originalEdit, recallEdit, recordEdit, sameEdit, sameEyes, type Tuning } from "../koma/rig-edits";
@@ -61,7 +61,16 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
   const part = model.parts[index];
   const file = part.imageUrl;
   const delta = changes.get(file);
-  const notes = inspectionNotes(model);
+  const [irisNotes, setIrisNotes] = useState<string[]>([]);
+  useEffect(() => {
+    let active = true;
+    // Only layer changes can change the margin. Slider drags keep the same source PNGs.
+    inspectionIrisNotes(source.model, source.files, changes)
+      .then(next => { if (active) setIrisNotes(next); })
+      .catch(() => { if (active) setIrisNotes([]); });
+    return () => { active = false; };
+  }, [source, changes]);
+  const notes = [...inspectionNotes(model), ...irisNotes];
   const title = (model.name || "角色").replace(/[<>:"/\\|?*]/g, "_").slice(0, 48);
   const manual = useMemo(() => withExpression(inspectionPose(gazeOnly ? 0 : pose.x, gazeOnly ? 0 : pose.y,
     false, false, model.turnProfile), expression), [gazeOnly, pose, model.turnProfile, expression]);
@@ -270,7 +279,7 @@ export function RigInspection({ source, original, onClose, onApply }: Props) {
       </fieldset>
       <fieldset className="rig-actions" disabled={disabled}>
         <button type="button" onClick={() => run(async () => {
-            const pack = await inspectionPack(renderer!, canvas.current!, model, changes);
+            const pack = await inspectionPack(renderer!, canvas.current!, model, changes, source.files);
             if (await downloadExport(pack, title + "-预检.zip", "zip")) setStatus(`已导出 ${columns}×5 转头、24 格眼部特写和图层清单。`);
           })}>导出 {columns}×5 对照包</button>
         <button type="button" onClick={() => run(async () => {

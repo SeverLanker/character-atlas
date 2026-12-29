@@ -76,8 +76,11 @@
 .chron-edge { width: 100%; display: grid; gap: 5px; border: 0; border-bottom: 1px solid var(--chron-line); background: transparent; color: inherit; padding: 11px 10px; cursor: pointer; font-size: 14px; text-align: left; line-height: 1.55; overflow-wrap: anywhere; }
 .chron-edge small { color: var(--chron-muted); }
 .chron-edge[aria-pressed=true],.chron-edge:hover { background: var(--chron-wash); box-shadow: inset 2px 0 var(--chron-accent); }
-.modal.event-modal { width: 700px; max-width: 100%; background: var(--chron-panel); padding-bottom: 0; }
-.event-form,.event-form label,.event-form fieldset,.event-member { display: grid; gap: 12px; min-width: 0; font-size: 14px; }
+.modal.event-modal { width: 700px; max-width: 100%; background: var(--chron-panel); padding-bottom: 0;
+  display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.event-form { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; min-width: 0; }
+.event-fields { overflow: auto; padding: 3px 10px 12px 3px; scroll-padding: 12px; }
+.event-fields,.event-form label,.event-form fieldset,.event-member { display: grid; gap: 12px; min-width: 0; font-size: 14px; }
 .event-form label { gap: 6px; }
 .event-form small { font-size: 12px; line-height: 1.75; color: var(--chron-muted); }
 .event-form fieldset { margin: 0; padding: 14px; border: 1px solid var(--chron-line); border-radius: 9px; }
@@ -86,7 +89,7 @@
 .event-pair { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .event-form textarea { resize: vertical; line-height: 1.6; }
 .event-line select { flex: 1 1 120px; }
-.event-form footer { position: sticky; bottom: 0; background: var(--chron-panel); padding: 14px 0; border-top: 1px solid var(--chron-line); }
+.event-form footer { background: var(--chron-panel); padding: 14px 0; border-top: 1px solid var(--chron-line); }
 .event-form .modal-actions { margin-top: 0; }
 @media(max-width: 840px) {
   .chron-network { grid-template-columns: minmax(0, 1fr); }

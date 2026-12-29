@@ -3,6 +3,7 @@ import { afterEach, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createCharacter, duplicateVersion, type Profile } from "./model";
 import { buildSearchIndex, searchDocuments } from "./search";
+import { readingPane } from "./components/reading-target";
 import { BookPages } from "./components/BookPages";
 import { ReadingView } from "./components/ReadingView";
 import { VersionCompare } from "./components/VersionCompare";
@@ -58,6 +59,14 @@ it("数值技能命中已选列表第二批，切换回精选时不强制保留"
   expect(screen.getByText("全部已选").getAttribute("aria-pressed")).toBe("true");
   fireEvent.click(screen.getByText("精选技能"));
   expect(screen.queryByText(/笔记11/)).toBeNull();
+});
+
+it("窄窗使用整页滚动区，切回双栏后恢复正文独立滚动", () => {
+  const { container } = render(<div className="is-dossier"><div className="folio-scroll" style={{ overflowY: "visible" }}><p>故事</p></div></div>);
+  const text = screen.getByText("故事");
+  expect(readingPane(text)).toBe(container.firstElementChild);
+  text.parentElement!.style.overflowY = "auto";
+  expect(readingPane(text)).toBe(text.parentElement);
 });
 
 it("字号重开保留，返回目录恢复焦点", () => {

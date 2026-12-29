@@ -1,4 +1,4 @@
-import { ReadingTarget, useReadingTarget, focusHit } from './reading-target';
+import { ReadingTarget, useReadingTarget, focusHit, readingPane } from './reading-target';
 import type { SearchHit } from '../search';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { pageMeta, type Page } from '../model';
@@ -44,9 +44,11 @@ export function ReadingView({ storageKey, page, onPage, children, revision, hit 
     setHeadings(nodes.map(h => h.textContent ?? ''));
     setActive(-1);
     if (pending.current !== null) { jump(pending.current); pending.current = null; }
-    const pane = root.current!.closest<HTMLElement>('.folio-scroll');
+    const stage = root.current!.closest<HTMLElement>('.is-dossier');
     let timer: ReturnType<typeof setTimeout>;
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
+      const pane = readingPane(root.current!);
+      if (pane && event.target !== pane) return;
       clearTimeout(timer);
       timer = setTimeout(() => {
         let index = -1;
@@ -56,9 +58,9 @@ export function ReadingView({ storageKey, page, onPage, children, revision, hit 
         if (index >= 0 && root.current!.getBoundingClientRect().bottom > top) remember(index);
       }, 180);
     };
-    const scroller = pane ?? window;
-    scroller.addEventListener('scroll', onScroll);
-    return () => { clearTimeout(timer); scroller.removeEventListener('scroll', onScroll); };
+    const scroller = stage ?? window;
+    scroller.addEventListener('scroll', onScroll, true);
+    return () => { clearTimeout(timer); scroller.removeEventListener('scroll', onScroll, true); };
   // Content is remounted by page. Keep the position isolated to this version and identity.
   }, [page, key, revision]);
   useEffect(() => {

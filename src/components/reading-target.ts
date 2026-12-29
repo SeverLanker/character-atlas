@@ -20,6 +20,12 @@ function findText(element: HTMLElement, query: string) {
   }
 }
 
+export function readingPane(element: HTMLElement) {
+  const pane = element.closest<HTMLElement>(".folio-scroll");
+  return pane && getComputedStyle(pane).overflowY === "visible"
+    ? pane.closest<HTMLElement>(".is-dossier") : pane;
+}
+
 export function focusHit(root: HTMLElement, hit: SearchHit) {
   const entry = hit.ref && [...root.querySelectorAll<HTMLElement>("[data-target]")]
     .find(el => el.dataset.target === hit.ref);
@@ -38,7 +44,7 @@ export function focusHit(root: HTMLElement, hit: SearchHit) {
   // The middle of a multi-page paragraph can be far from the matching word.
   const rect = range?.getBoundingClientRect?.();
   if (rect?.height) {
-    const pane = target.closest<HTMLElement>(".folio-scroll");
+    const pane = readingPane(target);
     const scroller = pane && pane.scrollHeight > pane.clientHeight ? pane : null;
     const top = scroller?.getBoundingClientRect().top ?? 0;
     const height = scroller?.clientHeight ?? window.innerHeight;

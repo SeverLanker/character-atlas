@@ -352,4 +352,18 @@
   .folio-scroll {
     padding: 18px 20px 36px;
   }
+
+  /* Stack the portrait and dossier in one scroll area at small window sizes. */
+  .artbook-split-stage.is-dossier {
+    display: block;
+    overflow-y: auto;
+  }
+  .is-dossier .dossier-visual-stage {
+    height: clamp(510px, 72vh, 720px);
+  }
+  .dossier-folio-stage,
+  .dossier-folio-stage .folio-scroll {
+    display: block;
+    overflow: visible;
+  }
 }

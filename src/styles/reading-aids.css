@@ -14,7 +14,43 @@
 .comparison-change summary { cursor: pointer; font-size: 13px; overflow-wrap: anywhere; }
 .comparison-change summary b { margin-right: 8px; }
 .comparison-values { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 16px; }
-.comparison-values p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.comparison-values > div { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.8; }
+.comparison-values > div > div { white-space: pre-wrap; }
+.comparison-values small, .comparison-portraits small { color: var(--ab-folio-muted); }
+.comparison-field { display: block; font-size: 12px; margin: 14px 0 -10px; }
+.comparison-delta { color: var(--ab-folio-accent); font-variant-numeric: tabular-nums; font-weight: 600; }
+.comparison-portraits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+.comparison-portraits figure { margin: 0; background: var(--ab-folio-alt); border-radius: 8px; overflow: hidden; }
+.comparison-portraits .portrait, .comparison-empty { height: clamp(125px, 21vh, 224px); width: 100%; }
+.comparison-portraits :is(video, img) { object-fit: contain; }
+.comparison-empty { display: grid; place-items: center; color: var(--ab-folio-muted); font-size: 13px; }
+.comparison-portraits figcaption { display: grid; gap: 4px; padding: 10px 12px; font-size: 14px; overflow-wrap: anywhere; }
+.comparison-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.dossier-folio-stage .comparison-filters .button[aria-pressed=true] {
+  border-color: var(--ab-folio-accent); color: var(--ab-folio-ink);
+  background: color-mix(in srgb, var(--ab-folio-accent) 15%, var(--ab-folio-bg));
+  box-shadow: inset 0 -2px var(--ab-folio-accent);
+}
+.comparison-values .comparison-thumb { width: min(100%, 112px); height: 120px; }
+.comparison-values .comparison-thumb img { object-fit: contain; }
+.dossier-folio-stage :is(.version-comparison, .search-landing, .reading-controls, .reading-controls select) {
+  background: var(--ab-folio-bg); color: var(--ab-folio-ink); border-color: var(--ab-folio-line);
+}
+.dossier-folio-stage .version-comparison .reading-controls { padding: 0 0 12px; }
+.dossier-folio-stage .reading-controls label { min-width: 0; max-width: 100%; white-space: nowrap; }
+.dossier-folio-stage .reading-controls select { min-width: 0; }
+.dossier-folio-stage .comparison-change { border-color: var(--ab-folio-line); }
+.dossier-folio-stage .reading-hit { outline: 2px solid var(--ab-folio-accent); outline-offset: 4px; border-radius: 4px; }
+::highlight(atlas-match) { background-color: #ffdc82; color: #312308; }
+.reading-top { margin: 18px 0; color: var(--ab-folio-accent); }
+.book-spread[data-reading-size=large] { --reading-size: 17px; }
+.book-spread[data-reading-size=larger] { --reading-size: 20px; }
+.dossier-folio-stage .book-spread:not([data-reading-size=normal]) :is(
+  .prose-block p, .custom-fields p, .archive-summary, .archive-summary p, .item-list p,
+  .condition p, .gallery-grid figcaption p, .coc-skill-row small, .subsection-intro p
+):not(.reading-section-tools p, .coc-help) {
+  font-size: var(--reading-size); line-height: 1.95; overflow-wrap: anywhere;
+}
 @media(max-width: 640px) { .comparison-values { grid-template-columns: 1fr; } .resume-reading { margin-left: 0; } }
 
 .relationship-picker { padding: 12px; margin-top: 12px; border: 1px dashed #b3b9a8; border-radius: 8px; }

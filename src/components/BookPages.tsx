@@ -25,6 +25,7 @@ import {
   CocVitals,
   ThresholdValue,
 } from "./CocPanel";
+import { useReadingTarget } from "./reading-target";
 import { ReadingText } from "./ReadingView";
 import { Portrait } from "./Portrait";
 const AnatomyPlate = lazy(() => import("./AnatomyPlate").then((module) => ({ default: module.AnatomyPlate })));
@@ -118,10 +119,10 @@ function Archive({
         <div className="archive-identity">
           <Portrait image={p.portrait} onClick={p.portrait ? () => onPreview(p.portrait, `${p.basics.name || "角色"}的照片`) : undefined} label="放大角色照片" />
           <div>
-            {visibleBasic(p, "code") && <small>{p.basics.code}</small>}
-            {visibleBasic(p, "name") && <h3 aria-label={p.basics.name}>{onToggleSecret ? <button className="text-button archive-name" onClick={onToggleSecret} title={hidden ? '点击返回公开档案' : '点击切换秘密档案'} aria-label={`${p.basics.name} · ${hidden ? '返回公开档案' : '切换秘密档案'}`}>{p.basics.name}</button> : p.basics.name}</h3>}
+            {visibleBasic(p, "code") && <small data-target="basics:code">{p.basics.code}</small>}
+            {visibleBasic(p, "name") && <h3 data-target="basics:name" aria-label={p.basics.name}>{onToggleSecret ? <button className="text-button archive-name" onClick={onToggleSecret} title={hidden ? '点击返回公开档案' : '点击切换秘密档案'} aria-label={`${p.basics.name} · ${hidden ? '返回公开档案' : '切换秘密档案'}`}>{p.basics.name}</button> : p.basics.name}</h3>}
             {visibleBasic(p, "occupation") && (
-              <p>{p.basics.occupation || "身份待记录"}</p>
+              <p data-target="basics:occupation">{p.basics.occupation || "身份待记录"}</p>
             )}
           </div>
         </div>
@@ -137,7 +138,7 @@ function Archive({
             />
           </label>
         ) : (
-          p.quote && <blockquote className="archive-quote">{p.quote}</blockquote>
+          p.quote && <blockquote data-target="quote" className="archive-quote">{p.quote}</blockquote>
         )}
         {inlineEdit && onPatch ? (
           <label className="inline-field-block">
@@ -150,7 +151,7 @@ function Archive({
             />
           </label>
         ) : (
-          p.summary && <ReadingText className="archive-summary" text={p.summary} />
+          p.summary && <ReadingText target="summary" className="archive-summary" text={p.summary} />
         )}
         <div className="dossier-grid">
           {Object.entries(basicLabels)
@@ -162,7 +163,7 @@ function Archive({
                 visibleBasic(p, key as keyof typeof basicLabels),
             )
             .map(([key, label]) => (
-              <div key={key}>
+              <div key={key} data-target={`basics:${key}`}>
                 <span>{label}</span>
                 <strong>
                   {dash(p.basics[key as keyof typeof basicLabels] ?? "")}
@@ -173,9 +174,9 @@ function Archive({
         {p.customFields.length > 0 && (
           <div className="custom-fields">
             {p.customFields.map((f) => (
-              <div key={f.id}>
+              <div key={f.id} data-target={`customFields:${f.id}`}>
                 <span>{f.title}</span>
-                <ReadingText text={f.text} />
+                <ReadingText target={`customFields:${f.id}`} text={f.text} />
               </div>
             ))}
           </div>
@@ -193,7 +194,7 @@ function Archive({
                 onChange={(e) => onPatch({ appearance: e.target.value })}
               />
             ) : (
-              <ReadingText text={p.appearance || "尚未记录。"} />
+              <ReadingText target="appearance" text={p.appearance || "尚未记录。"} />
             )}
           </div>
         )}
@@ -220,7 +221,7 @@ function Archive({
                 onChange={(e) => onPatch({ personality: e.target.value })}
               />
             ) : (
-              <ReadingText text={p.personality || "尚未记录。"} />
+              <ReadingText target="personality" text={p.personality || "尚未记录。"} />
             )}
           </div>
         )}
@@ -237,7 +238,7 @@ function Archive({
                 onChange={(e) => onPatch({ background: e.target.value })}
               />
             ) : (
-              <ReadingText text={p.background || "故事等待被写下。"} />
+              <ReadingText target="background" text={p.background || "故事等待被写下。"} />
             )}
           </div>
         )}
@@ -248,10 +249,10 @@ function Archive({
             <div className="timeline">
               {p.events.length ? (
                 p.events.map((e) => (
-                  <div key={e.id}>
+                  <div key={e.id} data-target={`events:${e.id}`}>
                     <i />
                     <h4>{e.title}</h4>
-                    <ReadingText text={e.text} />
+                    <ReadingText target={`events:${e.id}`} text={e.text} />
                   </div>
                 ))
               ) : (
@@ -291,8 +292,10 @@ function Archive({
   );
 }
 export function NarrativeAbilities({ skills }: { skills: Skill[] }) {
-  const [all, setAll] = useState(false);
-  const [limit, setLimit] = useState(6);
+  const target = useReadingTarget();
+  const found = skills.findIndex(s => target === `skills:${s.id}`);
+  const [all, setAll] = useState(found >= 0);
+  const [limit, setLimit] = useState(Math.max(6, found + 1));
   const rows = skills.filter((skill) => all || isProminentAbility(skill));
   const hiddenCount = skills.filter(skill => !isProminentAbility(skill)).length;
   return <div className="prose-block ability-reading">
@@ -303,7 +306,7 @@ export function NarrativeAbilities({ skills }: { skills: Skill[] }) {
       {hiddenCount > 0 && <button className="button small" aria-pressed={all} onClick={() => { setAll(!all); setLimit(6); }}>{all ? "仅看精选能力" : `查看全部能力（${skills.length}）`}</button>}
     </div>
     <div className="reading-card-list">
-    {rows.slice(0, limit).map((skill) => <article className="reading-card ability-card" key={skill.id}>
+    {rows.slice(0, limit).map((skill) => <article data-target={`skills:${skill.id}`} className="reading-card ability-card" key={skill.id}>
       <h4>{skill.title || "未命名能力"}</h4>
       <div className="ability-meta"><span>{({ skill: "技能", spell: "法术", specialty: "专长" })[skill.kind ?? "skill"]}</span>{skill.rank && <span>{skill.rank}</span>}{skill.featured && <span className="ability-featured">★ 重点</span>}</div>
       <details><summary>查看说明<span className="sr-only">：{skill.title || "未命名能力"}</span></summary><p>{skill.text || "暂无说明"}</p></details>
@@ -332,7 +335,7 @@ function Skills({ p, hidden }: { p: Profile; hidden: boolean }) {
             <h3>自定义属性</h3>
             <div className="coc-attributes">
               {p.attributes.map((a) => (
-                <div key={a.id}>
+                <div key={a.id} data-target={`attributes:${a.id}`}>
                   <span>{a.name}</span>
                   <ThresholdValue label={a.name} value={a.value} />
                 </div>
@@ -382,7 +385,7 @@ function Collection({
         <div className="item-list">
           {p.items.length ? (
             p.items.map((item, i) => (
-              <article key={item.id}>
+              <article key={item.id} data-target={`items:${item.id}`}>
                 {item.image ? (
                   <Portrait
                     image={item.image}
@@ -423,7 +426,7 @@ function Collection({
         <div className="gallery-grid">
           {p.gallery.length ? (
             p.gallery.map((photo, i) => (
-              <figure key={photo.id}>
+              <figure key={photo.id} data-target={`gallery:${photo.id}`}>
                 <Portrait
                   image={photo.image}
                   onClick={() => onPreview(photo.image, photo.caption)}
@@ -519,7 +522,7 @@ function Status({
         <div className="subsection-intro">
           <small>CURRENT OBSERVATIONS</small>
           <h2>状态记录</h2>
-          <p>{p.statusNote || "记录当前剧情阶段的伤势、特征与精神状态。"}</p>
+          <p data-target="statusNote">{p.statusNote || "记录当前剧情阶段的伤势、特征与精神状态。"}</p>
         </div>
         <CocVitals profile={p} />
         <label className="field">
@@ -547,7 +550,7 @@ function Status({
               const Icon = c.category ? categoryIcons[c.category] : c.severity === "danger" ? ShieldAlert : HeartPulse;
               const part = locate(c);
               const link = part && atlas && (atlas.enabled || c.partId);
-              return <article key={c.id} className={"condition " + c.severity + (link ? " linked" : "")}
+              return <article key={c.id} data-target={`conditions:${c.id}`} className={"condition " + c.severity + (link ? " linked" : "")}
                 onMouseEnter={() => { if (link) atlas.highlight(part, c); }}
                 onMouseLeave={() => { if (link) atlas.highlight(); }}
                 onClick={() => { if (link) atlas.select(part, c); }}>

@@ -41,8 +41,8 @@ export function Relationships({ items, characters, currentId, onOpen }: {
     <div className="reading-card-list">
     {items.map(row => {
       const target = characters.find(c => c.id === row.targetCharacterId);
-      return <article key={row.id} className="reading-card connection-card"><h4>{row.title || target?.name || '未命名关系'}</h4>
-        <ReadingText text={row.text}/>
+      return <article key={row.id} data-target={`relationships:${row.id}`} className="reading-card connection-card"><h4>{row.title || target?.name || '未命名关系'}</h4>
+        <ReadingText target={`relationships:${row.id}`} text={row.text}/>
         {target && onOpen ? <footer><button className="text-button character-link" onClick={() => onOpen(target)}>打开 {target.name} 的档案 ↗</button></footer> : row.targetCharacterId ? <small>关联角色不可用，保留原记录</small> : null}
       </article>;
     })}

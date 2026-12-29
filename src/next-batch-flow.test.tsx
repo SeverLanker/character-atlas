@@ -24,7 +24,11 @@ it("全文检索需主动包含秘密，点击命中后打开对应版本和状�
   fireEvent.click(screen.getByRole("button", { name: /回声编码/ }));
   expect((screen.getByRole("combobox", { name: "当前剧情版本" }) as HTMLSelectElement).value).toBe(later.id);
   expect(container.querySelector(".book-shell.theme-prison")).toBeTruthy();
+  expect(container.querySelector(".reading-hit")?.getAttribute("data-target")).toBe("conditions:secret");
   expect(within(screen.getByRole("navigation", { name: "档案目录" })).getByRole("button", { name: /医疗记录/ }).classList.contains("active")).toBe(true);
+  fireEvent.change(screen.getByLabelText("当前剧情版本"), { target: { value: role.versions[0].id } });
+  expect(container.querySelector(".reading-hit, .search-landing")).toBeNull();
+  expect(container.textContent).not.toContain("回声编码");
 });
 
 it("设置页预览冲突，明确选择副本后追加保存，不替换原角色", async () => {

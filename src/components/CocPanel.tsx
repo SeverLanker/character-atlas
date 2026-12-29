@@ -1,3 +1,4 @@
+import { useReadingTarget } from "./reading-target";
 import { LibraryPicker } from "./LibraryPicker";
 import { useState } from "react";
 import {
@@ -53,7 +54,7 @@ export function CocVitals({ profile }: { profile: Profile }) {
           ["SAN", c.state.san, d.san],
         ] as const
       ).map(([name, value, max]) => (
-        <div key={name}>
+        <div key={name} data-target={`state:${name.toLowerCase()}`}>
           <small>{name}</small>
           <strong>
             {value}
@@ -61,7 +62,7 @@ export function CocVitals({ profile }: { profile: Profile }) {
           </strong>
         </div>
       ))}
-      <div>
+      <div data-target="state:luck">
         <small>幸运</small>
         <ThresholdValue value={c.state.luck} label="幸运" />
       </div>
@@ -76,7 +77,7 @@ export function CocAttributes({ profile }: { profile: Profile }) {
       <p className="coc-help">CoC 7 · 点击数值查看困难与极难</p>
       <div className="coc-attributes">
         {Object.entries(characteristicLabels).map(([key, name]) => (
-          <div key={key}>
+          <div key={key} data-target={`characteristics:${key}`}>
             <span>
               <small>{key}</small>
               {name}
@@ -106,9 +107,11 @@ export function CocAttributes({ profile }: { profile: Profile }) {
   );
 }
 export function CocSkills({ profile }: { profile: Profile }) {
-  const [filter, setFilter] = useState("recommended"),
-    [limit, setLimit] = useState(8);
   const c = profile.coc ?? blankCoc();
+  const target = useReadingTarget();
+  const found = c.skills.filter(isSelectedSkill).findIndex(s => target === `coc:${s.id}`);
+  const [filter, setFilter] = useState(found >= 0 ? "all" : "recommended"),
+    [limit, setLimit] = useState(Math.max(8, found + 1));
   const skills = c.skills.filter(
     (s) =>
       isSelectedSkill(s) &&
@@ -137,7 +140,7 @@ export function CocSkills({ profile }: { profile: Profile }) {
       </div>
       <div className="coc-skill-rows">
         {skills.slice(0, limit).map((s) => (
-          <div className="coc-skill-row" key={s.id}>
+          <div className="coc-skill-row" key={s.id} data-target={`coc:${s.id}`}>
             <div>
               <span>
                 {s.featured && "★ "}

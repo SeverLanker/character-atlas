@@ -280,6 +280,11 @@ export default function App() {
   const c = library?.characters.find((c) => c.id === activeId),
     v = c?.versions.find((v) => v.id === versionId) ?? c?.versions[0],
     p = v ? effectiveProfile(v, hidden) : undefined;
+  const readingHit = searchHit && searchHit.characterId === c?.id && searchHit.versionId === v?.id &&
+    searchHit.hidden === hidden && searchHit.page === page && !inlineEdit && !editing ? searchHit : null;
+  useEffect(() => {
+    if (shelf || !readingHit) setSearchHit(null);
+  }, [shelf, readingHit]);
   const pageIndex = pageMeta.findIndex((item) => item.id === page);
   function goPage(direction: number) {
     setPage(
@@ -905,7 +910,9 @@ export default function App() {
                       remove: confirmBatchDelete,
                     }}
                     onSearchHit={(hit) => {
-                      setActiveId(hit.characterId); setVersionId(hit.versionId); setPage(hit.page);
+                      setActiveId(hit.characterId); setVersionId(hit.versionId); handleSelectPage(hit.page);
+                      setRelationTrail([]); setComparing(false); setInlineEdit(false);
+                      setBodyFilter({ scope: "", area: "全部" });
                       setHidden(hit.hidden); setShelf(false); closePanels(); setEditing(false); setSearchHit(hit);
                       if (hit.field === "证件") { setWalletFocus(hit.ref ?? null); setModal("identity"); } else setWalletFocus(null);
                     }}
@@ -1048,7 +1055,7 @@ export default function App() {
                   </button>
                 </div>
               </div>
-              {comparing && <VersionCompare key={c.id} character={c} currentId={v.id} characters={library.characters} />}
+              {comparing && <VersionCompare key={JSON.stringify([c.id, v.id, hidden])} character={c} currentId={v.id} characters={library.characters} />}
               <div className="dossier-title-row">
                 <div>
                   <span className="eyebrow">
@@ -1070,8 +1077,8 @@ export default function App() {
                   <p>{v.note || v.name}</p>
                 </div>
               </div>
-              {searchHit && searchHit.versionId === v.id && searchHit.page === page && searchHit.hidden === hidden && <div className="search-landing" role="note">
-                <strong>搜索命中 · {searchHit.field}</strong><p>{searchHit.snippet}</p>
+              {readingHit && <div className="search-landing" role="note">
+                <strong>搜索命中 · {readingHit.field}</strong><p>{readingHit.snippet}</p>
                 <button className="text-button" onClick={() => setSearchHit(null)}>收起命中提示</button>
               </div>}
               <div
@@ -1117,7 +1124,8 @@ export default function App() {
                 )}
                 {!editing && (<>
                 <ReadingView
-                  key={c.id + v.id + hidden}
+                  key={JSON.stringify([c.id, v.id, hidden])}
+                  hit={readingHit?.field === "证件" ? null : readingHit}
                   storageKey={JSON.stringify([c.id, v.id, hidden])}
                   page={page} onPage={handleSelectPage} revision={v.updatedAt}
                 >

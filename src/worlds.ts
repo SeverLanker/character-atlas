@@ -130,12 +130,20 @@ export function archivesInScope(library: Library, scope: WorldScope, worldId?: s
 export function agentVisibleLibrary(library: Library): Library {
   const hasArchive = (library.externalArchives?.length ?? 0) > 0 || (library.archiveRoots?.length ?? 0) > 0;
   const hasPrivateWorld = (library.worlds ?? []).some((world) => world.visibility !== "public");
-  if (!hasArchive && !hasPrivateWorld) return library;
+  const hasEvents = library.worlds?.some(world => world.events?.length);
+  if (!hasArchive && !hasPrivateWorld && !hasEvents) return library;
   const clone = structuredClone(library);
   if (clone.worlds) {
     const publics = clone.worlds.filter((world) => world.visibility === "public");
     const ids = new Set(publics.map((world) => world.id));
-    clone.worlds = publics.map((world) => ({ ...world, links: world.links.filter((link) => ids.has(link.targetWorldId)) }));
+    clone.worlds = publics.map((world) => {
+      if (world.events) world.events = world.events.filter(event => event.visibility === "public").map(event => ({
+        ...event, participants: event.participants.map(({ characterId, versionId, perspective }) => ({
+          characterId, perspective, ...(versionId ? { versionId } : {}),
+        })),
+      }));
+      return { ...world, links: world.links.filter((link) => ids.has(link.targetWorldId)) };
+    });
   }
   delete clone.archiveRoots;
   delete clone.externalArchives;

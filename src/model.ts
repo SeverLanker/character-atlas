@@ -138,6 +138,29 @@ export interface WorldLink {
   targetWorldId: string;
   note: string;
 }
+export interface EventParticipant {
+  characterId: string;
+  versionId?: string;
+  perspective: string;
+  secretNote?: string;
+}
+export interface RelationshipChange {
+  from: string;
+  to: string;
+  action: "set" | "end" | "inherit";
+  label: string;
+  mutual: boolean;
+}
+export interface WorldEvent {
+  id: string;
+  title: string;
+  date: string;
+  order?: number;
+  text: string;
+  visibility: Visibility;
+  participants: EventParticipant[];
+  changes: RelationshipChange[];
+}
 /** A world is its id. `name` is a label and may duplicate another world's name. */
 export interface World {
   id: string;
@@ -145,6 +168,7 @@ export interface World {
   summary: string;
   visibility: Visibility;
   links: WorldLink[];
+  events?: WorldEvent[];
   createdAt: string;
   updatedAt: string;
 }
@@ -444,6 +468,42 @@ function validatePartialProfile(v: unknown, partial = false): void {
 }
 const forbiddenKeys = new Set(["__proto__", "constructor", "prototype"]);
 const validStamp = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value));
+function validateWorldEvents(events: unknown) {
+  if (events === undefined) return;
+  check(Array.isArray(events) && events.length <= 10000, "世界事件数量无效");
+  const ids = new Set<string>();
+  const text = (s: unknown, max: number) => typeof s === "string" && s.length <= max;
+  const ref = (id: unknown): id is string => typeof id === "string" && !!id.trim() && id.length <= 512;
+  for (const event of events) {
+    check(isObject(event) && isStableId(event.id) && !ids.has(event.id), "事件编号无效或重复");
+    ids.add(event.id);
+    check(typeof event.title === "string" && event.title.trim() && event.title.length <= 200, "请填写事件标题");
+    check(text(event.date, 120) && text(event.text, 20000), "事件日期或正文过长");
+    check(event.order === undefined || (typeof event.order === "number" && Number.isFinite(event.order)), "排序值无效");
+    check(event.visibility === "public" || event.visibility === "private", "事件可见范围无效");
+    check(Array.isArray(event.participants) && event.participants.length <= 1000, "参与者列表无效");
+    const members = new Set<string>();
+    for (const item of event.participants) {
+      check(isObject(item) && ref(item.characterId) && !members.has(item.characterId), "事件参与者缺失或重复");
+      members.add(item.characterId);
+      check(item.versionId === undefined || ref(item.versionId), "参与者版本无效");
+      check(text(item.perspective, 5000) && (item.secretNote === undefined || text(item.secretNote, 5000)), "事件视角无效");
+    }
+    check(Array.isArray(event.changes) && event.changes.length <= 2000, "关系变化列表无效");
+    const directions = new Set<string>();
+    for (const c of event.changes) {
+      check(isObject(c) && ref(c.from) && ref(c.to) && c.from !== c.to && members.has(c.from) && members.has(c.to), "关系双方必须是不同的事件参与者");
+      check(typeof c.mutual === "boolean" && (c.action === "set" || c.action === "end" || c.action === "inherit"), "关系动作无效");
+      check(typeof c.label === "string" && c.label.length <= 80 && (c.action !== "set" || !!c.label.trim()), "请填写关系名称");
+      for (const pair of c.mutual ? [[c.from, c.to], [c.to, c.from]] : [[c.from, c.to]]) {
+        const key = JSON.stringify(pair);
+        check(!directions.has(key), "同一事件中每个方向只能修改一次");
+        directions.add(key);
+      }
+    }
+  }
+}
+
 function validateAtlasLayer(value: Record<string, unknown>) {
   if (value.worlds !== undefined) {
     check(Array.isArray(value.worlds) && value.worlds.length <= 2000, "世界数量过多");
@@ -456,6 +516,7 @@ function validateAtlasLayer(value: Record<string, unknown>) {
       check(world.visibility === "private" || world.visibility === "public", "世界公开范围无效");
       check(validStamp(world.createdAt) && validStamp(world.updatedAt), "世界时间无效");
       check(Array.isArray(world.links) && world.links.length <= 50, "世界引用无效");
+      validateWorldEvents(world.events);
       const linkIds = new Set<string>();
       for (const link of world.links) {
         check(isObject(link) && isStableId(link.id) && !linkIds.has(link.id) && isStableId(link.targetWorldId), "世界引用编号无效或重复");

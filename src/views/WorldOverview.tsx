@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, Globe } from "lucide-react";
+import { WorldChronicle, type ChronicleNavigation } from "./WorldChronicle";
 import { Modal } from "./Modal";
 import {
   archiveBindings,
@@ -42,7 +43,7 @@ import {
   type WorldScope,
 } from "../worlds";
 
-export interface WorldOverviewProps {
+export interface WorldOverviewProps extends ChronicleNavigation {
   library: Library;
   scope: WorldScope;
   onScope: (scope: WorldScope) => void;
@@ -107,7 +108,7 @@ export function WorldOverview(props: WorldOverviewProps) {
         <div>
           <span className="eyebrow">WORLDS</span>
           <h1>{opened && !hiddenHere ? labels.get(opened.id) : "世界概览"}</h1>
-          <p>角色书架保持不变。世界要单独进入，不会按分组名称自动生成或合并。</p>
+          {!opened && <p>世界独立于书架分组。进入一个世界，编入角色后即可查看统一时间线。</p>}
         </div>
         <div className="coc-edit-actions">
           <button className="button small" type="button" disabled={!props.canUndo} onClick={props.undo}>撤销</button>
@@ -117,7 +118,7 @@ export function WorldOverview(props: WorldOverviewProps) {
           </button>
         </div>
       </div>
-      {scope === "public" && <p className="world-note" role="note">公开范围只显示标为公开的世界和档案标题，不显示路径、附注或仅自己可见的条目。</p>}
+      {scope === "public" && <p className="world-note" role="note">公开范围只显示标为公开的世界、世界事件和档案标题，不显示路径、附注或仅自己可见的条目。</p>}
       {notice && <p className="world-note" role="status">{notice}</p>}
       {openWorldId && (!opened || hiddenHere) ? (
         <div className="world-empty">
@@ -133,7 +134,7 @@ export function WorldOverview(props: WorldOverviewProps) {
         <Modal title={pending.kind === "world" ? "删除这个世界？" : "删除这条档案引用？"} onClose={() => setPending(null)}>
           <p className="confirm-message">
             {pending.kind === "world"
-              ? `删除「${pending.label}」后，角色仍留在书架，分组文字不变，只是不再编入这个世界。其他世界指向它的引用会卸下。归在这里的档案引用改为未编入，不会删除原文件。这一步可以撤销。`
+              ? `删除「${pending.label}」后，角色仍留在书架，分组文字不变，只是不再编入这个世界。这个世界的事件和关系变化会一起删除。其他世界指向它的引用会卸下。归在这里的档案引用改为未编入，不会删除原文件。这一步可以撤销。`
               : `删除档案引用「${pending.title}」只会去掉资料库里的这条引用，不会删除 Obsidian 或本机上的原文件，也不会改动文件内容。若这个根目录不再被任何引用使用，这台电脑上的路径映射会清掉。可以撤销。`}
           </p>
           <div className="modal-actions">
@@ -205,6 +206,7 @@ function WorldIndex({ library, scope, onOpenWorld, onChange, onEnterCharacter, v
               <button className="button" type="button" onClick={() => onOpenWorld(world.id)}>{labels.get(world.id)}</button>
               <span>{world.visibility === "public" ? "公开" : "仅自己可见"}</span>
               <span>{charactersInWorld(library, world.id).length} 位角色</span>
+              <span>{(world.events ?? []).filter(e => scope === "owner" || e.visibility === "public").length} 个事件</span>
               {scope === "owner" && <button className="button small" type="button" aria-label={`删除世界「${labels.get(world.id)}」`} onClick={() => onDeleteWorld(world.id)}>删除</button>}
             </li>
           ))}
@@ -257,11 +259,15 @@ function WorldDetail(props: WorldOverviewProps & { world: World; labels: Map<str
   const visibleLinks = scope === "public" ? world.links.filter((link) => labels.has(link.targetWorldId) && others.concat(world).some((item) => item.id === link.targetWorldId && item.visibility === "public")) : world.links;
   return (
     <div className="world-detail">
+      <div className="world-detail-tools">
       <button className="back-button" type="button" onClick={onBack}><ArrowLeft size={16} />返回世界列表</button>
       {scope === "owner" && <button className="button small danger-outline" type="button" aria-label={`删除此世界「${labels.get(world.id)}」`} onClick={() => props.onDeleteWorld(world.id)}>删除此世界</button>}
+      </div>
       <article className="world-summary" aria-label="世界简介">
         {paragraphs.length ? paragraphs.map((part, index) => <p key={index}>{part}</p>) : <p>还没有简介。</p>}
       </article>
+      <WorldChronicle key={world.id + ":" + scope} world={world} library={library} scope={scope}
+        onChange={onChange} onEnterCharacter={onEnterCharacter} onStage={props.onStage} start={props.start}/>
       {people.length === 0 && archives.length === 0 ? (
         <p className="world-empty">这个世界还没有编入角色，也没有外部档案。</p>
       ) : null}

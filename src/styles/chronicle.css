@@ -1,0 +1,102 @@
+/* The chronicle uses the same ink, paper and accent as the surrounding world. */
+.world-overview { align-content: start; }
+.world-detail { min-width: 0; }
+.world-detail-tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.world-detail-tools .back-button { margin: 0; }
+.world-detail > .world-summary { margin-top: 16px; }
+.world-detail > section + section { margin-top: 32px; }
+.chronicle, .event-modal {
+  --chron-ink: var(--ab-folio-ink, var(--ink));
+  --chron-muted: var(--ab-folio-muted, var(--muted));
+  --chron-line: var(--ab-folio-line, var(--line));
+  --chron-accent: var(--ab-folio-accent, var(--accent));
+  --chron-panel: var(--ab-folio-bg, var(--paper));
+  --chron-wash: color-mix(in srgb, var(--chron-accent) 6%, var(--chron-panel));
+  color: var(--chron-ink);
+  overflow-wrap: anywhere;
+}
+.chronicle { border-block: 1px solid var(--chron-line); padding-block: 21px; margin-block: 20px; scroll-margin-top: 14px; }
+.chron-head,.chron-meta,.chron-filters,.chron-tabs,.chron-actions,.chron-now,.chron-scrub,.event-line {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.chron-head,.chron-meta,.chron-now { justify-content: space-between; }
+.chron-head > div:first-child small { letter-spacing: .24em; font-size: 10px; color: var(--chron-accent); }
+.chron-head h2 { margin: 3px 0; font: 600 23px/1.3 var(--font-serif); letter-spacing: .08em; }
+.chron-tabs { padding: 4px; background: var(--chron-wash); border: 1px solid var(--chron-line); border-radius: 10px; gap: 2px; }
+.chron-tabs button { display: inline-flex; align-items: center; gap: 7px; padding: 9px 14px; border: 0; background: transparent; color: var(--chron-muted); border-radius: 7px; font-size: 14px; cursor: pointer; }
+.chron-tabs button[aria-pressed=true] { background: var(--chron-panel); box-shadow: 0 1px 5px #17271626; color: var(--chron-accent); font-weight: 650; }
+.chron-meta, .chron-filters { margin-block: 15px; font-size: 13px; color: var(--chron-muted); }
+.chron-meta label { display: inline-flex; gap: 6px; align-items: center; }
+.chronicle input,.chronicle select,.event-form :is(input,textarea,select) { accent-color: var(--chron-accent); }
+.chron-filters :is(input,select), .event-form :is(input,textarea,select) {
+  min-width: 0; max-width: 100%; border-radius: 7px; padding: 9px 12px;
+  border: 1px solid var(--chron-line); color: var(--chron-ink); background: var(--chron-panel); font: inherit;
+}
+.chron-filters input { flex: 1 1 240px; }
+.chron-filters select { flex: 0 1 166px; }
+.chron-rows { list-style: none; margin: 20px 0 0; padding: 0; max-height: min(70vh, 840px); overflow: auto; overscroll-behavior: auto; scrollbar-gutter: stable; }
+.chron-rows li { display: grid; grid-template-columns: minmax(108px, 18%) minmax(0, 1fr); padding: 0 12px 0 0; font-size: 14px; }
+.chron-date { position: relative; padding: 17px 20px 0 0; text-align: end; border-right: 1px solid var(--chron-line); font-size: 13px; line-height: 1.7; color: var(--chron-muted); }
+.chron-date small { display: block; color: var(--chron-muted); }
+.chron-date::after { content: ""; position: absolute; top: 22px; right: -5px; width: 9px; height: 9px; border: 2px solid var(--chron-line); background: var(--chron-panel); border-radius: 50%; box-shadow: 0 0 0 4px var(--chron-panel); }
+.world-moment .chron-date::after { border-color: var(--chron-accent); background: var(--chron-accent); }
+.chron-rows article { margin: 3px 0 12px 21px; padding: 14px 20px; border-radius: 9px; border: 1px solid var(--chron-line); background: var(--chron-panel); scroll-margin-block: 14px; }
+.chron-rows .world-moment article { background: var(--chron-wash); }
+.chron-rows article.is-current { border-color: var(--chron-accent); box-shadow: inset 3px 0 var(--chron-accent); }
+.chron-tag { display: flex; gap: 12px; font-size: 12px; color: var(--chron-accent); font-weight: 600; }
+.chron-tag span { color: var(--chron-muted); font-weight: normal; }
+.chron-rows h3 { font: 600 17px/1.6 var(--font-serif); margin: 5px 0; }
+.chron-rows p,.chron-empty { font-size: 14px; line-height: 1.85; white-space: pre-wrap; margin: 5px 0; }
+.chron-empty { padding: 22px; text-align: center; background: var(--chron-wash); }
+.event-viewpoint { border-left: 2px solid var(--chron-line); padding-left: 13px; margin-block: 12px; }
+.event-viewpoint p { margin: 3px 0; }
+.chronicle .text-button, .event-form .text-button { color: var(--chron-accent); font-size: 13px; }
+.chron-secret,.event-form [role=alert] { color: var(--ab-stamp-red, #a04533); }
+.chron-change { display: inline-block; font-size: 13px; margin: 6px 10px 0 0; padding: 5px 9px; background: var(--chron-panel); border: 1px solid var(--chron-line); border-radius: 5px; }
+.chron-change strong,.chron-edge b { margin-left: 6px; color: var(--chron-accent); }
+.chron-actions { margin-top: 12px; gap: 14px; }
+.chron-scrub { padding: 11px 16px; background: var(--chron-wash); border-radius: 10px; font-size: 13px; }
+.chron-scrub input { flex: 1; min-width: 80px; cursor: pointer; }
+.chron-now { padding: 15px 4px; font-size: 16px; }
+.chron-excerpt { margin: -6px 0 14px 4px; line-height: 1.7; font-size: 14px; color: var(--chron-muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+.chron-network { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr) minmax(225px, 29%); }
+.chron-network .relationship-graph { min-width: 0; align-content: start; }
+.chron-network .graph-canvas { max-height: 55vh; min-height: 320px; }
+.chron-network .graph-edge { cursor: pointer; }
+.chron-network .graph-edge text { font-size: 24px; }
+.chron-network .graph-node text { font-size: 22px; }
+.chron-network .small-cast .graph-node text { font-size: 37px; }
+.chron-network .small-cast .graph-edge text { font-size: 35px; stroke-width: 12px; }
+.chron-network .small-cast .graph-node-ring { stroke-width: 6; }
+.chron-network .small-cast .graph-portrait { display: block; }
+.chron-network .graph-edge:is(:focus-visible,:hover) line { stroke-width: 6; }
+.chron-network aside { max-height: 65vh; overflow: auto; padding-right: 8px; }
+.chron-network aside h3 { font-size: 15px; margin: 18px 0 9px; }
+.chron-network aside h3:first-child { margin-top: 0; }
+.chron-edge { width: 100%; display: grid; gap: 5px; border: 0; border-bottom: 1px solid var(--chron-line); background: transparent; color: inherit; padding: 11px 10px; cursor: pointer; font-size: 14px; text-align: left; line-height: 1.55; overflow-wrap: anywhere; }
+.chron-edge small { color: var(--chron-muted); }
+.chron-edge[aria-pressed=true],.chron-edge:hover { background: var(--chron-wash); box-shadow: inset 2px 0 var(--chron-accent); }
+.modal.event-modal { width: 700px; max-width: 100%; background: var(--chron-panel); padding-bottom: 0; }
+.event-form,.event-form label,.event-form fieldset,.event-member { display: grid; gap: 12px; min-width: 0; font-size: 14px; }
+.event-form label { gap: 6px; }
+.event-form small { font-size: 12px; line-height: 1.75; color: var(--chron-muted); }
+.event-form fieldset { margin: 0; padding: 14px; border: 1px solid var(--chron-line); border-radius: 9px; }
+.event-form legend { padding: 0 7px; font-weight: 600; }
+.event-member { background: var(--chron-wash); padding: 12px; border-radius: 8px; }
+.event-pair { display: grid; gap: 12px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.event-form textarea { resize: vertical; line-height: 1.6; }
+.event-line select { flex: 1 1 120px; }
+.event-form footer { position: sticky; bottom: 0; background: var(--chron-panel); padding: 14px 0; border-top: 1px solid var(--chron-line); }
+.event-form .modal-actions { margin-top: 0; }
+@media(max-width: 840px) {
+  .chron-network { grid-template-columns: minmax(0, 1fr); }
+  .chron-network aside { max-height: none; }
+  .chron-tabs { order: 3; flex: 1 1 100%; }
+  .chron-tabs button { flex: 1; justify-content: center; }
+}
+@media(max-width: 620px) {
+  .chron-rows li,.event-pair { grid-template-columns: minmax(0, 1fr); }
+  .chron-date { padding: 8px 0; border: 0; text-align: start; }
+  .chron-date::after { display: none; }
+  .chron-rows article { margin-left: 0; }
+}

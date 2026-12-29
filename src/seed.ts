@@ -1,3 +1,4 @@
+import { createWorld } from "./worlds.ts";
 import {
   createCharacter,
   duplicateVersion,
@@ -245,5 +246,25 @@ export function seedLibrary(): Library {
       spot.featured = true;
     }
   }
-  return { schemaVersion: 2, characters: [lin, shen, ye] };
+  const harbor = createWorld("雾港来信", "一张旧地图，将图书馆与消失的码头连在一起。", "public");
+  lin.worldId = shen.worldId = harbor.id;
+  harbor.events = [
+    { id: uid(), title: "北城书店初遇", date: "雾历 201 年 4 月", visibility: "public",
+      text: "沈砚带着一张被雨浸透的港区地图敲开了书店的门。",
+      participants: [{ characterId: lin.id, perspective: "纸背还有第二条海岸线。" },
+        { characterId: shen.id, perspective: "她是唯一愿意接下这份委托的人。" }],
+      changes: [{ from: lin.id, to: shen.id, label: "旧识", mutual: true, action: "set" }] },
+    { id: uid(), title: "消失的第七码头", date: "雾历 204 年 9 月 18 日", visibility: "public",
+      text: "两人对照航海日志，发现地图上缺了一座码头。",
+      participants: [{ characterId: lin.id, versionId: v.id, perspective: "日志的字迹很熟悉。", secretNote: "缺页被我夹进了那封信里。" },
+        { characterId: shen.id, perspective: "潮水退去时，石阶还在那里。" }],
+      changes: [{ from: lin.id, to: shen.id, label: "同伴", mutual: true, action: "set" }] },
+    { id: uid(), title: "雨夜的告别", date: "雾历 204 年 12 月 3 日", visibility: "private",
+      text: "约好的渡船准时离岸。船上只有一个人。",
+      participants: [{ characterId: lin.id, versionId: later.id, perspective: "他为什么没有来？" },
+        { characterId: shen.id, perspective: "我在对岸等她。" }],
+      changes: [{ from: lin.id, to: shen.id, label: "提防", mutual: false, action: "set" },
+        { from: shen.id, to: lin.id, label: "信任", mutual: false, action: "set" }] },
+  ];
+  return { schemaVersion: 2, characters: [lin, shen, ye], worlds: [harbor] };
 }

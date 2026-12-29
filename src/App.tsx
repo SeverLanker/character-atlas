@@ -87,7 +87,8 @@ import { Portrait } from "./components/Portrait";
 import { Modal, type Confirm } from "./views/Modal";
 import { ShelfView } from "./views/ShelfView";
 import type { MarkdownScope } from "./views/ExportMarkdownModal";
-import type { WorldScope } from "./worlds";
+import { worldsInScope, worldLabelMap, type WorldScope } from "./worlds";
+import type { ChronicleLocation } from "./views/WorldChronicle";
 import { useAppKeyboard } from "./hooks/useAppKeyboard";
 import { queueSave, useAutosave } from "./hooks/useAutosave";
 import { useAppTheme } from "./hooks/useAppTheme";
@@ -147,6 +148,7 @@ export default function App() {
     [worldScope, setWorldScope] = useState<WorldScope>("owner"),
     [shelf, setShelf] = useState(true),
     [editing, setEditing] = useState(false);
+  const [chronicle, setChronicle] = useState<ChronicleLocation>();
   const [filter, setFilter] = useState("全部角色"),
     [search, setSearch] = useState(""),
     [sort, setSort] = useState("recent"),
@@ -191,6 +193,7 @@ export default function App() {
     setWorldOpen(false);
   }
   function openWorlds() {
+    setChronicle(undefined);
     setShelf(true);
     setCatalogOpen(false);
     setGraphOpen(false);
@@ -312,6 +315,7 @@ export default function App() {
       setHidden(false);
   }, [library, activeId, versionId]);
   function enter(character: Character) {
+    setChronicle(undefined);
     setRelationTrail([]);
     setSearchHit(null);
     setActiveId(character.id);
@@ -818,10 +822,18 @@ export default function App() {
               <WorldOverview
                 library={library}
                 scope={worldScope}
-                onScope={setWorldScope}
+                onScope={scope => { setWorldScope(scope); setChronicle(undefined); }}
                 openWorldId={openWorldId}
                 onOpenWorld={setOpenWorldId}
-                onBack={() => setOpenWorldId(null)}
+                onBack={() => { setOpenWorldId(null); setChronicle(undefined); }}
+                start={chronicle}
+                onStage={(character, stageId, secret, location) => {
+                  enter(character);
+                  setInlineEdit(false); setComparing(false); setPlateMode("portrait"); setPickedDocId(null);
+                  if (stageId) setVersionId(stageId);
+                  setHidden(secret && worldScope === "owner");
+                  setChronicle(location);
+                }}
                 onChange={(next, expected) => {
                   const release = history.lock();
                   try {
@@ -840,6 +852,19 @@ export default function App() {
             <section className="graph-page">
               <div className="shelf-heading">
                 <div><span className="eyebrow">CONNECTIONS</span><h1>关系图</h1><p>角色之间的关联，来自各角色默认公开版本的人际关系。</p></div>
+              </div>
+              <div className="world-form inline">
+                <label>按剧情回看人物关系
+                  <select aria-label="选择关系图世界" value="" onChange={e => {
+                    const worldId = e.target.value;
+                    if (!worldId) return;
+                    openWorlds(); setOpenWorldId(worldId); setChronicle({ worldId, graph: true });
+                  }}>
+                    <option value="">选择公开世界，打开动态关系图</option>
+                    {[...worldLabelMap(worldsInScope(library, "public"))].map(([id, label]) => <option value={id} key={id}>{label}</option>)}
+                  </select>
+                </label>
+                <button className="button" onClick={openWorlds}>管理世界事件</button>
               </div>
               <Suspense fallback={<ChunkFallback label="正在打开关系图…" />}>
                 <RelationshipGraphView library={library} onOpen={enter} />
@@ -911,7 +936,7 @@ export default function App() {
                     }}
                     onSearchHit={(hit) => {
                       setActiveId(hit.characterId); setVersionId(hit.versionId); handleSelectPage(hit.page);
-                      setRelationTrail([]); setComparing(false); setInlineEdit(false);
+                      setRelationTrail([]); setChronicle(undefined); setComparing(false); setInlineEdit(false);
                       setBodyFilter({ scope: "", area: "全部" });
                       setHidden(hit.hidden); setShelf(false); closePanels(); setEditing(false); setSearchHit(hit);
                       if (hit.field === "证件") { setWalletFocus(hit.ref ?? null); setModal("identity"); } else setWalletFocus(null);
@@ -969,6 +994,10 @@ export default function App() {
                   返回书架
                 </button>
                 <div className="dossier-actions">
+                  {chronicle && library.worlds?.some(w => w.id === chronicle.worldId) && <button className="button small" onClick={() => {
+                    openWorlds(); setOpenWorldId(chronicle.worldId); setChronicle(chronicle);
+                    setInlineEdit(false); setPickedDocId(null);
+                  }}>返回世界编年</button>}
                   {!!relationTrail.length && library.characters.some(role => role.id === relationTrail.at(-1)!.characterId) && <button className="button small" onClick={returnRelated}>返回 {library.characters.find(role => role.id === relationTrail.at(-1)!.characterId)?.name}</button>}
                   <button
                     className="icon-button"

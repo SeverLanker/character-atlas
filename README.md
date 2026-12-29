@@ -89,6 +89,7 @@ Windows 本地优先的私人原创角色设定集。界面为精致画册，数
 交互参考 [BodyVista](https://github.com/FreedomIntelligence/BodyVista)，未复制其解剖模型或内容；模型、纹理各自许可不能由项目代码的 MIT 许可替代，见其 [第三方说明](https://github.com/FreedomIntelligence/BodyVista/blob/main/THIRD_PARTY_NOTICES.md)。Three.js 的 MIT 许可随应用放在 `public/licenses/three.txt`。此功能尚未完成实际 GPU / WebView2 的视觉验收，自动几何与 DOM 测试不代表真实渲染效果已确认。
 
 - 角色书架、世界观分组、搜索、收藏与列表 / 网格视图。
+- [世界编年](QUICKSTART.zh-CN.md#世界编年)将多人事件、剧情版本与个人经历放进同一条时间线，按剧情回看人物关系。
 - 书架展示身份卡，进入角色后提供四个栏目：详细档案、属性与技能、收藏与影像、身体状态。
 - 身份卡与详细档案共享基础资料；可随时呼出身份卡，添加自定义档案字段。
 - 完整剧情版本的创建、复制、命名、备注、切换与删除。复制后各版本独立编辑。

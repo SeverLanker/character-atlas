@@ -90,5 +90,12 @@ export function countAffectedRelationships(library: Library, ids: string[]): num
 /** 只含所选角色的资料库（导出用，按资料库原顺序）。共享条目库 catalog 原样保留。 */
 export function subsetLibrary(library: Library, ids: string[]): Library {
   const set = new Set(ids);
-  return { ...library, characters: library.characters.filter((c) => set.has(c.id)) };
+  const subset = { ...library, characters: library.characters.filter((c) => set.has(c.id)) };
+  // An event can contain other characters' perspectives even in the narrative itself.
+  if (library.worlds) subset.worlds = library.worlds.map(world => {
+    const copy = { ...world };
+    delete copy.events;
+    return copy;
+  });
+  return subset;
 }

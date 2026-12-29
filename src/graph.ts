@@ -1,20 +1,21 @@
-import { defaultVersion, type Library } from "./model";
+import { defaultVersion, type Library, type Profile } from "./model";
 
-/** 关系图只读取每位角色「默认公开版本」的表层关系，从不读取秘密覆盖。 */
+/** 全库图读取默认公开版本。世界编年提供经过可见范围筛选的时点快照。 */
 export interface GraphNode { id: string; name: string; collection: string; portrait: string; accent: string }
 export interface EdgeLabel { from: string; to: string; title: string }
 export interface GraphEdge { id: string; source: string; target: string; labels: EdgeLabel[]; mutual: boolean }
 export interface RelationshipGraph { nodes: GraphNode[]; edges: GraphEdge[] }
 
-export function buildRelationshipGraph(library: Library): RelationshipGraph {
+export type GraphProfile = Pick<Profile, "relationships" | "portrait">;
+export function buildRelationshipGraph(library: Library, stages?: ReadonlyMap<string, GraphProfile>): RelationshipGraph {
   const ids = new Set(library.characters.map((c) => c.id));
   const nodes = library.characters.map((c) => ({
     id: c.id, name: c.name, collection: c.collection, accent: c.accent,
-    portrait: defaultVersion(c).profile.portrait,
+    portrait: (stages?.get(c.id) ?? defaultVersion(c).profile).portrait,
   }));
   const edges = new Map<string, GraphEdge>();
   for (const c of library.characters) {
-    for (const r of defaultVersion(c).profile.relationships) {
+    for (const r of (stages?.get(c.id) ?? defaultVersion(c).profile).relationships) {
       const to = r.targetCharacterId;
       if (!to || to === c.id || !ids.has(to)) continue;
       const [source, target] = c.id < to ? [c.id, to] : [to, c.id];

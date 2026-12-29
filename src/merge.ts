@@ -56,7 +56,34 @@ export function mergeLibraries(current: Library, incoming: Library, choices: Imp
     if (choice === "replace" && index >= 0) result.characters[index] = prepared.get(character.id)!;
     else result.characters.push(prepared.get(character.id)!);
   }
-  result.worlds = appendById(result.worlds, incoming.worlds);
+  // Remap both ends and the bound version when a conflicting character was copied.
+  // A matching world retains its local metadata and events with the same ID.
+  const sources = new Map(incoming.characters.map(c => [c.id, c]));
+  const remap = (id: string) => prepared.get(id)?.id ?? id;
+  for (const world of incoming.worlds ?? []) {
+    let destination = result.worlds?.find(w => w.id === world.id);
+    if (!destination) {
+      destination = structuredClone(world);
+      delete destination.events;
+      (result.worlds ??= []).push(destination);
+    }
+    const seen = new Set(destination.events?.map(event => event.id));
+    for (const event of world.events ?? []) {
+      if (seen.has(event.id)) continue;
+      const copy = structuredClone(event);
+      for (const p of copy.participants) {
+        const source = sources.get(p.characterId);
+        const target = prepared.get(p.characterId);
+        if (source && target && p.versionId) {
+          const index = source.versions.findIndex(v => v.id === p.versionId);
+          if (index >= 0) p.versionId = target.versions[index].id;
+        }
+        p.characterId = remap(p.characterId);
+      }
+      for (const c of copy.changes) { c.from = remap(c.from); c.to = remap(c.to); }
+      (destination.events ??= []).push(copy);
+    }
+  }
   result.archiveRoots = appendById(result.archiveRoots, incoming.archiveRoots);
   result.externalArchives = appendById(result.externalArchives, incoming.externalArchives);
   if (incoming.catalog?.length) {

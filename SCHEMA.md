@@ -46,7 +46,7 @@ interface Version {
 }
 ```
 
-版本是完整快照，编辑某个版本不会自动更新其他版本。`name` 与 `date` 不负责排序或唯一性。
+版本是完整快照，编辑某个版本不会自动更新其他版本。版本列表保持原顺序，`name` 与 `date` 可以重复。世界编年单独解析 `date` 排序。
 
 `collection` 继续是角色上的分组原文字符串。改分组、分组重名、空字符串分组，都不会创建、改名或合并世界。关系图里的「世界观」筛选、Markdown 前言里的 `world` / `group`、条目的 `world` 字段、Agent 角色列表里的 `collection`，说的仍是这个字符串或条目自由文本，不是下面的世界实体。Markdown 另有可选字段 `public_world`：只在角色编入公开世界时写出该世界的名称。私有世界名不写。`world` 仍是分组原文，避免把旧导出里的 `world` 理解成世界实体。
 
@@ -60,9 +60,20 @@ interface World {
   name: string; // 可空，可与其他世界重名；重名不合并
   summary: string; // 简介，最长 20000，按空行分段阅读
   visibility: "private" | "public"; // 缺省不允许；新建默认 private
+  events?: WorldEvent[]; // 0.6.0 起可选，省略视为空数组
   links: { id: string; targetWorldId: string; note: string }[]; // 目标可以缺失，不按名称猜测
   createdAt: string;
   updatedAt: string;
+}
+interface WorldEvent {
+  id: string; // 世界内唯一的稳定编号
+  title: string;
+  date: string;
+  order?: number; // 有限数，优先于 date 的自动排序值
+  text: string;
+  visibility: "private" | "public";
+  participants: { characterId: string; versionId?: string; perspective: string; secretNote?: string }[];
+  changes: { from: string; to: string; action: "set" | "end" | "inherit"; label: string; mutual: boolean }[];
 }
 interface ArchiveRoot {
   id: string;
@@ -88,8 +99,11 @@ interface ExternalArchiveRef {
 - 一个角色可以编入世界 B，同时分组文字仍是 A。这不是合并。
 - 外部档案默认不复制正文、不双写、不自动同步。资料库只保存上面的引用。本机绝对路径写在桌面应用数据目录的 `archive-roots.json`，不在 `library.sqlite`，也不在 ZIP 里。换电脑或恢复备份后要重新选择根目录；文件被移动不会自动跟上。
 - 网页预览不能核对、阅读或打开本机文件，只能编辑引用记录。
-- 删除世界会卸下角色的 `worldId`、去掉其他世界指向它的引用，并把归在该世界的档案引用改为未编入。不删除角色，不改 `collection`，不删除原文件。删除档案引用只去掉这条引用；根目录名称留下。若没有别的引用再用这个根，桌面版会从 `archive-roots.json` 清掉对应的本机路径，撤销时写回。两条路径都不进入资料库或 ZIP。
-- 公开范围、检索、关系图、Markdown、操作记录和 Agent 不输出私有世界的名称与简介，也不输出任何外部档案的标题、相对路径、根目录名或附注。Agent `GET /backup` 因此不再保证与界面完整 ZIP 字节相同：没有私有世界且没有外部档案时仍相同；否则 Agent 备份会去掉这些记录。恢复外部档案要用界面导出的完整 ZIP。
+- 每个世界最多 10000 条事件。每条最多 1000 位不重复的参与者、2000 条关系变化。关系双方必须是不同的参与者，每个方向只能设置一次。双向变化占用两个方向。set 要求非空标签，end 清除该方向，inherit 恢复跟随对应版本。
+- 时间线和关系快照即时计算，不写回角色。角色移出或版本删除后保留原引用，不按名称恢复关联。重新编辑涉及失效引用的事件时需先修正。排序和初始状态见[世界编年](QUICKSTART.zh-CN.md#世界编年)。
+- 追加导入同编号世界时仅补充新编号的事件。复制冲突角色时一起调整参与者、版本和关系引用。书架多选导出省略世界事件。完整 ZIP 保留全部事件和秘密记录，0.6.0 之前的版本不支持世界事件。
+- 删除世界会一起删除它的事件，卸下角色的 `worldId`、去掉其他世界指向它的引用，并把归在该世界的档案引用改为未编入。不删除角色，不改 `collection`，不删除原文件。删除档案引用只去掉这条引用；根目录名称留下。若没有别的引用再用这个根，桌面版会从 `archive-roots.json` 清掉对应的本机路径，撤销时写回。两条路径都不进入资料库或 ZIP。
+- 公开范围、检索、全库关系图、Markdown、操作记录和 Agent 不输出私有世界的名称与简介，也不输出外部档案的标题、相对路径、根目录名或附注。公开编年只回放公开世界中的公开事件。Agent `GET /backup` 去除私有世界、私有事件、参与者的秘密记录和外部档案信息。完整恢复请用界面导出的完整 ZIP。
 - 秘密身份仍不是加密。完整 ZIP 继续包含秘密覆盖。
 
 条目库的 `world` 字符串不参与世界合并。追加导入按稳定 id 带上新的世界、根目录和档案引用；id 已存在则保留当前记录，不按名称覆盖。

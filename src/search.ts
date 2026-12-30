@@ -26,6 +26,10 @@ export function buildSearchIndex(library: Library, includeSecret = false): Searc
           ["skills", "能力", "skills"], ["items", "物品", "collection"],
         ] as const) for (const entry of profile[key] ?? []) add([entry.title, entry.text, "rank" in entry ? entry.rank : "", "area" in entry ? entry.area : ""].filter(Boolean).join(" · "), field, page, hidden, `${key}:${entry.id}`);
         for (const c of profile.conditions ?? []) add([c.title, c.text, c.area, details(c)].filter(Boolean).join(" · "), "状态记录", "status", hidden, `conditions:${c.id}`);
+        if (profile.look) {
+          const { name, occasion, outfit, hair, accessories } = profile.look;
+          add([name, occasion, outfit, hair, accessories].filter(Boolean).join(" · "), "当前造型", "archive", hidden, "look");
+        }
         for (const photo of profile.gallery ?? []) add(photo.caption, "影像说明", "collection", hidden, `gallery:${photo.id}`);
         for (const attr of profile.attributes ?? []) add(`${attr.name} ${attr.value}`, "自定义属性", "skills", hidden, `attributes:${attr.id}`);
         for (const skill of (profile.coc?.skills ?? []).filter(isSelectedSkill)) add([skill.name, skill.specialization, skill.notes, skill.value ?? ""].filter((v) => v !== "").join(" · "), "数值技能", "skills", hidden, `coc:${skill.id}`);

@@ -1,6 +1,6 @@
 [package]
 name = "character-atlas"
-version = "0.6.0"
+version = "0.6.1"
 description = "叙册 · 本地私人角色设定集"
 authors = ["Character Atlas"]
 edition = "2021"

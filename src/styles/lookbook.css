@@ -1,0 +1,72 @@
+.modal.lookbook {
+  --lb-ink: var(--ab-folio-ink, var(--ink));
+  --lb-sub: var(--ab-folio-muted, var(--muted));
+  --lb-line: var(--ab-folio-line, var(--line));
+  --lb-accent: var(--ab-folio-accent, var(--accent));
+  --lb-wash: color-mix(in srgb, var(--lb-accent) 7%, transparent);
+  background: var(--ab-folio-bg, var(--paper));
+  color: var(--lb-ink);
+  width: 1080px;
+  height: min(760px, 92vh);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 22px 26px 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.modal.lookbook > header { margin: 0; padding-bottom: 14px; border-color: var(--lb-line); }
+.lookbook small,.look-controls > span,.look-context { color: var(--lb-sub); font-size: 12px; line-height: 1.6; }
+.look-context,.look-controls,.look-tools,.look-line,.look-buttons,.look-tools label {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+.look-context,.look-line { justify-content: space-between; }
+.look-context strong,.lookbook .icon-button[aria-pressed=true],.lookbook .button[aria-pressed=true] { color: var(--lb-accent); }
+.look-tools label { flex: 1 1 180px; flex-wrap: nowrap; border: 1px solid var(--lb-line); border-radius: 8px; padding: 0 10px; }
+.look-tools input { flex: 1; width: 0; height: 36px; background: transparent; border: 0; color: inherit; }
+.look-main,.look-edit-body { flex: 1; min-height: 0; display: grid; gap: 22px; }
+.look-main { grid-template-columns: minmax(195px, 26%) minmax(0, 1.15fr) minmax(0, 1fr); }
+.look-list,.look-info,.look-edit-body { overflow: auto; scroll-padding: 12px; }
+.look-list { padding: 3px 7px 4px 2px; }
+.look-list > small { display: block; margin-bottom: 13px; }
+.look-card { width: 100%; text-align: left; display: flex; align-items: center; gap: 8px; background: transparent; color: inherit; border: 1px solid var(--lb-line); border-radius: 9px; padding: 8px; margin-bottom: 9px; }
+.look-card:hover,.look-card[aria-pressed=true],.lookbook .button[aria-pressed=true] { background: var(--lb-wash); border-color: var(--lb-accent); }
+.look-card > svg { flex: none; color: var(--lb-accent); }
+.look-card > span { min-width: 0; flex: 1; }
+.look-card strong,.look-card small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.look-card small { margin-top: 4px; }
+.look-card .portrait,.look-card > svg:first-child { width: 52px; height: 68px; border-radius: 5px; flex: none; }
+.look-card > svg:first-child { padding: 12px; background: var(--lb-wash); }
+.look-hero { min-height: 0; position: relative; border-radius: 10px; overflow: hidden; background: var(--lb-wash); display: grid; place-items: center; color: var(--lb-sub); }
+.look-hero > .portrait { position: absolute; inset: 0; }
+.look-hero :is(img,video),.look-edit-body .portrait :is(img,video) { object-fit: contain; width: 100%; height: 100%; }
+.look-hero > span { position: absolute; top: 12px; left: 12px; font-size: 11px; padding: 5px 10px; border-radius: 5px; color: white; background: #19271cb8; }
+.look-info { padding: 0 8px 8px 0; }
+.lookbook h3 { font-size: 23px; font-family: var(--font-serif); margin: 5px 0 18px; }
+.look-info p { white-space: pre-wrap; line-height: 1.8; margin: 4px 0 14px; overflow-wrap: anywhere; }
+.look-info small { letter-spacing: .06em; }
+.look-buttons { margin-top: 18px; gap: 7px; }
+.look-controls { padding-top: 14px; border-top: 1px solid var(--lb-line); justify-content: flex-end; }
+.look-controls > span { flex: 1 1 180px; }
+.look-controls [role=alert],.look-warning { color: var(--ab-stamp-red, #9c4230); }
+.look-edit { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+.look-edit-body { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); padding: 3px 8px 12px 3px; }
+.look-edit-body section { min-width: 0; }
+.look-edit-body label { display: grid; gap: 6px; margin: 0 0 13px; }
+.look-edit-body :is(input, textarea, select) { color: inherit; background: var(--c-field-bg, transparent); width: 100%; min-width: 0; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--lb-line); line-height: 1.55; }
+.look-edit-body .image-input { margin-bottom: 18px; display: grid; gap: 12px; }
+.look-edit-body .image-input > .portrait { width: min(100%, 218px); justify-self: center; height: clamp(155px, 31vh, 270px); border-radius: 8px; }
+.look-edit-body .image-input small,.look-edit-body .image-input .text-button { color: var(--lb-sub); font-size: 12px; }
+@media(max-width: 930px), (max-height: 740px) {
+  .modal.lookbook { padding: 15px 18px; gap: 10px; }
+  .look-main { grid-template-columns: minmax(160px, 26%) minmax(0, 1fr) minmax(190px, 30%); gap: 14px; }
+  .look-card .portrait,.look-card > svg:first-child { width: 38px; height: 50px; }
+  .look-tools { gap: 6px; }
+}
+@media(max-width: 710px) {
+  .look-main,.look-edit-body { grid-template-columns: minmax(0, 1fr); overflow: auto; }
+  .look-main { grid-template-rows: auto 260px auto; }
+  .look-list { max-height: 175px; }
+  .look-info { overflow: visible; }
+}

@@ -29,10 +29,24 @@ interface Character {
   worldId?: string; // 显式世界 id；省略表示未编入，不会按 collection 推断
   favorite: boolean;
   accent: string; // 建议使用 #RRGGBB
+  looks?: CharacterLook[]; // 角色造型库，省略时为空
   versions: Version[]; // 至少一个，角色内的版本 ID 不可重复
   defaultVersionId?: string; // 如填写必须指向该角色的现有版本
   createdAt: string;
   updatedAt: string;
+}
+interface LookDetails {
+  name: string;
+  occasion: string;
+  outfit: string;
+  hair: string;
+  accessories: string;
+}
+interface CharacterLook extends LookDetails {
+  id: string;
+  secret: boolean;
+  favorite: boolean;
+  portrait: string;
 }
 interface Version {
   id: string;
@@ -45,6 +59,10 @@ interface Version {
   updatedAt: string;
 }
 ```
+
+从 0.6.1 起，角色最多保存 500 套造型，编号在角色内唯一。名称必填，名称和场合各不超过 100 字，其余三项各不超过 2000 字。造型图片采用立绘引用，空字符串表示仅应用说明。没有被任何版本使用的图片仍随备份保存，恢复和追加导入时重新分配文件名。
+
+应用到表层时，`Profile.look?: LookDetails` 保存说明快照，`portrait` 保存应用后的立绘。秘密身份写入 `secret.overrides`，只改造型文字时保留原来的立绘继承状态。未设置单独立绘和说明时沿用表层造型。库中的修改不追溯历史版本。旧资料不自动创建造型。0.6.1 之前的版本不支持造型库。
 
 版本是完整快照，编辑某个版本不会自动更新其他版本。版本列表保持原顺序，`name` 与 `date` 可以重复。世界编年单独解析 `date` 排序。
 

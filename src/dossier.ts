@@ -87,7 +87,12 @@ export function dossierCommands(
         : { ...ver, profile: { ...ver.profile, documents } };
     }, checkpoint);
   }
+  // Replacing a portrait manually retires the previous styling caption.
+  function photoPatch(patch: Overrides): Overrides {
+    return patch.portrait !== undefined ? { ...patch, look: undefined } : patch;
+  }
   function patchProfile(patch: Overrides) {
+    patch = photoPatch(patch);
     editVersion((ver) => {
       if (hidden) {
         const previous = ver.secret.overrides;
@@ -133,6 +138,7 @@ export function dossierCommands(
     updateVersion((ver) => {
       const overrides = { ...ver.secret.overrides };
       keys.forEach((k) => delete overrides[k]);
+      if (keys.includes("portrait")) delete overrides.look;
       return { ...ver, secret: { ...ver.secret, overrides } };
     }, checkpoint);
   }
@@ -156,7 +162,7 @@ export function dossierCommands(
       ...ver,
       secret: {
         ...ver.secret, ...patch,
-        overrides: patch.overrides ? { ...ver.secret.overrides, ...patch.overrides } : ver.secret.overrides,
+        overrides: patch.overrides ? { ...ver.secret.overrides, ...photoPatch(patch.overrides) } : ver.secret.overrides,
       },
     }), { portrait: patch.overrides?.portrait ? "secret" : undefined });
   }

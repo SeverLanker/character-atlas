@@ -226,7 +226,9 @@ export async function copyIncomingAssets(library: Library, assets: Record<string
     await writeAsset(newRef, data);
     map.set(ref, newRef);
   }
-  for (const c of library.characters)
+  for (const c of library.characters) {
+    for (const look of c.looks ?? [])
+      if (map.has(look.portrait)) look.portrait = map.get(look.portrait)!;
     for (const v of c.versions)
       for (const profile of [v.profile, v.secret.overrides]) {
         if (profile.portrait && map.has(profile.portrait))
@@ -248,6 +250,7 @@ export async function copyIncomingAssets(library: Library, assets: Record<string
           }
         }
       }
+  }
 }
 export async function restoreBackup(bytes: Uint8Array): Promise<Library> {
   const { library, assets } = parseBackup(bytes);

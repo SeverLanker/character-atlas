@@ -8,6 +8,7 @@ import {
   Pause,
   Play,
   Smile,
+  Shirt,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -150,6 +151,7 @@ export function DossierVisualStage({
   pickedDocId,
   onPickupDoc,
   onOpenWalletManager,
+  onOpenLooks,
   onReveal,
   onPreview,
   komaPreview,
@@ -167,6 +169,7 @@ export function DossierVisualStage({
   pickedDocId: string | null;
   onPickupDoc: (id: string) => void;
   onOpenWalletManager: () => void;
+  onOpenLooks?: () => void;
   onReveal?: () => void;
   onPreview: (ref: string, caption: string) => void;
   komaPreview?: HTMLDivElement | null;
@@ -270,7 +273,10 @@ export function DossierVisualStage({
           {hidden ? "RESTRICTED" : "VISUAL STAGE"}
           {displayCode ? ` · ${displayCode}` : ""}
         </span>
-        <span>{modeLabel[mode]}</span>
+        {onOpenLooks && mode === "portrait" ? <button type="button" className="plate-mini-btn look-trigger" onClick={onOpenLooks}
+          aria-label="角色造型库" title={profile.look?.name ?? "角色造型库"}>
+          <Shirt size={14}/>造型库{profile.look && <span> · {profile.look.name}</span>}
+        </button> : <span>{modeLabel[mode]}</span>}
       </div>
 
       <div className="plate-canvas">

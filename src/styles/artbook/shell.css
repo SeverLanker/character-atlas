@@ -300,6 +300,12 @@
   flex-shrink: 0;
 }
 
+.plate-topbar .look-trigger { font: 13px var(--font-sans, sans-serif); white-space: nowrap; flex-shrink: 0; max-width: 54%; padding: 5px 10px; }
+.look-trigger > span,.plate-topbar > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.look-trigger > svg { flex-shrink: 0; }
+.look-description { overflow-wrap: anywhere; }
+.look-description p { white-space: pre-wrap; line-height: 1.8; margin: 4px 0 12px; }
+
 .plate-canvas {
   flex: 1;
   min-height: 0;

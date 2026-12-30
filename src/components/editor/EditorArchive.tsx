@@ -19,6 +19,7 @@ export function EditorArchive({
   profile,
   patch,
   onUpload,
+  onOpenLooks,
   characters,
   characterId,
   onBasicInherit,
@@ -27,6 +28,7 @@ export function EditorArchive({
   version: Version;
   profile: Profile;
   patch: (patch: Overrides) => void;
+  onOpenLooks?: () => void;
   onUpload: (file: File) => Promise<string>;
   characters: Character[];
   characterId: string;
@@ -36,6 +38,7 @@ export function EditorArchive({
     <>
       <section className="edit-section">
         <h3>角色照片</h3>
+        {onOpenLooks && <button className="button small" type="button" onClick={onOpenLooks}>打开造型库</button>}
         <ImageInput
           key={JSON.stringify([characterId, version.id, hidden])}
           inherited={hidden && version.secret.overrides.portrait === undefined}

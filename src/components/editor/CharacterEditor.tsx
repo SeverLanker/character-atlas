@@ -53,6 +53,7 @@ export interface EditorProps {
   onDuplicate: (name: string) => void;
   onDeleteVersion: () => void;
   onDeleteCharacter: () => void;
+  onOpenLooks?: () => void;
   onUpload: (f: File) => Promise<string>;
   onUndo: () => void;
   onRedo: () => void;
@@ -192,6 +193,7 @@ export function Editor(props: EditorProps) {
               )}
               {section === "archive" && (
                 <EditorArchive
+                  onOpenLooks={activity === "idle" ? props.onOpenLooks : undefined}
                   hidden={hidden}
                   version={v}
                   profile={p}

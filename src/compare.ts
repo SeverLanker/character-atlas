@@ -3,6 +3,7 @@ import { documentFieldLabels } from './documents';
 import { basicLabels, effectiveProfile, type Profile, type Version } from './model';
 export interface ProfileChange { path: string; before: string; after: string }
 const labels: Record<string, string> = { ...documentFieldLabels, ...characteristicLabels,
+  look: '当前造型', occasion: '场合', hair: '发型与妆容', outfit: '服装', accessories: '配饰',
   hp: 'HP', mp: 'MP', san: 'SAN', luck: '幸运', body: '体型', front: '正面图', back: '背面图',
   frontMap: '正面分区', backMap: '背面分区', height_cm: '身高 (cm)', morphs: '形态参数',
   partId: '图谱部位', category: '分类', integrity: '状态条', current: '当前值', max: '上限', label: '标签', pinOffset: '标记偏移', preferredSide: '定位面', recordedAt: '记录时间', tags: '标签', bodyImages: '身体图', layered: '分层图谱', template: '模板', heartRateBpm: '动画心率', ...basicLabels, targetCharacterId: '关联角色', basics: '基本资料', portrait: '立绘', quote: '引言', summary: '简介', personality: '性格', appearance: '外貌', background: '背景', events: '经历', relationships: '关系', customFields: '自定义资料', attributes: '属性', skills: '能力', items: '物品', gallery: '相册', conditions: '身体状态', statusNote: '状态备注', coc: 'CoC 数值', characteristics: '属性', state: '当前状态', overrides: '手动修正', display: '展示设置', title: '名称', name: '名称', text: '说明', value: '数值', rank: '等级', kind: '类型', common: '通用', featured: '精选', selected: '已选', image: '图片', caption: '图注', area: '部位', severity: '程度', specialization: '专业', notes: '备注', base: '基础值', hideEmpty: '隐藏空字段', hiddenBasics: '隐藏资料', documents: '证件', fields: '证件资料', type: '证件类型' };

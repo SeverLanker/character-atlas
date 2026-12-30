@@ -84,7 +84,22 @@ export interface Condition extends Entry, AnatomyFields {
   area: string;
   severity: "stable" | "notice" | "danger";
 }
+export interface LookDetails {
+  name: string;
+  occasion: string;
+  outfit: string;
+  hair: string;
+  accessories: string;
+}
+export interface CharacterLook extends LookDetails {
+  id: string;
+  portrait: string;
+  secret: boolean;
+  favorite: boolean;
+}
 export interface Profile {
+  /** Applied description, independent of subsequent library edits. */
+  look?: LookDetails;
   basics: Basics;
   portrait: string;
   quote: string;
@@ -203,6 +218,7 @@ export interface Character {
   worldId?: string;
   favorite: boolean;
   accent: string;
+  looks?: CharacterLook[];
   versions: Version[];
   defaultVersionId?: string;
   createdAt: string;
@@ -245,12 +261,14 @@ export const pageMeta: { id: Page; name: string; en: string }[] = [
 export function effectiveProfile(version: Version, hidden: boolean): Profile {
   if (!hidden || !version.secret.enabled) return version.profile;
   const { basics, coc, ...rest } = version.secret.overrides;
-  return {
+  const profile = {
     ...version.profile,
     ...rest,
     basics: { ...version.profile.basics, ...basics },
     coc: mergeCoc(version.profile.coc ?? blankCoc(), coc),
   };
+  if (rest.portrait !== undefined && !rest.look) delete profile.look;
+  return profile;
 }
 export function blankProfile(name = "未命名角色"): Profile {
   return {
@@ -332,7 +350,9 @@ export function duplicateVersion(version: Version, name: string): Version {
 }
 export function assetRefs(library: Library): string[] {
   const refs = new Set<string>();
-  for (const c of library.characters)
+  for (const c of library.characters) {
+    for (const look of c.looks ?? [])
+      if (look.portrait && !look.portrait.startsWith("builtin:")) refs.add(look.portrait);
     for (const v of c.versions)
       for (const p of [v.profile, v.secret.overrides]) {
         for (const ref of [
@@ -349,6 +369,7 @@ export function assetRefs(library: Library): string[] {
         ])
           if (ref && !ref.startsWith("builtin:")) refs.add(ref);
       }
+  }
   return [...refs];
 }
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -356,8 +377,32 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error("备份格式错误：" + message);
 }
+function validPortrait(ref: unknown): ref is string {
+  return typeof ref === "string" && (!ref || /^builtin:[0-2]$/.test(ref) ||
+    /^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar|komarig)$/.test(ref));
+}
+function validateLookDetails(value: unknown) {
+  check(isObject(value) && typeof value.name === "string" && value.name.trim() && value.name.length <= 100, "造型名称无效");
+  for (const key of ["occasion", "outfit", "hair", "accessories"]) {
+    const field = value[key];
+    check(typeof field === "string" && field.length <= (key === "occasion" ? 100 : 2000), "造型说明无效");
+  }
+}
+function validateLooks(looks: unknown) {
+  if (looks === undefined) return;
+  check(Array.isArray(looks) && looks.length <= 500, "每个角色最多收录 500 套造型");
+  const ids = new Set<string>();
+  for (const look of looks) {
+    check(isObject(look) && isStableId(look.id) && !ids.has(look.id), "造型编号无效或重复");
+    ids.add(look.id);
+    check(typeof look.secret === "boolean" && typeof look.favorite === "boolean", "造型标记无效");
+    check(validPortrait(look.portrait), "造型图片引用无效");
+    validateLookDetails(look);
+  }
+}
 function validatePartialProfile(v: unknown, partial = false): void {
   check(isObject(v), "档案内容无效");
+  if (v.look !== undefined) validateLookDetails(v.look);
   const strings = [
     "portrait",
     "quote",
@@ -457,14 +502,7 @@ function validatePartialProfile(v: unknown, partial = false): void {
       : []),
   ];
   for (const ref of refs)
-    if (ref !== undefined)
-      check(
-        typeof ref === "string" &&
-          (!ref ||
-            /^builtin:[0-2]$/.test(ref) ||
-            /^[a-zA-Z0-9_-]+\.(png|jpg|jpeg|webp|gif|mp4|webm|mavatar|komarig)$/.test(ref)),
-        "图片引用无效",
-      );
+    if (ref !== undefined) check(validPortrait(ref), "图片引用无效");
 }
 const forbiddenKeys = new Set(["__proto__", "constructor", "prototype"]);
 const validStamp = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value));
@@ -602,6 +640,7 @@ export function validateLibrary(value: unknown): asserts value is Library {
           c.versions.some((v) => v.id === c.defaultVersionId)),
       "默认版本无效",
     );
+    validateLooks(c.looks);
     const vids = new Set<string>();
     for (const v of c.versions) {
       check(

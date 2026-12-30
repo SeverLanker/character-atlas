@@ -181,6 +181,12 @@ function Archive({
             ))}
           </div>
         )}
+        {p.look && <div className="prose-block look-description" data-target="look">
+          <small>当前造型{p.look.occasion && " · " + p.look.occasion}</small>
+          <h3>{p.look.name}</h3>
+          {[["服装", p.look.outfit], ["发型与妆容", p.look.hair], ["配饰", p.look.accessories]].map(([label, value]) =>
+            value && <p key={label}><b>{label}</b> {value}</p>)}
+        </div>}
         {(inlineEdit || p.display?.hideEmpty === false || p.appearance.trim()) && (
           <div className="prose-block">
             <small>APPEARANCE</small>

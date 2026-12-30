@@ -95,6 +95,7 @@ import { useAppTheme } from "./hooks/useAppTheme";
 import { useShelfSelection } from "./hooks/useShelfSelection";
 import { countAffectedRelationships, deleteCharacters, moveToCollection, setFavorite, subsetLibrary } from "./batch";
 
+const Lookbook = lazy(() => import("./views/Lookbook"));
 const Editor = lazy(() => import("./components/Editor").then((module) => ({ default: module.Editor })));
 const DocumentWallet = lazy(() => import("./components/DocumentWallet").then((module) => ({ default: module.DocumentWallet })));
 const CatalogPanel = lazy(() => import("./components/CatalogPanel").then((module) => ({ default: module.CatalogPanel })));
@@ -154,7 +155,7 @@ export default function App() {
     [sort, setSort] = useState("recent"),
     [layout, setLayout] = useState<"grid" | "list">("grid");
   const [modal, setModal] = useState<
-      "library" | "new" | "identity" | "copyVersion" | "batchMove" | null
+      "library" | "new" | "identity" | "looks" | "copyVersion" | "batchMove" | null
     >(null),
     [confirm, setConfirm] = useState<Confirm | null>(null),
     [preview, setPreview] = useState<{ ref: string; caption: string } | null>(
@@ -328,6 +329,10 @@ export default function App() {
   }
   const { updateCharacter, updateVersion, updateDocuments, patchProfile, inherit, basicInherit, patchSecret } =
     dossierCommands(setLibrary, c?.id, v?.id, hidden, v);
+  function openLooks() {
+    setToast("");
+    setModal("looks");
+  }
   function selectVersion(id: string) {
     setVersionId(id);
     setHidden(false);
@@ -966,6 +971,7 @@ export default function App() {
                 documents={activeWallet.documents}
                 pickedDocId={pickedDocId}
                 onPickupDoc={(id) => setPickedDocId(id)}
+                onOpenLooks={openLooks}
                 onOpenWalletManager={() => setModal("identity")}
                 onReveal={v.secret.enabled ? reveal : undefined}
                 onPreview={(ref, caption) => setPreview({ ref, caption })}
@@ -1337,6 +1343,7 @@ export default function App() {
                           },
                         })
                       }
+                      onOpenLooks={openLooks}
                       onUpload={putImage}
                       onUndo={undo}
                       onRedo={redo}
@@ -1370,6 +1377,13 @@ export default function App() {
               setModal("identity");
             }}
           />
+        </Suspense>
+      )}
+      {modal === "looks" && c && v && p && (
+        <Suspense fallback={<ChunkFallback label="正在打开造型库…" />}>
+          <Lookbook key={JSON.stringify([c.id, v.id, hidden])} character={c} version={v} hidden={hidden}
+            setLibrary={setLibrary} upload={putImage} onClose={() => setModal(null)}
+            onApplied={message => { setModal(null); setPlateMode("portrait"); notify(message); }} />
         </Suspense>
       )}
       {modal === "identity" && c && v && p && (

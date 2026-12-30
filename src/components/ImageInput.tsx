@@ -16,6 +16,7 @@ export function ImageInput({
   onChange,
   onUpload,
   allowMavatar = false,
+  portraitFiles = false,
   inherited = false,
   onUploadFolder,
 }: {
@@ -23,6 +24,7 @@ export function ImageInput({
   onChange: (ref: string) => void;
   onUpload: (file: File) => Promise<string>;
   allowMavatar?: boolean;
+  portraitFiles?: boolean;
   inherited?: boolean;
   onUploadFolder?: (files: FileList | ReadonlyArray<File>) => Promise<string>;
 }) {
@@ -80,7 +82,7 @@ export function ImageInput({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    const asset = allowMavatar && /\.zip$/i.test(file.name)
+    const asset = (allowMavatar || portraitFiles) && /\.zip$/i.test(file.name)
       ? new File([file], file.name.slice(0, -4) + ".komarig", { type: "application/octet-stream" })
       : file;
     importAsset(() => onUpload(asset));
@@ -141,7 +143,7 @@ export function ImageInput({
         <small>
           {allowMavatar
             ? "PNG / JPG / WebP / GIF / MP4 / WebM / .mavatar / KomaRig 单角色 ZIP 或 .komarig，也可导入 mesh-avatar-studio 文件夹自动打包 · 最大 12 MB"
-            : "PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB"}
+            : portraitFiles ? "图片、视频、.mavatar 或 KomaRig 单角色包 · 最大 12 MB" : "PNG / JPG / WebP / GIF / MP4 / WebM · 最大 12 MB"}
         </small>
         {allowMavatar && (
           <Suspense fallback={<small role="status">正在准备立绘工具…</small>}>
@@ -166,7 +168,7 @@ export function ImageInput({
         type="file"
         disabled={disabled}
         accept={
-          allowMavatar
+          allowMavatar || portraitFiles
             ? "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm,.mavatar,.zip,.komarig"
             : "image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
         }

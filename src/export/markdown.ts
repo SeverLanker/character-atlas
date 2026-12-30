@@ -100,6 +100,13 @@ function sectionList(library: Library, o: MarkdownOptions): Section[] {
     } },
     { key: "quote", render: (p, h) => (p.quote.trim() ? `${h} 引言\n\n> ${escapeBlock(p.quote).replace(/\n/g, "\n> ")}\n` : "") },
     prose("summary", "简介"),
+    { key: "look", render: (p, h) => {
+      if (!p.look) return "";
+      const { name, occasion, outfit, hair, accessories } = p.look;
+      const lines = [["场合", occasion], ["服装", outfit], ["发型与妆容", hair], ["配饰", accessories]]
+        .filter(([, value]) => value).map(([label, value]) => "- **" + label + "** " + escapeInline(value));
+      return h + " 当前造型 · " + escapeInline(name) + "\n\n" + lines.join("\n") + "\n";
+    } },
     prose("appearance", "外貌"),
     prose("personality", "性格"),
     prose("background", "背景"),
